@@ -1129,7 +1129,7 @@ test('Talk to Assistant opens a new AI chat with the intro first (Assistant avat
 	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a follow-up…'); // after the first ask
 	await expect(answer(page)).toHaveCount(1); // the answer (the intro is separate)
 	expect(bodies).toHaveLength(1);
-	expect(Object.keys(bodies[0]).sort()).toEqual(['locale', 'page_url', 'text']); // §10b: the origin, never the intro
+	expect(Object.keys(bodies[0]).sort()).toEqual(['locale', 'page_url', 'request_id', 'text']); // §10b: the origin, never the intro
 	expect(JSON.stringify(bodies[0])).not.toContain("Hi, I'm Assistant");
 	expect(bodies[0].text).toBe('How do I change the header?'); // the intro is never sent
 	// The Continue card shows the visitor's question, not the intro.

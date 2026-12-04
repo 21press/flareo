@@ -3,7 +3,7 @@
 // when the panel was open on the previous page of this tab (PLAN §8.1, transcript between pages).
 import { applyBrand, themeOf } from './color';
 import { launcherCss } from './bubble-css';
-import { OPEN_KEY } from './keys';
+import { OFF_KEY, OPEN_KEY } from './keys';
 import { consentGuard, keepOnTop } from './stacking';
 import { teaserAndPulse } from './teaser';
 import { paintBotIcon } from './bot-icon';
@@ -44,6 +44,11 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 		// popup, unless placement rules hid it on this page (boot.popup false).
 		const embed = preview ? null : document.querySelector<HTMLElement>('[data-flareo-chat]');
 		if (!embed && boot.popup === false) return;
+		try {
+			if (!preview && sessionStorage.getItem(OFF_KEY)) return; // the server said chat is off here (rest-v1 §1.5)
+		} catch {
+			/* storage off */
+		}
 		const mode = embed ? (embed.getAttribute('data-mode') === 'fullscreen' ? 'fullscreen' : 'inline') : 'popup';
 		const host = document.createElement('flareo-chat');
 		// Hard reset against theme rules that target any element (* {…}, body > * {…}).
