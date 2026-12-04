@@ -178,7 +178,7 @@ Uninstalling always removes the saved API keys, the capabilities and the schedul
 == Screenshots ==
 
 1. A visitor's answer with the pages it came from.
-2. Setup: connect your AI provider.
+2. Settings: connect your AI provider.
 3. Knowledge: choose what the chatbot reads.
 4. The Clean and Bold themes, light and dark.
 5. Conversations and daily usage.
