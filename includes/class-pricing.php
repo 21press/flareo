@@ -12,7 +12,8 @@ namespace P21\Flareo;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Prices in USD per million tokens, read from the providers' pricing pages on 2026-11-20 (§13.1).
+ * Prices in USD per million tokens from the model registry (includes/ai/models.json, W4), with the
+ * owner's overrides (Settings `prices`) on top.
  * An estimate for the cap, not a bill. A model not in the table is priced as the most expensive
  * known model, so a new model can never slip under the cap. Sites override with the
  * `p21_flareo_model_prices` filter.
@@ -25,70 +26,23 @@ final class Pricing {
 	 * @return array<string, array{input: float, cache_write: float, cache_read: float, output: float}>
 	 */
 	public static function table(): array {
-		$table = array(
-			'claude-haiku-5-5'       => array(
-				'input'       => 0.10,
-				'cache_write' => 0.125,
-				'cache_read'  => 0.01,
-				'output'      => 0.50,
-			),
-			'claude-sonnet-5-5'      => array(
-				'input'       => 2.00,
-				'cache_write' => 2.50,
-				'cache_read'  => 0.10,
-				'output'      => 10.00,
-			),
-			'claude-opus-5-5'        => array(
-				'input'       => 4.00,
-				'cache_write' => 5.00,
-				'cache_read'  => 0.20,
-				'output'      => 20.00,
-			),
-			'gpt-6-luna'             => array(
-				'input'       => 0.10,
-				'cache_write' => 0.10,
-				'cache_read'  => 0.01,
-				'output'      => 0.50,
-			),
-			// OpenAI bills cached input at the cached rate and writes at the input rate (standard tier, short context).
-			'gpt-6.1-terra'          => array(
-				'input'       => 1.00,
-				'cache_write' => 1.00,
-				'cache_read'  => 0.05,
-				'output'      => 5.00,
-			),
-			'gpt-6.2-sol'            => array(
-				'input'       => 2.00,
-				'cache_write' => 2.00,
-				'cache_read'  => 0.10,
-				'output'      => 10.00,
-			),
-			'gpt-6.2-astra'          => array(
-				'input'       => 8.00,
-				'cache_write' => 8.00,
-				'cache_read'  => 0.40,
-				'output'      => 40.00,
-			),
-			// Embeddings (W3): input only.
-			'text-embedding-3-small' => array(
-				'input'       => 0.02,
-				'cache_write' => 0.02,
-				'cache_read'  => 0.02,
-				'output'      => 0.0,
-			),
-			'gemini-embedding-001'   => array(
-				'input'       => 0.15,
-				'cache_write' => 0.15,
-				'cache_read'  => 0.15,
-				'output'      => 0.0,
-			),
-			'mock'                   => array(
-				'input'       => 0.0,
-				'cache_write' => 0.0,
-				'cache_read'  => 0.0,
-				'output'      => 0.0,
-			),
+		// The registry (includes/ai/models.json, W4), then the owner's overrides from Settings.
+		$table         = AI\Registry::prices();
+		$table['mock'] = array(
+			'input'       => 0.0,
+			'cache_write' => 0.0,
+			'cache_read'  => 0.0,
+			'output'      => 0.0,
 		);
+		foreach ( (array) Settings::get( 'prices' ) as $model => $price ) {
+			$in              = (float) ( $price['in'] ?? 0 );
+			$table[ $model ] = array(
+				'input'       => $in,
+				'cache_write' => $in,
+				'cache_read'  => min( $in, (float) ( $table[ $model ]['cache_read'] ?? $in ) ),
+				'output'      => (float) ( $price['out'] ?? 0 ),
+			);
+		}
 		/**
 		 * Filters the price table (USD per million tokens).
 		 *

@@ -1,0 +1,52 @@
+{
+	"_comment": "Flareo AI model registry (W4). Prices: USD per 1M tokens, standard tier, prompts under 200k. context: input tokens, 0 = not stated by the provider page we checked. Anthropic and OpenAI checked 2026-11-20/21 (platform.claude.com pricing, developers.openai.com models); Google checked 2026-12-05 (aistudio.google.com/docs/pricing). gemini-3.8-flash is priced at its rate from 2027-01-01 (the 2026 introductory rate is half), so the estimate never runs low. Owners override prices in Settings (prices); the p21_flareo_models and p21_flareo_model_prices filters change the lists without a release.",
+	"providers": {
+		"anthropic": {
+			"label": "Anthropic",
+			"can": { "stream": true, "embed": false },
+			"models": [
+				{ "id": "claude-haiku-5-5", "label": "Claude Haiku 5.5: fast, lowest cost", "default": true, "context": 0, "price": { "input": 0.10, "cache_write": 0.125, "cache_read": 0.01, "output": 0.50 } },
+				{ "id": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5: balanced", "default": false, "context": 0, "price": { "input": 2.00, "cache_write": 2.50, "cache_read": 0.10, "output": 10.00 } },
+				{ "id": "claude-opus-5-5", "label": "Claude Opus 5.5: most capable", "default": false, "context": 0, "price": { "input": 4.00, "cache_write": 5.00, "cache_read": 0.20, "output": 20.00 } }
+			]
+		},
+		"openai": {
+			"label": "OpenAI",
+			"can": { "stream": true, "embed": true },
+			"models": [
+				{ "id": "gpt-6-luna", "label": "GPT-6 Luna: fast, lowest cost", "default": true, "context": 0, "price": { "input": 0.10, "cache_write": 0.10, "cache_read": 0.01, "output": 0.50 } },
+				{ "id": "gpt-6.1-terra", "label": "GPT-6.1 Terra: fast, efficient", "default": false, "context": 0, "price": { "input": 1.00, "cache_write": 1.00, "cache_read": 0.05, "output": 5.00 } },
+				{ "id": "gpt-6.2-sol", "label": "GPT-6.2 Sol: balanced", "default": false, "context": 0, "price": { "input": 2.00, "cache_write": 2.00, "cache_read": 0.10, "output": 10.00 } },
+				{ "id": "gpt-6.2-astra", "label": "GPT-6.2 Astra: most capable", "default": false, "context": 0, "price": { "input": 8.00, "cache_write": 8.00, "cache_read": 0.40, "output": 40.00 } }
+			]
+		},
+		"google": {
+			"label": "Google Gemini",
+			"can": { "stream": true, "embed": true },
+			"models": [
+				{ "id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite: fast, lowest cost", "default": true, "context": 0, "price": { "input": 0.30, "cache_write": 0.30, "cache_read": 0.03, "output": 2.50 } },
+				{ "id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash: balanced", "default": false, "context": 0, "price": { "input": 1.50, "cache_write": 1.50, "cache_read": 0.15, "output": 7.50 } },
+				{ "id": "gemini-4-carbon", "label": "Gemini 4 Carbon: most capable", "default": false, "context": 1000000, "price": { "input": 4.00, "cache_write": 4.00, "cache_read": 0.20, "output": 20.00 } }
+			]
+		},
+		"compatible": {
+			"label": "OpenAI-compatible",
+			"can": { "stream": true, "embed": true },
+			"models": []
+		}
+	},
+	"embeddings": {
+		"text-embedding-3-small": { "input": 0.02 },
+		"gemini-embedding-001": { "input": 0.15 }
+	},
+	"presets": [
+		{ "id": "openrouter", "label": "OpenRouter", "base_url": "https://openrouter.ai/api/v1", "needs_key": true, "stream_usage": true },
+		{ "id": "mistral", "label": "Mistral", "base_url": "https://api.mistral.ai/v1", "needs_key": true, "stream_usage": false },
+		{ "id": "xai", "label": "xAI", "base_url": "https://api.x.ai/v1", "needs_key": true, "stream_usage": true },
+		{ "id": "perplexity", "label": "Perplexity", "base_url": "https://api.perplexity.ai", "needs_key": true, "stream_usage": false },
+		{ "id": "azure", "label": "Azure OpenAI", "base_url": "", "needs_key": true, "stream_usage": true },
+		{ "id": "ollama", "label": "Ollama (this server)", "base_url": "http://localhost:11434/v1", "needs_key": false, "stream_usage": false },
+		{ "id": "lmstudio", "label": "LM Studio (this server)", "base_url": "http://localhost:1234/v1", "needs_key": false, "stream_usage": false },
+		{ "id": "custom", "label": "Custom", "base_url": "", "needs_key": false, "stream_usage": false }
+	]
+}

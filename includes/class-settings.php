@@ -23,12 +23,14 @@ final class Settings {
 	public const OPTION = 'p21_flareo_settings';
 
 	/** Providers the plugin knows. `mock` is offered only on local and development sites. */
-	public const PROVIDERS = array( 'anthropic', 'openai', 'mock' );
+	public const PROVIDERS = array( 'anthropic', 'openai', 'google', 'compatible', 'mock' );
 
 	/** Constants that hold provider keys. */
 	public const KEY_CONSTANTS = array(
-		'anthropic' => 'ANTHROPIC_KEY', // P21_FLAREO_ANTHROPIC_KEY (or the old P21_FLAREO_ANTHROPIC_KEY), Config.
-		'openai'    => 'OPENAI_KEY',
+		'anthropic'  => 'ANTHROPIC_KEY', // P21_FLAREO_ANTHROPIC_KEY (or the old P21_FLAREO_ANTHROPIC_KEY), Config.
+		'openai'     => 'OPENAI_KEY',
+		'google'     => 'GOOGLE_KEY', // W4.
+		'compatible' => 'COMPATIBLE_KEY',
 	);
 
 	/**
@@ -52,6 +54,16 @@ final class Settings {
 			'provider'             => 'anthropic',
 			'anthropic_model'      => 'claude-haiku-5-5',
 			'openai_model'         => 'gpt-6-luna',
+			'google_model'         => 'gemini-3.5-flash-lite', // W4.
+			// W4: one OpenAI-compatible profile. preset: see models.json; azure also uses api_version and deployment.
+			'compatible'           => array(
+				'preset'      => '',
+				'base_url'    => '',
+				'model'       => '',
+				'embed_model' => '',
+				'api_version' => '',
+				'deployment'  => '',
+			),
 			'sources'              => array(),
 			'context_budget'       => 90000,
 			'retrieval_budget'     => 25000,
@@ -123,6 +135,10 @@ final class Settings {
 			'openai_key_enc'       => '',
 			'anthropic_key_last4'  => '',
 			'openai_key_last4'     => '',
+			'google_key_enc'       => '',
+			'google_key_last4'     => '',
+			'compatible_key_enc'   => '',
+			'compatible_key_last4' => '',
 			// Optional Cloudflare Turnstile on the handoff form (§10b), off by default.
 			'turnstile_enabled'    => false,
 			'turnstile_site_key'   => '',
@@ -368,47 +384,38 @@ Instructions:
 	 * @return array<string, list<array{id: string, label: string, default: bool}>>
 	 */
 	public static function models(): array {
-		$models = array(
-			'anthropic' => array(
+		// The registry (includes/ai/models.json, W4). The compatible profile offers its live list (an
+		// admin fetched it) or the model typed in its settings.
+		$models = array();
+		foreach ( array( 'anthropic', 'openai', 'google' ) as $provider ) {
+			$models[ $provider ] = array();
+			foreach ( \P21\Flareo\AI\Registry::provider( $provider )['models'] as $m ) {
+				$models[ $provider ][] = array(
+					'id'      => (string) $m['id'],
+					'label'   => (string) $m['label'],
+					'default' => (bool) $m['default'],
+				);
+			}
+		}
+		$models['compatible'] = array();
+		foreach ( \P21\Flareo\AI\Registry::live( 'compatible' ) as $m ) {
+			$models['compatible'][] = array(
+				'id'      => (string) $m['id'],
+				'label'   => (string) ( $m['label'] ?? $m['id'] ),
+				'default' => false,
+			);
+		}
+		$typed = (string) ( ( (array) self::get( 'compatible' ) )['model'] ?? '' );
+		if ( '' !== $typed && ! in_array( $typed, array_column( $models['compatible'], 'id' ), true ) ) {
+			array_unshift(
+				$models['compatible'],
 				array(
-					'id'      => 'claude-haiku-5-5',
-					'label'   => __( 'Claude Haiku 5.5: fast, lowest cost', 'flareo' ),
+					'id'      => $typed,
+					'label'   => $typed,
 					'default' => true,
-				),
-				array(
-					'id'      => 'claude-sonnet-5-5',
-					'label'   => __( 'Claude Sonnet 5.5: balanced', 'flareo' ),
-					'default' => false,
-				),
-				array(
-					'id'      => 'claude-opus-5-5',
-					'label'   => __( 'Claude Opus 5.5: most capable', 'flareo' ),
-					'default' => false,
-				),
-			),
-			'openai'    => array(
-				array(
-					'id'      => 'gpt-6-luna',
-					'label'   => __( 'GPT-6 Luna: fast, lowest cost', 'flareo' ),
-					'default' => true,
-				),
-				array(
-					'id'      => 'gpt-6.1-terra',
-					'label'   => __( 'GPT-6.1 Terra: fast, efficient', 'flareo' ),
-					'default' => false,
-				),
-				array(
-					'id'      => 'gpt-6.2-sol',
-					'label'   => __( 'GPT-6.2 Sol: balanced', 'flareo' ),
-					'default' => false,
-				),
-				array(
-					'id'      => 'gpt-6.2-astra',
-					'label'   => __( 'GPT-6.2 Astra: most capable', 'flareo' ),
-					'default' => false,
-				),
-			),
-		);
+				)
+			);
+		}
 		/**
 		 * Filters the models offered in Settings, per provider.
 		 *
@@ -416,7 +423,7 @@ Instructions:
 		 */
 		$models = (array) \P21\Flareo\Hooks::filter( 'models', $models );
 		$out    = array();
-		foreach ( array( 'anthropic', 'openai' ) as $provider ) {
+		foreach ( array( 'anthropic', 'openai', 'google', 'compatible' ) as $provider ) {
 			$list = array();
 			foreach ( (array) ( $models[ $provider ] ?? array() ) as $m ) {
 				$id = is_array( $m ) ? trim( (string) ( $m['id'] ?? '' ) ) : '';
@@ -440,9 +447,11 @@ Instructions:
 	 */
 	public static function model( string $provider ): string {
 		return match ( $provider ) {
-			'anthropic' => (string) self::get( 'anthropic_model' ),
-			'openai'    => (string) self::get( 'openai_model' ),
-			default     => 'mock',
+			'anthropic'  => (string) self::get( 'anthropic_model' ),
+			'openai'     => (string) self::get( 'openai_model' ),
+			'google'     => (string) self::get( 'google_model' ),
+			'compatible' => (string) ( ( (array) self::get( 'compatible' ) )['model'] ?? '' ),
+			default      => 'mock',
 		};
 	}
 
@@ -459,6 +468,9 @@ Instructions:
 			$key = Config::string( $constant );
 		} else {
 			$key = self::decrypt( (string) self::get( $provider . '_key_enc' ) );
+		}
+		if ( '' === $key && '' === (string) self::get( $provider . '_key_enc' ) ) {
+			$key = Connectors::key( $provider ); // W5: WordPress 7.x Connectors, read at request time, never stored here.
 		}
 		/**
 		 * Filters the provider API key.
@@ -492,6 +504,16 @@ Instructions:
 				'source' => 'unreadable',
 				'last4'  => (string) self::get( $provider . '_key_last4' ),
 			);
+		}
+		if ( '' === $enc ) {
+			$shared = Connectors::key( $provider );
+			if ( '' !== $shared ) {
+				return array(
+					'set'    => true,
+					'source' => 'connectors',
+					'last4'  => substr( $shared, -4 ),
+				);
+			}
 		}
 		return array(
 			'set'    => '' !== $enc,
@@ -623,12 +645,14 @@ Instructions:
 			$out['provider'] = $provider;
 		}
 
-		foreach ( array( 'anthropic_model', 'openai_model' ) as $model ) {
+		foreach ( array( 'anthropic_model', 'openai_model', 'google_model' ) as $model ) {
 			if ( array_key_exists( $model, $input ) ) {
 				$value = trim( (string) $input[ $model ] );
-				// The list in Settings (plan v1.17). An unchanged stored value is kept even when it is not in the
-				// list (an older or custom id), so saving another field never changes the model silently.
-				$listed = in_array( $value, self::model_ids( 'anthropic_model' === $model ? 'anthropic' : 'openai' ), true );
+				// The list in Settings (plan v1.17), or the provider's live list an admin fetched (W4). An
+				// unchanged stored value is kept even when it is not in either (an older or custom id), so
+				// saving another field never changes the model silently.
+				$provider = substr( $model, 0, -6 );
+				$listed   = in_array( $value, self::model_ids( $provider ), true ) || in_array( $value, array_column( \P21\Flareo\AI\Registry::live( $provider ), 'id' ), true );
 				if ( '' === $value ) {
 					return self::error( $model, __( 'Choose a model.', 'flareo' ) );
 				}
@@ -736,6 +760,14 @@ Instructions:
 		// The bot's icon `image` is the uploaded bot avatar (§8.8): without one, the choice is refused.
 		if ( ( array_key_exists( 'launcher_icon', $input ) || array_key_exists( 'bot_avatar', $input ) ) && 'image' === $out['launcher_icon'] && (int) $out['bot_avatar'] <= 0 ) {
 			return self::error( 'launcher_icon', __( 'Upload an image for the bot icon, or choose one of the built-in icons.', 'flareo' ) );
+		}
+
+		if ( array_key_exists( 'compatible', $input ) ) {
+			$profile = self::clean_compatible( $input['compatible'], (array) $out['compatible'] );
+			if ( is_wp_error( $profile ) ) {
+				return $profile;
+			}
+			$out['compatible'] = $profile;
 		}
 
 		if ( array_key_exists( 'placement', $input ) ) {
@@ -892,6 +924,62 @@ Instructions:
 		}
 
 		return array_intersect_key( $out, self::defaults() );
+	}
+
+	/**
+	 * The OpenAI-compatible profile (W4). The base URL is https, or http only to this server (Ollama,
+	 * LM Studio). Azure also needs a deployment and an api-version. Fields not sent stay as stored.
+	 *
+	 * @param mixed                $input   Value from the request.
+	 * @param array<string, mixed> $current Stored profile.
+	 * @return array<string, string>|\WP_Error
+	 */
+	public static function clean_compatible( $input, array $current ) {
+		if ( ! is_array( $input ) ) {
+			return self::error( 'compatible', __( 'The OpenAI-compatible settings are not valid.', 'flareo' ) );
+		}
+		$out = array_merge( (array) self::defaults()['compatible'], array_map( 'strval', $current ) );
+		if ( array_key_exists( 'preset', $input ) ) {
+			$preset = sanitize_key( (string) $input['preset'] );
+			if ( '' !== $preset && null === \P21\Flareo\AI\Registry::preset( $preset ) ) {
+				return self::error( 'compatible', __( 'Unknown preset.', 'flareo' ) );
+			}
+			$out['preset'] = $preset;
+			// A preset fills its base URL unless one is sent with it.
+			$known = \P21\Flareo\AI\Registry::preset( $preset );
+			if ( $known && '' !== $known['base_url'] && ! array_key_exists( 'base_url', $input ) ) {
+				$out['base_url'] = $known['base_url'];
+			}
+		}
+		if ( array_key_exists( 'base_url', $input ) ) {
+			$url = untrailingslashit( trim( (string) $input['base_url'] ) );
+			if ( '' !== $url ) {
+				$parts  = wp_parse_url( $url );
+				$scheme = is_array( $parts ) ? strtolower( (string) ( $parts['scheme'] ?? '' ) ) : '';
+				$host   = is_array( $parts ) ? strtolower( (string) ( $parts['host'] ?? '' ) ) : '';
+				if ( '' === $host || ! ( 'https' === $scheme || ( 'http' === $scheme && self::is_loopback( $host ) ) ) || isset( $parts['query'] ) || isset( $parts['user'] ) ) {
+					return self::error( 'compatible', __( 'The base URL must be https (http only for this server, such as Ollama).', 'flareo' ) );
+				}
+			}
+			$out['base_url'] = '' === $url ? '' : esc_url_raw( $url, array( 'http', 'https' ) );
+		}
+		foreach ( array( 'model', 'embed_model', 'deployment' ) as $field ) {
+			if ( array_key_exists( $field, $input ) ) {
+				$value = trim( (string) $input[ $field ] );
+				if ( '' !== $value && ! preg_match( '/^[A-Za-z0-9._:\/\-@]{1,150}$/', $value ) ) {
+					return self::error( 'compatible', __( 'A model or deployment name has letters, digits and . _ : / - @ only.', 'flareo' ) );
+				}
+				$out[ $field ] = $value;
+			}
+		}
+		if ( array_key_exists( 'api_version', $input ) ) {
+			$version = trim( (string) $input['api_version'] );
+			if ( '' !== $version && ! preg_match( '/^\d{4}-\d{2}-\d{2}(-preview)?$/', $version ) ) {
+				return self::error( 'compatible', __( 'The Azure api-version looks like 2024-10-21.', 'flareo' ) );
+			}
+			$out['api_version'] = $version;
+		}
+		return array_intersect_key( $out, (array) self::defaults()['compatible'] );
 	}
 
 	/**

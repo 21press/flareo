@@ -19,7 +19,7 @@ final class Settings_Test extends Unit_Test_Case {
 
 	protected function set_up(): void {
 		parent::set_up();
-		Source::load( 'includes/class-settings.php' );
+		Source::load( 'includes/ai/class-registry.php', 'includes/class-connectors.php', 'includes/class-settings.php' );
 		Functions\when( 'is_email' )->alias( static fn( $e ) => false !== filter_var( $e, FILTER_VALIDATE_EMAIL ) ? $e : false );
 		Functions\when( 'sanitize_email' )->returnArg();
 		Functions\when( 'wp_http_validate_url' )->alias( static fn( $u ) => preg_match( '#^https?://[^/]+#', (string) $u ) ? $u : false );

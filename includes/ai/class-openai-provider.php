@@ -39,15 +39,88 @@ final class OpenAI_Provider implements Streaming_Provider {
 	/**
 	 * Create the provider.
 	 *
-	 * @param string $api_key Key; never logged or returned.
+	 * @param string $api_key      Key; never logged or returned.
+	 * @param string $endpoint     Chat Completions URL.
+	 * @param string $id           openai, or compatible for an OpenAI-compatible profile (W4).
+	 * @param string $auth         bearer | api-key (Azure) | none.
+	 * @param bool   $stream_usage Ask for usage in the stream (`stream_options`); some compatible servers reject it.
 	 */
-	public function __construct( private readonly string $api_key ) {}
+	public function __construct(
+		private readonly string $api_key,
+		private readonly string $endpoint = self::ENDPOINT,
+		private readonly string $id = 'openai',
+		private readonly string $auth = 'bearer',
+		private readonly bool $stream_usage = true
+	) {}
+
+	/**
+	 * An OpenAI-compatible profile (W4): OpenRouter, Mistral, xAI, Perplexity, Azure OpenAI, Ollama,
+	 * LM Studio or a custom server. All speak Chat Completions at `{base_url}/chat/completions`; Azure
+	 * at `{base_url}/openai/deployments/{deployment}/chat/completions?api-version=…` with an api-key header.
+	 *
+	 * @param array<string, string> $profile Settings `compatible`.
+	 * @param string                $api_key Key, or '' for a local server.
+	 */
+	public static function compatible( array $profile, string $api_key ): self {
+		$preset = Registry::preset( (string) ( $profile['preset'] ?? '' ) );
+		$base   = untrailingslashit( (string) ( $profile['base_url'] ?? '' ) );
+		if ( 'azure' === ( $profile['preset'] ?? '' ) ) {
+			$url = $base . '/openai/deployments/' . rawurlencode( (string) ( $profile['deployment'] ?? '' ) ) . '/chat/completions?api-version=' . rawurlencode( (string) ( $profile['api_version'] ?? '' ) );
+			return new self( $api_key, $url, 'compatible', 'api-key', true );
+		}
+		// A local server (Ollama, LM Studio, custom) may run without a key; a hosted one may not.
+		$keyless = '' === $api_key && ! ( $preset['needs_key'] ?? true );
+		return new self( $api_key, $base . '/chat/completions', 'compatible', $keyless ? 'none' : 'bearer', (bool) ( $preset['stream_usage'] ?? false ) );
+	}
 
 	/**
 	 * Provider id.
 	 */
 	public function id(): string {
-		return 'openai';
+		return $this->id;
+	}
+
+	/**
+	 * Whether this is an OpenAI-compatible profile (plain Chat Completions: `system` role, `max_tokens`).
+	 */
+	private function compat(): bool {
+		return 'compatible' === $this->id;
+	}
+
+	/**
+	 * Request headers.
+	 *
+	 * @param bool $stream For a stream.
+	 * @return array<string, string>
+	 */
+	private function headers( bool $stream = false ): array {
+		$headers = array( 'content-type' => 'application/json' );
+		if ( $stream ) {
+			$headers['accept'] = 'text/event-stream';
+		}
+		if ( 'api-key' === $this->auth ) {
+			$headers['api-key'] = $this->api_key;
+		} elseif ( 'bearer' === $this->auth ) {
+			$headers['authorization'] = 'Bearer ' . $this->api_key;
+		}
+		return $headers;
+	}
+
+	/**
+	 * The `no_key` error when a key is needed and missing.
+	 */
+	private function missing_key(): ?\WP_Error {
+		if ( '' !== $this->api_key || 'none' === $this->auth ) {
+			return null;
+		}
+		return new \WP_Error(
+			'ai_unavailable',
+			__( 'No API key is set.', 'flareo' ),
+			array(
+				'status' => 503,
+				'reason' => 'no_key',
+			)
+		);
 	}
 
 	/**
@@ -60,32 +133,35 @@ final class OpenAI_Provider implements Streaming_Provider {
 	 */
 	public function body( Prompt $prompt, array $messages, array $options ): array {
 		$model = (string) ( $options['model'] ?? 'gpt-6-luna' );
+		$cap   = min( Provider::MAX_OUTPUT_TOKENS, max( 1, (int) ( $options['max_tokens'] ?? 900 ) ) ); // §10b: never above 1,200, reasoning included.
+		$role  = $this->compat() ? 'system' : 'developer'; // Compatible servers know `system`; OpenAI prefers `developer`.
 		$body  = array(
-			'model'                 => $model,
-			'max_completion_tokens' => min( Provider::MAX_OUTPUT_TOKENS, max( 1, (int) ( $options['max_tokens'] ?? 900 ) ) ), // §10b: never above 1,200, reasoning included.
-			'messages'              => array_merge(
+			'model'    => $model,
+			'messages' => array_merge(
 				array(
 					array(
-						'role'    => 'developer',
+						'role'    => $role,
 						'content' => $prompt->cached,
 					),
 					array(
-						'role'    => 'developer',
+						'role'    => $role,
 						'content' => $prompt->dynamic,
 					),
 				),
 				$messages
 			),
 		);
-		if ( isset( self::REASONING[ $model ] ) ) {
+		$body[ $this->compat() ? 'max_tokens' : 'max_completion_tokens' ] = $cap;
+		if ( ! $this->compat() && isset( self::REASONING[ $model ] ) ) {
 			$body['reasoning_effort'] = self::REASONING[ $model ];
 		}
 		/**
-		 * Filters the OpenAI request body.
+		 * Filters the OpenAI (or OpenAI-compatible) request body.
 		 *
-		 * @param array $body Body.
+		 * @param array  $body Body.
+		 * @param string $id   openai|compatible.
 		 */
-		return (array) \P21\Flareo\Hooks::filter( 'openai_request', $body );
+		return (array) \P21\Flareo\Hooks::filter( 'openai_request', $body, $this->id );
 	}
 
 	/**
@@ -97,25 +173,16 @@ final class OpenAI_Provider implements Streaming_Provider {
 	 * @return Answer|\WP_Error
 	 */
 	public function answer( Prompt $prompt, array $messages, array $options ) {
-		if ( '' === $this->api_key ) {
-			return new \WP_Error(
-				'ai_unavailable',
-				__( 'No OpenAI API key is set.', 'flareo' ),
-				array(
-					'status' => 503,
-					'reason' => 'no_key',
-				)
-			);
+		$missing = $this->missing_key();
+		if ( $missing ) {
+			return $missing;
 		}
 		$body     = $this->body( $prompt, $messages, $options );
 		$response = wp_remote_post(
-			self::ENDPOINT,
+			$this->endpoint,
 			array(
 				'timeout' => 45,
-				'headers' => array(
-					'content-type'  => 'application/json',
-					'authorization' => 'Bearer ' . $this->api_key,
-				),
+				'headers' => $this->headers(),
 				'body'    => (string) wp_json_encode( $body ),
 			)
 		);
@@ -161,28 +228,22 @@ final class OpenAI_Provider implements Streaming_Provider {
 	 * @param list<array{role: string, content: string}> $messages Turns.
 	 * @param array<string, mixed>                       $options  model, max_tokens.
 	 * @param callable(string): void                     $on_text  Text deltas.
-	 * @param callable(): void                           $on_tick  About once a second.
+	 * @param callable(): mixed                          $on_tick  About once a second; true cuts the stream.
 	 * @return Answer|\WP_Error
 	 */
 	public function stream( Prompt $prompt, array $messages, array $options, callable $on_text, callable $on_tick ) {
-		if ( '' === $this->api_key ) {
-			return new \WP_Error(
-				'ai_unavailable',
-				__( 'No OpenAI API key is set.', 'flareo' ),
-				array(
-					'status' => 503,
-					'reason' => 'no_key',
-				)
-			);
+		$missing = $this->missing_key();
+		if ( $missing ) {
+			return $missing;
 		}
 		$transport = Stream_Transport::get();
 		if ( null === $transport ) {
 			return $this->answer( $prompt, $messages, $options );
 		}
-		$body    = $this->body( $prompt, $messages, $options ) + array(
-			'stream'         => true,
-			'stream_options' => array( 'include_usage' => true ),
-		);
+		$body = $this->body( $prompt, $messages, $options ) + array( 'stream' => true );
+		if ( $this->stream_usage ) {
+			$body['stream_options'] = array( 'include_usage' => true );
+		}
 		$parser  = new Sse_Parser();
 		$text    = '';
 		$model   = (string) $body['model'];
@@ -196,12 +257,8 @@ final class OpenAI_Provider implements Streaming_Provider {
 		$finish  = '';
 		$error   = '';
 		$result  = $transport(
-			self::ENDPOINT,
-			array(
-				'content-type'  => 'application/json',
-				'accept'        => 'text/event-stream',
-				'authorization' => 'Bearer ' . $this->api_key,
-			),
+			$this->endpoint,
+			$this->headers( true ),
 			(string) wp_json_encode( $body ),
 			static function ( string $chunk ) use ( $parser, $on_text, &$text, &$model, &$usage, &$refused, &$finish, &$error ): void {
 				foreach ( $parser->feed( $chunk ) as $event ) {
@@ -241,7 +298,8 @@ final class OpenAI_Provider implements Streaming_Provider {
 			$on_tick
 		);
 		if ( is_wp_error( $result ) ) {
-			return self::fail( $result->get_error_code(), (string) ( $result->get_error_data()['errno'] ?? '' ) );
+			// §10b: a cut or failed stream still bills what it used; usage arrives last, so it may be 0 here.
+			return self::fail( $result->get_error_code(), (string) ( $result->get_error_data()['errno'] ?? '' ), array_sum( $usage ) > 0 ? $usage : null, $model );
 		}
 		if ( 200 !== (int) $result['status'] ) {
 			$data = json_decode( (string) $result['error_body'], true );
@@ -279,19 +337,26 @@ final class OpenAI_Provider implements Streaming_Provider {
 	/**
 	 * A provider failure.
 	 *
-	 * @param string $reason Short reason.
-	 * @param string $detail Provider error code.
+	 * @param string                  $reason Short reason.
+	 * @param string                  $detail Provider error code.
+	 * @param array<string, int>|null $usage  Tokens billed before the failure, or null.
+	 * @param string                  $model  Model that billed them.
 	 */
-	private static function fail( string $reason, string $detail ): \WP_Error {
+	private static function fail( string $reason, string $detail, ?array $usage = null, string $model = '' ): \WP_Error {
 		if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-			error_log( sprintf( 'flareo: openai call failed (%s %s)', $reason, $detail ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Status only, never the key or the chat.
+			error_log( sprintf( 'flareo: openai-style call failed (%s %s)', $reason, $detail ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Status only, never the key or the chat.
 		}
 		return new \WP_Error(
 			'ai_unavailable',
 			__( 'The AI is not available right now.', 'flareo' ),
-			array(
-				'status' => 503,
-				'reason' => $reason,
+			array_filter(
+				array(
+					'status'      => 503,
+					'reason'      => $reason,
+					'usage'       => $usage,
+					'usage_model' => '' !== $model ? $model : null,
+				),
+				static fn( $v ): bool => null !== $v
 			)
 		);
 	}
