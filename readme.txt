@@ -1,6 +1,6 @@
 === Flareo AI – Chatbot & Knowledge Base ===
 Contributors: 21press, lushkant
-Tags: chatbot, ai, knowledge base, customer support, faq
+Tags: chatbot, ai-chatbot, knowledge-base, ai, customer-support
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
@@ -8,30 +8,52 @@ Stable tag: 1.0.0-alpha.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A chat box for your site: AI answers drawn only from your own content and knowledge base, and a message to your team when a visitor wants a person.
+Free AI chatbot that answers visitors from your own pages and links its sources. Runs on your own AI key. Nothing to upgrade.
 
 == Description ==
 
-Flareo AI adds a chat box to your site. Visitors ask a question and get an answer from an AI that reads only your own content: the post types you choose (docs, pages, anything public) and a knowledge base of notes you write in Markdown. Answers link to the pages they come from. When the answer isn't in your content, or the visitor asks for a person, they can send a message to your team, which arrives by email.
+Your visitors keep asking the same questions. The answers are already on your site: on a shipping page, a pricing page or an old blog post. Flareo AI finds them.
 
-**Flareo used to be a confetti plugin.** From version 1.0.0 it is an AI chatbot, and the confetti effects are gone. See the changelog.
+Flareo AI adds a chat window to your site. A visitor asks a question, and Flareo AI looks through the pages you chose, writes a short answer, and links the pages it used. When it can't help, the visitor can email you from the chat.
 
-* Answers come only from your content, with links. A visitor can't talk the AI into other topics or out of its rules.
-* A knowledge base: prices, policies and how-tos that your public pages don't cover. It has no page on your site, but every Active entry is sent to your AI provider with every question and the bot can share it with visitors, so keep anything private out of it.
-* Works with Anthropic or OpenAI, with your own API key, stored encrypted. Flareo AI has no server or account of its own.
-* Editable instructions for the bot's tone and scope, with a live preview.
-* Handoff to your team by email, through your own SMTP server or WordPress's mail.
-* Built-in limits against abuse and runaway costs, and optional Cloudflare Turnstile on the contact form.
-* Conversations in wp-admin, deleted automatically after the period you set. Works with WordPress's privacy export and erase tools.
-* Light: nothing loads on a page until the chat box shows, and the chat box itself is about 7 KB (gzip) until a visitor opens it.
+Everything is free. There is no paid version, no locked feature, and no account with us. Flareo AI runs on your own key from the AI provider you pick, and you pay that provider directly for what you use.
 
-Flareo AI is free, with no paid version. You pay your AI provider for the questions answered (usually a fraction of a cent each; Settings shows this month's usage and an estimate).
+= What it does =
 
-This is an alpha release: test it on a staging site first.
+* **Answers from your content.** Pick the post types it reads (pages, posts, any public custom post type) and add knowledge entries for answers that have no page on your site. The bot can share what's in an entry, so keep secrets out of it.
+* **Shows its sources.** Each answer links the pages it used, so visitors can check and read more.
+* **Hands off to you.** When the bot can't help, the visitor can send the question to your team by email.
+* **Finds the right page.** Keyword search works with any provider. When your provider offers embeddings, Flareo AI adds meaning-based search on top. Small sites can send all their content at once.
+* **Stays current.** Edit a page and its knowledge updates.
+* **Fits your site.** Popup, inline or fullscreen. Add it with the Flareo Chat block or the `[p21_flareo_chat]` shortcode. Two themes, Clean (light and dark) and Bold, and your own brand colour.
+* **Keeps costs in check.** Per-visitor rate limits, a site-wide hourly cap, an optional monthly spending cap, and optional Cloudflare Turnstile against bots.
+* **Shows what people ask.** Read conversations and see daily usage in your dashboard.
+
+= Your key, your provider =
+
+Flareo AI works with Anthropic, OpenAI and Google, and with any service that offers an OpenAI-compatible API, such as OpenRouter, Mistral or a model running on your own server with Ollama or LM Studio. Bring a key from one of them. You can switch providers later, and your knowledge stays.
+
+= Private by default =
+
+* Flareo AI makes no outside requests until you connect a provider.
+* API keys you enter in Flareo AI are stored encrypted in your database.
+* Conversations stay in your database. Visitor IP addresses are stored as hashes, and old conversations can be deleted automatically.
+* Works with the WordPress personal data export and erase tools.
+* A "Powered by Flareo AI" link is off unless you turn it on.
+
+= Light on your pages =
+
+Pages without the chat load nothing from Flareo AI. Where the chat is on, a small loader comes first, and the chat window loads only when a visitor opens it.
+
+= Requirements =
+
+* WordPress 6.9 or later
+* PHP 8.2 or later with the sodium extension (included in most PHP 8 builds)
+* An account and API key with a supported AI provider
 
 = Source code =
 
-The full source, including the TypeScript of the admin screens and the chat box that build into the `build/` folder, is at https://github.com/21press/flareo. Run `npm install && npm run build` to rebuild them; see CONTRIBUTING.md in the repository.
+The full source, including the TypeScript of the admin screens, the chat window and the block that build into the `build/` folder, is at https://github.com/21press/flareo. Run `npm install && npm run build` to rebuild them; see CONTRIBUTING.md in the repository. Bundled libraries and their licences are listed in THIRD-PARTY-NOTICES.txt.
 
 = Security =
 
@@ -40,40 +62,66 @@ Please report security issues privately to hello@21press.com, not in the support
 == Installation ==
 
 1. In wp-admin, go to Plugins → Add New Plugin, search for "Flareo AI", then Install and Activate. Or upload the plugin zip under Plugins → Add New Plugin → Upload Plugin.
-2. Open Flareo AI → Settings and follow the setup: add your AI provider's API key, choose what the bot answers from, set the support email, then show the chat box.
-3. A new install shows the chat box to administrators only, so you can try it first. Switch "Show to admins only" off when you're ready.
-
-Needs WordPress 6.9 or later and PHP 8.2 or later with the sodium extension (part of PHP since 7.2; almost every host has it).
+2. Open Flareo AI → Settings and follow the setup: connect your AI provider, choose what the bot answers from, set the support email, then show the chat.
+3. A new install shows the chat to administrators only, so you can try it first. Switch "Show to admins only" off when you're ready.
 
 == Frequently Asked Questions ==
 
-= What happened to the confetti? =
+= Is Flareo AI really free? =
 
-Flareo 0.5.0 and earlier added confetti effects. Version 1.0.0 replaces them with an AI chatbot: the effects, their shortcode and the Flares screen are removed. Your old flares stay in the database untouched but are no longer used. If you want the confetti, keep version 0.5.0 (Advanced View on this page lists older versions).
+Yes. Every feature is in this plugin, and nothing is locked. There's no paid version and no account with us. The only cost is what your AI provider charges for the questions your visitors ask.
 
-= Does Flareo AI send my content to the AI provider? =
+= Do I need an API key? =
 
-The parts of your chosen content that match the question, all of your Active knowledge entries, and the instructions. See "External services" below.
+Yes, unless you run a model on your own server with Ollama or LM Studio. Create an account with Anthropic, OpenAI, Google or an OpenAI-compatible service, make an API key, and paste it into Flareo AI → Settings. On WordPress 7.0 and later, a key saved in Settings → Connectors works too. Flareo AI sends your visitors' questions straight from your site to that provider. Without a provider, visitors can still email your team from the chat.
 
-= Can I use it without an API key? =
+= How much will the AI provider charge me? =
 
-The chat box needs an AI provider for answers. Without one, visitors can still send a message to your team.
+That depends on the provider, the model and how many questions you get. Smaller models usually cost a fraction of a cent per answer. Flareo AI shows your daily usage and an estimated cost, and you can set a monthly spending cap and limits per visitor so costs can't run away.
+
+= Which content does the chatbot read? =
+
+Only what you choose: the post types you tick in Knowledge, plus the knowledge entries you write. It doesn't browse the web.
+
+= Can the chatbot make things up? =
+
+Any AI model can be wrong. Flareo AI tells the model to answer from your pages and to link the ones it used, so visitors can check. A note under the chat says that AI answers can be wrong.
+
+= What happens when the chatbot can't answer? =
+
+The visitor can send their question to your team by email from the chat window. You choose the address in the settings.
+
+= Does it work if my provider has no embeddings, like Anthropic? =
+
+Yes. Flareo AI always has keyword search, and small sites can send all their content with each question. Embeddings add meaning-based search when your provider offers them.
+
+= Will it slow down my site? =
+
+Pages without the chat load nothing from Flareo AI. Where the chat is on, a small loader comes first, and the rest loads only when a visitor opens the chat.
+
+= Where are conversations stored? =
+
+In your own WordPress database. Flareo AI has no server of its own. Only the AI provider you connect sees the questions, to write the answers.
 
 = Is Flareo AI translated? =
 
-It's ready for translation (text domain `flareo`, template `languages/flareo.pot`): the settings screens and the chat box follow the site's language once a translation is installed.
+It's ready for translation (text domain `flareo`): the settings screens and the chat follow the site's language once a translation is installed.
 
 = Does Flareo AI collect usage data? =
 
 Only if you agree. After activation, a screen asks whether you want to share basic usage data with 21Press through Freemius. You can skip it, and nothing is sent unless you opt in. See "External services".
 
+= What happened to the confetti effects? =
+
+Flareo used to add confetti and celebration effects. Version 1.0.0 turns Flareo into Flareo AI, a chatbot, and removes the effects. If you need them, stay on version 0.5.0 (Advanced View on this page lists older versions).
+
 == External services ==
 
-Flareo AI connects to the services below, only for the features described. It never sends a visitor's name or email address to any of them. Until you add an AI provider's key or opt in to usage data, it sends nothing anywhere.
+Flareo AI connects to the services below, only for the features described. It never sends a visitor's name or email address to any of them. Until you connect an AI provider (or one is already connected in Settings → Connectors) and choose what the bot answers from, or opt in to usage data, it sends nothing anywhere. "Test connection" and "Refresh models" in Settings each send one request to the provider, only when you click them.
 
 = Anthropic =
 
-Used when Anthropic is the AI provider chosen in Settings. When a visitor asks a question, the site sends to https://api.anthropic.com: the question and the recent turns of that chat, the instructions, the matching excerpts of your chosen content, all of your Active knowledge entries (with every question), your site's name and address, the page the visitor is on, and today's date. When your content is rebuilt, the site also sends it to Anthropic's free token-counting endpoint to measure its size. Your API key authenticates the requests.
+Used when Anthropic is the AI provider chosen in Settings. When a visitor asks a question, the site sends to https://api.anthropic.com: the question and the recent turns of that chat, the instructions, the matching excerpts of your chosen content (or all of it, when it is small enough), all of your Active knowledge entries (with every question), your site's name and address, the page the visitor is on, and today's date. When your content is rebuilt and is close to the size limit, the site also sends it to Anthropic's free token-counting endpoint to measure it. Your API key authenticates the requests. Anthropic has no embeddings service, so with Anthropic alone search is by keywords.
 Terms: https://www.anthropic.com/legal/commercial-terms
 Privacy: https://www.anthropic.com/legal/privacy
 
@@ -86,9 +134,17 @@ Privacy: https://openai.com/policies/privacy-policy
 
 = Google Gemini API =
 
-Used for search embeddings only when Google is chosen under "Embeddings" in Settings: the site sends each section of your chosen content (its page title, heading and text) and, with every question, the question (and the visitor's previous question) to https://generativelanguage.googleapis.com, as described for OpenAI above. Your Google API key authenticates the requests.
-Terms: https://ai.google.dev/gemini-api/terms
+Used when Google is the AI provider chosen in Settings: with every question, the site sends the same information as above to https://generativelanguage.googleapis.com. Also used for search embeddings when Google is the chat provider or is chosen under "Embeddings": the sections of your chosen content and, with every question, the question, as described for OpenAI above. Your Google API key authenticates the requests; it is sent in a request header, never in the address.
+Terms: https://developers.google.com/terms and https://ai.google.dev/gemini-api/terms
 Privacy: https://policies.google.com/privacy
+
+= OpenAI-compatible services =
+
+Used when "OpenAI-compatible" is the AI provider chosen in Settings. The site sends the same information as above to the address you enter there, and nowhere else. The presets fill in these addresses: OpenRouter (https://openrouter.ai/api/v1, terms https://openrouter.ai/terms, privacy https://openrouter.ai/privacy), Mistral (https://api.mistral.ai/v1, terms https://legal.mistral.ai/terms, privacy https://legal.mistral.ai/terms/privacy-policy), xAI (https://api.x.ai/v1, terms https://x.ai/legal/terms-of-service, privacy https://x.ai/legal/privacy-policy) and Perplexity (https://api.perplexity.ai, terms https://www.perplexity.ai/hub/legal/perplexity-api-terms-of-service, privacy https://www.perplexity.ai/hub/legal/privacy-policy). For Azure OpenAI, it is your own Azure resource (privacy: https://www.microsoft.com/en-us/privacy/privacystatement). For Ollama and LM Studio, it is a server on the machine that runs your site, so nothing leaves it. If you also choose this service under "Embeddings", the sections of your content and the questions go to the same address for search. "Refresh models" in Settings asks the service for its model list, only when you click it.
+
+= WordPress Connectors =
+
+Not an outside service. On WordPress 7.0 and later, if you have saved an AI provider's key in Settings → Connectors and have not entered one in Flareo AI, Flareo AI uses that key when it calls the provider. It reads the key where WordPress keeps it, each time, and never copies it.
 
 = Cloudflare Turnstile =
 
@@ -119,17 +175,24 @@ Flareo AI stores chats in your database (its own tables, `{prefix}p21_flareo_*`)
 
 Uninstalling always removes the saved API keys, the capabilities and the scheduled jobs. The chats, knowledge entries and settings are removed too when "Delete data on uninstall" is on in Settings.
 
+== Screenshots ==
+
+1. A visitor's answer with the pages it came from.
+2. Setup: connect your AI provider.
+3. Knowledge: choose what the chatbot reads.
+4. The Clean and Bold themes, light and dark.
+5. Conversations and daily usage.
+
 == Changelog ==
 
-= 1.0.0-alpha.1 =
-Flareo is now Flareo AI, an AI chatbot. This is a different plugin from 0.5.0.
-
-* Removed: the confetti effects, the Flares screen, the `[p21_flareo_flare]` shortcode and the effect settings. Flares saved by 0.5.0 stay in the database but are no longer used.
-* New: a chat box that answers visitors from your own content and knowledge base with Anthropic or OpenAI (your own API key), with links to the pages it used.
-* New: a knowledge base of Markdown notes, a conversations log, and a handoff to your team by email.
-* New: rate limits, optional Cloudflare Turnstile, privacy export and erase, and automatic deletion of old chats.
-* Requires WordPress 6.9 and PHP 8.2 (0.5.0 needed WordPress 6.0 and PHP 8.0).
-* Built on the code of Sigma 0.2.5 by 21Press (https://github.com/21press/sigma), renamed for Flareo AI.
+= 1.0.0 =
+* Flareo is now Flareo AI: an AI chatbot that answers visitors from your site's pages and links its sources.
+* Removed: the confetti and celebration effects from 0.5.x. They are no longer part of this plugin.
+* New: chat in popup, inline or fullscreen, with the Flareo Chat block and the [p21_flareo_chat] shortcode.
+* New: knowledge from your post types and knowledge entries, with keyword search and, where your provider supports it, embeddings.
+* New: works with Anthropic, OpenAI, Google and OpenAI-compatible providers, using your own key.
+* New: email hand-off, visitor limits, a monthly spending cap, conversation history and a usage dashboard.
+* Now requires WordPress 6.9 and PHP 8.2.
 
 = 0.5.0 =
 * Patch release
@@ -148,5 +211,5 @@ Flareo is now Flareo AI, an AI chatbot. This is a different plugin from 0.5.0.
 
 == Upgrade Notice ==
 
-= 1.0.0-alpha.1 =
-Flareo becomes an AI chatbot and the confetti effects are removed. Keep 0.5.0 if you need the confetti.
+= 1.0.0 =
+Flareo becomes Flareo AI, a chatbot. The confetti effects are removed. Stay on 0.5.0 if you need them. Requires WordPress 6.9 and PHP 8.2.
