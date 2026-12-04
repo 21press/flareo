@@ -15,9 +15,9 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: flareo.php
+#: includes/admin/class-admin-page.php:48
 #: includes/admin/class-admin-page.php:49
-#: includes/admin/class-admin-page.php:50
-#: includes/admin/class-admin-page.php:133
+#: includes/admin/class-admin-page.php:132
 #: includes/privacy/class-privacy.php:194
 #: includes/team/class-profile.php:67
 #: build/admin/admin.js:156
@@ -45,20 +45,20 @@ msgstr ""
 msgid "https://21press.com/"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:58
+#: includes/admin/class-admin-page.php:57
 msgid "Flareo AI settings"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:58
-#: includes/admin/class-admin-page.php:148
-#: includes/admin/class-admin-page.php:278
+#: includes/admin/class-admin-page.php:57
+#: includes/admin/class-admin-page.php:147
+#: includes/admin/class-admin-page.php:277
 #: build/admin/admin.js:2824
 #: build/admin/admin.js:4925
 msgid "Settings"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:61
-#: includes/admin/class-admin-page.php:154
+#: includes/admin/class-admin-page.php:60
+#: includes/admin/class-admin-page.php:153
 #: includes/knowledge/class-knowledge-base.php:65
 #: build/admin/admin.js:1288
 #: build/admin/admin.js:2428
@@ -66,69 +66,69 @@ msgstr ""
 msgid "Knowledge"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:65
-#: includes/admin/class-admin-page.php:158
+#: includes/admin/class-admin-page.php:64
+#: includes/admin/class-admin-page.php:157
 #: build/admin/admin.js:621
 #: build/admin/admin.js:888
 msgid "Conversations"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:75
+#: includes/admin/class-admin-page.php:74
 msgid "Sorry, you are not allowed to manage these settings."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:83
+#: includes/admin/class-admin-page.php:82
 msgid "This screen needs JavaScript."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:144
+#: includes/admin/class-admin-page.php:143
 #: build/admin/admin.js:2688
 #: build/admin/admin.js:2919
 msgid "Chat box"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:144
+#: includes/admin/class-admin-page.php:143
 #: build/admin/admin.js:2693
 msgid "AI agent"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:144
+#: includes/admin/class-admin-page.php:143
 #: build/admin/admin.js:2698
 msgid "Human support"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:148
+#: includes/admin/class-admin-page.php:147
 #: build/admin/admin.js:2827
 #: build/admin/admin.js:4928
 msgid "The chat box on your site: an AI agent that answers from your content, and your team for the rest."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:150
+#: includes/admin/class-admin-page.php:149
 #: build/admin/admin.js:4947
 msgid "Loading settings"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:154
+#: includes/admin/class-admin-page.php:153
 #: build/admin/admin.js:1291
 msgid "Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:155
+#: includes/admin/class-admin-page.php:154
 #: build/admin/admin.js:1335
 msgid "Loading entries"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:158
+#: includes/admin/class-admin-page.php:157
 msgid "Read-only transcripts."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:159
+#: includes/admin/class-admin-page.php:158
 #: build/admin/admin.js:748
 msgid "Loading conversations"
 msgstr ""
 
 #. translators: %s: the command, "npm run build".
-#: includes/admin/class-admin-page.php:170
+#: includes/admin/class-admin-page.php:169
 msgid "This screen couldn't load. If you installed Flareo AI from git, run %s in the plugin folder; otherwise reinstall the plugin."
 msgstr ""
 
@@ -2782,7 +2782,7 @@ msgid "Bot icon"
 msgstr ""
 
 #: build/admin/admin.js:3720
-msgid "Used everywhere the bot appears: the chat button, the teaser, the home cards, the chat and next to each answer, and the wp-admin menu."
+msgid "Used everywhere the bot appears: the chat button, the teaser, the home cards, the chat and next to each answer, and the top of these settings."
 msgstr ""
 
 #: build/admin/admin.js:3721
