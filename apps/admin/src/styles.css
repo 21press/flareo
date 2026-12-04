@@ -350,3 +350,18 @@ body:has(#flareo-admin .flareo-admin[data-theme="dark"]) #wpfooter,
 html[data-theme="dark"] body.wp-admin #wpfooter {
 	color: #a7aaad;
 }
+
+/* A1: theme picker (Clean / Bold), radio cards with a swatch of each theme's colours. */
+.flareo-admin.flareo-admin .theme-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-12); max-width: 560px; }
+.flareo-admin.flareo-admin .theme-picker__option { position: relative; display: flex; gap: var(--space-12); align-items: flex-start; padding: var(--space-12); border: 1px solid var(--color-border-strong); border-radius: var(--radius-8); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.flareo-admin.flareo-admin .theme-picker__option:hover { border-color: var(--color-text-secondary); }
+.flareo-admin.flareo-admin .theme-picker__option.is-selected { border-color: var(--color-focus); box-shadow: 0 0 0 1px var(--color-focus); }
+.flareo-admin.flareo-admin .theme-picker__option:has(.theme-picker__input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.flareo-admin.flareo-admin .theme-picker__input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.flareo-admin.flareo-admin .theme-picker__swatch { flex: none; display: flex; width: 48px; height: 32px; overflow: hidden; border-radius: 6px; border: 1px solid var(--color-border-strong); }
+.flareo-admin.flareo-admin .theme-picker__swatch span { flex: 1; }
+.flareo-admin.flareo-admin .theme-picker__swatch--bold { border: 2px solid #1a120d; box-shadow: 2px 2px 0 #1a120d; border-radius: 8px; }
+.flareo-admin.flareo-admin .theme-picker__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.flareo-admin.flareo-admin .theme-picker__label { font-weight: 600; }
+.flareo-admin.flareo-admin .theme-picker__desc { color: var(--color-text-secondary); font-size: var(--font-size-12); line-height: var(--line-height-tight); }
+@media (forced-colors: active) { .flareo-admin.flareo-admin .theme-picker__option.is-selected { outline: 2px solid Highlight; } }

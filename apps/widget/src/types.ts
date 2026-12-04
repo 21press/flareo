@@ -22,6 +22,8 @@ export interface Brand {
 	/** Launcher icon (#41): "assistant" (the plugin mark, default), "chat", "sparkles" or "help". */
 	/** The bot's icon everywhere he appears (plan §8.8); `image` = the uploaded bot_avatar (bot_avatar_url). */
 	launcher_icon?: 'assistant' | 'face' | 'chat' | 'sparkles' | 'help' | 'image';
+	/** A1: widget theme (DSGN21000x): Clean (light/dark) or Bold (one look). In the boot data so the launcher has it. */
+	theme?: 'clean' | 'bold';
 }
 
 /** Inline data the plugin prints before widget.js (window.FlareoWidget). Cache-safe: no nonce, nothing per user. */
@@ -38,6 +40,8 @@ export interface BootData {
 	pulse?: boolean;
 	/** Only while "Show to admins only" is on: sent as X-WP-Nonce with cookies. */
 	nonce?: string;
+	/** A2 / W8 placement rules: false = no popup launcher on this page (an inline or fullscreen embed still mounts). */
+	popup?: boolean;
 	/** Optional look settings, so the launcher is right before /config loads. */
 	brand?: Brand;
 	/** @deprecated use brand.color_light */
@@ -51,6 +55,12 @@ export interface BootData {
 }
 
 export interface SiteConfig {
+	/** Stage 1 §3: the theme (top level; brand.theme is the fallback). */
+	theme?: 'clean' | 'bold';
+	/** Stage 1 §3: the stream self-test result; "buffered" → ask for one JSON reply straight away (A5). */
+	streaming?: 'ok' | 'buffered' | 'unknown';
+	/** Stage 1 §3 / W10: show "Powered by Flareo AI" (off by default, wp.org guideline 10). */
+	poweredBy?: boolean;
 	/** §19.4: dictation in the AI chat composer (the browser's own speech recognition). */
 	voice_input?: boolean;
 	enabled: boolean;

@@ -38,6 +38,9 @@ const readBody = (req) =>
 	});
 
 const config = (scenario, host = '') => ({
+	// A1: theme* / bold* → the theme's own colours (no owner brand colour); bold* → theme "bold". legacy*: Sigma's old
+	// neutral defaults (#1d1d1f / #f5f5f7), which the widget treats as "not customised" until the server sends ''.
+	theme: scenario.startsWith('bold') ? 'bold' : 'clean',
 	// §10b (0.1.7): links on this host are clickable; Turnstile on for ts* scenarios (Cloudflare's always-pass test key).
 	site_host: scenario.startsWith('otherhost') ? 'acme.example' : host, // otherhost*: home_url() differs from the page's host
 	turnstile_site_key: scenario.startsWith('ts') ? '1x00000000000000000000AA' : '',
@@ -56,8 +59,8 @@ const config = (scenario, host = '') => ({
 	brand: {
 		name: 'Acme help',
 		logo_url: null,
-		color_light: scenario === 'brand' ? '#B4482A' : '#26292A',
-		color_dark: '#EDE8DD',
+		color_light: /^(theme|bold)/.test(scenario) ? '' : scenario.startsWith('legacy') ? '#1d1d1f' : scenario === 'brand' ? '#B4482A' : '#26292A',
+		color_dark: /^(theme|bold)/.test(scenario) ? '' : scenario.startsWith('legacy') ? '#f5f5f7' : '#EDE8DD',
 		scheme: scenario === 'forcelight' ? 'light' : 'auto',
 		position: scenario === 'left' ? 'left' : 'right',
 		offset_x: 24,

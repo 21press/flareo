@@ -22,6 +22,7 @@
 		"test:env": "wp-env --config=tests/env/wp-env.json",
 		"evals": "node tests/evals/run.mjs",
 		"audit": "node scripts/audit.mjs",
+		"budgets": "node scripts/check-budgets.mjs",
 		"i18n:pot": "node scripts/make-pot.mjs",
 		"i18n:check": "node scripts/widget-strings.mjs --check",
 		"cloudflare-ips": "node scripts/cloudflare-ips.mjs",

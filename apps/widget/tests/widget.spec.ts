@@ -326,13 +326,14 @@ test('theme CSS does not leak in, widget CSS does not leak out (hostile page)', 
 			panelLine: cs('.flareo-panel').lineHeight,
 			title: cs('#flareo-title').fontSize,
 			launcherPad: cs('.flareo-launcher').paddingTop,
-			iconW: cs('.flareo-launcher svg').width,
+			iconW: cs('.flareo-launcher').width, // A1: the icon fills the launcher (--flareo-launcher-size)
 			inputBox: cs('#flareo-q').boxSizing,
 			inputBorder: cs('.flareo-composer').borderTopColor,
 			btnBg: cs('.flareo-header__btn').backgroundColor,
 		};
 	});
-	expect(s).toMatchObject({ panelSize: '14px', panelTransform: 'none', panelSpacing: 'normal', panelLine: '21px', title: '16px', launcherPad: '0px', iconW: '56px', inputBox: 'border-box' });
+	expect(parseFloat(s.panelLine)).toBeCloseTo(21.7, 1); // 14px × 1.55 (Clean --flareo-leading)
+	expect(s).toMatchObject({ panelSize: '14px', panelTransform: 'none', panelSpacing: 'normal', title: '16px', launcherPad: '0px', iconW: '56px', inputBox: 'border-box' });
 	expect(s.inputBorder).not.toBe('rgb(0, 128, 0)');
 	expect(s.btnBg).not.toBe('rgb(255, 105, 180)');
 	expect(await page.locator('main button').first().evaluate((b) => getComputedStyle(b).backgroundColor)).toBe('rgb(255, 105, 180)');
@@ -343,7 +344,7 @@ test('scheme: page data-theme wins, flips live', async ({ page }) => {
 	const bg = () => panel(page).evaluate((el) => getComputedStyle(el).backgroundColor);
 	expect(await bg()).toBe('rgb(255, 255, 255)'); // OS light (Playwright default) → light (neutral default, #41)
 	await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-	await expect.poll(bg).toBe('rgb(28, 28, 30)');
+	await expect.poll(bg).toBe('rgb(28, 25, 23)'); // Clean dark surface #1C1917 (A1)
 	await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
 	await expect.poll(bg).toBe('rgb(255, 255, 255)');
 });
@@ -352,14 +353,14 @@ test('scheme: a dark page without data-theme gets the dark widget even on a ligh
 	await page.goto('/?s=ok&bg=dark');
 	await expect(launcher(page)).toBeVisible();
 	await expect(page.locator('flareo-chat')).toHaveAttribute('data-scheme', 'dark');
-	await expect(launcher(page)).toHaveCSS('background-color', 'rgb(245, 245, 247)'); // light brand on the dark page (neutral default, #41)
+	await expect(launcher(page)).toHaveCSS('background-color', 'rgb(255, 122, 69)'); // Clean dark ember #FF7A45 on the dark page (A1)
 });
 
 test('scheme: OS dark when the page has no switch and no background; brand.scheme=light forces light', async ({ browser }) => {
 	const ctx = await browser.newContext({ colorScheme: 'dark' });
 	const page = await ctx.newPage();
 	await openPanel(page, 'ok&bg=none');
-	expect(await panel(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(28, 28, 30)');
+	expect(await panel(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(28, 25, 23)');
 	await openPanel(page, 'forcelight&bg=none');
 	await expect.poll(() => panel(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
 	await ctx.close();

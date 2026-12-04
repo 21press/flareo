@@ -24,6 +24,7 @@
   "color_text_dark": "",
   "launcher_icon": "image",
   "scheme": "auto",
+  "theme": "clean",
   "position": "right",
   "offset_x": 24,
   "offset_y": 24,
