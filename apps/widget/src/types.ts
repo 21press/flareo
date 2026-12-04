@@ -40,6 +40,8 @@ export interface BootData {
 	pulse?: boolean;
 	/** Only while "Show to admins only" is on: sent as X-WP-Nonce with cookies. */
 	nonce?: string;
+	/** A2 / W8 placement rules: false = no popup launcher on this page (an inline or fullscreen embed still mounts). */
+	popup?: boolean;
 	/** Optional look settings, so the launcher is right before /config loads. */
 	brand?: Brand;
 	/** @deprecated use brand.color_light */

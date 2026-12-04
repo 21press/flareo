@@ -96,6 +96,17 @@
 		if (q.get('cookie') === 'late') setTimeout(window.daCookie, 1500);
 		if (q.get('wall') === '1') window.daWall();
 		if (q.get('menu') === '1') window.daMenu();
+		// A2: ?embed=inline|fullscreen (&h=480) puts the block/shortcode markup in the page, as the plugin prints it.
+		// ?popup=0: placement rules hid the launcher on this page.
+		if (q.get('embed')) {
+			var e = document.createElement('div');
+			e.className = 'p21-flareo-chat';
+			e.setAttribute('data-flareo-chat', '');
+			e.setAttribute('data-mode', q.get('embed'));
+			if (q.get('h')) e.setAttribute('data-height', q.get('h'));
+			if (q.get('far') === '1') { var sp = document.createElement('div'); sp.className = 'test-spacer'; sp.setAttribute('style', 'height:3000px!important'); document.querySelector('main').appendChild(sp); }
+			document.querySelector('main').appendChild(e);
+		}
 	})();
 </script>
 <script>
@@ -113,6 +124,7 @@
 		};
 		// §8.8: ?icon=<assistant|face|chat|sparkles|help|image> sets the bot's icon inline, like the plugin does.
 		if (q2.get('icon')) window.FlareoWidget.brand = { launcher_icon: q2.get('icon') };
+		if (q2.get('popup') === '0') window.FlareoWidget.popup = false;
 		// A1: ?theme=bold|clean prints brand.theme inline, like the plugin does (the launcher has it before /config).
 		if (q2.get('theme')) window.FlareoWidget.brand = Object.assign(window.FlareoWidget.brand || {}, { theme: q2.get('theme') });
 		// §19.3: ?lang=de prints a few translated strings, as the plugin does in a non-English site language.

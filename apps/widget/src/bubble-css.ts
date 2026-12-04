@@ -48,6 +48,7 @@ svg{display:block;flex:none}
 @media (prefers-reduced-motion:reduce){.flareo-spin{animation-duration:2.4s}}
 @media (forced-colors:active){.flareo-launcher{border:1px solid CanvasText}}
 @keyframes flareo-spin{to{transform:rotate(360deg)}}
+.flareo-retry{position:static;width:auto;height:auto;border-radius:12px;padding:12px 16px;font:400 14px/1.4 var(--flareo-font)}
 .flareo-teaser{position:fixed;z-index:var(--flareo-z);right:var(--flareo-launcher-offset-x);bottom:calc(var(--flareo-launcher-offset-y) + env(safe-area-inset-bottom) + var(--flareo-lift,0px) + 72px);max-width:260px;font:400 14px/1.45 var(--flareo-font);letter-spacing:normal;text-align:left;animation:flareo-tin var(--flareo-base) var(--flareo-curve-in);transition:bottom var(--flareo-base) var(--flareo-curve)}
 .flareo-teaser[hidden]{display:none}
 :host([data-side=left]) .flareo-teaser{right:auto;left:var(--flareo-launcher-offset-x)}

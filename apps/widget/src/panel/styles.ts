@@ -14,6 +14,11 @@ p,h2{margin:0}
 @keyframes flareo-in{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @media (prefers-reduced-motion:reduce){.flareo-panel{animation:none}}
 @media (max-width:639.98px){.flareo-panel,:host([data-side=left]) .flareo-panel{inset:0;width:100%;max-width:none;height:100%;height:100dvh;border:0;border-radius:0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}}
+/* A2 modes. Inline: in the page's flow at the block's height (never taller than the screen). Fullscreen: over the
+   viewport, below the admin bar (WordPress sets --wp-admin--admin-bar--height on <html>; it reaches the shadow root). */
+:host([data-mode=inline]) .flareo-panel{position:relative;inset:auto;z-index:auto;width:100%;max-width:none;height:min(var(--flareo-embed-h,600px),calc(100vh - 32px));height:min(var(--flareo-embed-h,600px),calc(100dvh - 32px));border:var(--flareo-bw) solid var(--flareo-border);border-radius:var(--flareo-radius-lg);box-shadow:none;padding-bottom:0;animation:none}
+:host([data-mode=fullscreen]) .flareo-panel{inset:var(--wp-admin--admin-bar--height,0px) 0 0;width:auto;max-width:none;height:auto;border:0;border-radius:0;box-shadow:none;animation:none;padding-bottom:env(safe-area-inset-bottom)}
+:host([data-mode=fullscreen]) .flareo-body,:host([data-mode=fullscreen]) .flareo-footer{padding-inline:max(16px,calc((100% - 760px)/2))}
 
 .flareo-header{flex:none;display:flex;align-items:center;gap:4px;min-height:56px;padding:0 4px;border-bottom:var(--flareo-bw) solid var(--flareo-border);background:var(--flareo-header-bg,var(--flareo-surface));color:var(--flareo-header-ink,var(--flareo-ink))}
 .flareo-header__id{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:12px;padding-left:12px}
