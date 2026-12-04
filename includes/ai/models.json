@@ -24,9 +24,9 @@
 			"label": "Google Gemini",
 			"can": { "stream": true, "embed": true },
 			"models": [
-				{ "id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite: fast, lowest cost", "default": true, "context": 0, "price": { "input": 0.30, "cache_write": 0.30, "cache_read": 0.03, "output": 2.50 } },
-				{ "id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash: balanced", "default": false, "context": 0, "price": { "input": 1.50, "cache_write": 1.50, "cache_read": 0.15, "output": 7.50 } },
-				{ "id": "gemini-4-carbon", "label": "Gemini 4 Carbon: most capable", "default": false, "context": 1000000, "price": { "input": 4.00, "cache_write": 4.00, "cache_read": 0.20, "output": 20.00 } }
+				{ "id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite: fast, lowest cost", "default": true, "context": 0, "thinking": "MINIMAL", "price": { "input": 0.30, "cache_write": 0.30, "cache_read": 0.03, "output": 2.50 } },
+				{ "id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash: balanced", "default": false, "context": 0, "thinking": "LOW", "price": { "input": 1.50, "cache_write": 1.50, "cache_read": 0.15, "output": 7.50 } },
+				{ "id": "gemini-4-carbon", "label": "Gemini 4 Carbon: most capable", "default": false, "context": 1000000, "thinking": "LOW", "price": { "input": 4.00, "cache_write": 4.00, "cache_read": 0.20, "output": 20.00 } }
 			]
 		},
 		"compatible": {
