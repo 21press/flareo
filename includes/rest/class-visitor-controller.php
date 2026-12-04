@@ -423,6 +423,9 @@ final class Visitor_Controller {
 			},
 			static function () use ( $sse ): void {
 				$sse->maybe_ping();
+			},
+			static function ( array $sources ) use ( $sse ): void {
+				$sse->event( 'sources', array( 'items' => $sources ) ); // W7: before the first delta.
 			}
 		);
 
@@ -474,6 +477,9 @@ final class Visitor_Controller {
 				'body'   => $message['body'],
 				'links'  => $answer['links'],
 			),
+			'sources'           => (array) ( $answer['sources'] ?? array() ),
+			'cited'             => (array) ( $answer['cited'] ?? array() ),
+			'usage'             => (array) ( $answer['usage'] ?? array() ),
 			'answered'          => $answer['answered'],
 			'handoff_requested' => (bool) ( $answer['handoff'] ?? false ), // §8.7: offer a human under this reply.
 			'can_handoff'       => (bool) Settings::get( 'human_enabled' ),

@@ -12,6 +12,9 @@ following works under their own licenses, which are compatible with the GPL:
   in vendor/freemius/wordpress-sdk. GNU GPL version 3; its license text ships in that folder
   (LICENSE.txt). Flareo AI's own code is GPL-2.0-or-later, so the plugin as a whole can be
   distributed under GPL version 3.
+- Action Scheduler (https://actionscheduler.org, by Automattic): background indexing, in
+  vendor/woocommerce/action-scheduler. GNU GPL version 3; its license text ships in that folder
+  (license.txt).
 
 The license texts follow.
 

@@ -5,7 +5,7 @@ Build and test rules for this repository. See [CONTRIBUTING.md](CONTRIBUTING.md)
 ## Code
 - PHP 8.2+, WordPress 6.9+, `declare( strict_types=1 )`, namespace `P21\Flareo`, text domain `flareo` (the wp.org slug). WordPress Coding Standards (`npm run lint:php`). The main file stays `flareo.php`.
 - Admin app: React + Vite + TypeScript in `apps/admin`, using WordPress's own React (`wp-element`). Visitor widget: TypeScript, shadow DOM, in `apps/widget`, nothing heavier than Preact; `widget.js` stays under 8 KB gzip.
-- Only `includes/conversations/class-repository.php` touches the plugin's tables.
+- Only `includes/conversations/class-repository.php` (conversations, messages, counters, usage) and `includes/knowledge/class-chunks.php` (the knowledge index) touch the plugin's tables. Long jobs run in Action Scheduler (bundled), never inside a visitor's or an admin's request.
 - Model output is never put into `innerHTML`; it is rendered as text or through the safe Markdown renderer.
 - Sanitize input, escape output, check capabilities and verify nonces on every write. Use WordPress APIs before custom code.
 - Everything is prefixed: options, meta, cron hooks, filters and capabilities `p21_flareo_*`, tables `{prefix}p21_flareo_*`, post type `p21_flareo_entry`, REST `p21-flareo/v1`, constants `P21_FLAREO_*`, CSS custom properties and classes `--flareo-*` / `flareo-*`. Tables change only by additive migrations (`Schema::VERSION`).

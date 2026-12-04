@@ -8,7 +8,8 @@ declare( strict_types=1 );
 namespace P21\Flareo\Tests\Integration;
 
 use P21\Flareo\AI\Answerer;
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Chunks;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Schema;
 use P21\Flareo\Settings;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
@@ -26,7 +27,7 @@ final class Instructions_Test extends Integration_Test_Case {
 		parent::set_up();
 		$this->doc( 'Snippets', '<p>Snippets runs small pieces of code. Switch on Snippets under Features.</p>' );
 		$this->settings( array( 'sources' => array( 'post' ) ) );
-		Corpus::build();
+		Index::rebuild_now();
 	}
 
 	private function preview( array $body ): \WP_REST_Response {
@@ -49,7 +50,7 @@ final class Instructions_Test extends Integration_Test_Case {
 		$this->assertSame( 200, $this->rest( 'POST', '/admin/settings', array( 'instructions' => 'Be cheerful, {bot_name}.' ) )->get_status() );
 		$this->assertSame( 'Be cheerful, {bot_name}.', Settings::get( 'instructions' ) );
 		$this->assertStringStartsWith( 'Be cheerful, Assistant.', Answerer::rules() );
-		$this->assertNotFalse( wp_next_scheduled( Corpus::CRON_REBUILD ), 'the counted prefix changed: rebuild' );
+		$this->assertNotEmpty( $this->pending( Index::ACTION_REBUILD ), 'the counted prefix changed: rebuild' );
 
 		$too_long = $this->rest( 'POST', '/admin/settings', array( 'instructions' => str_repeat( 'a', 4001 ) ) );
 		$this->assertSame( 400, $too_long->get_status() );

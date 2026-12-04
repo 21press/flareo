@@ -7,7 +7,8 @@ declare( strict_types=1 );
 
 namespace P21\Flareo\Tests\Integration;
 
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Chunks;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Usage;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 use P21\Flareo\Widget;
@@ -24,7 +25,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		parent::set_up();
 		$this->doc( 'Snippets', '<p>Snippets runs small pieces of code. Switch on Snippets under Features.</p>' );
 		$this->settings( array( 'sources' => array( 'post' ) ) );
-		Corpus::build();
+		Index::rebuild_now();
 		wp_set_current_user( 0 );
 	}
 
@@ -143,7 +144,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		\P21\Flareo\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$data             = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => '¿Puedo hablar con un humano?' ), array( 'X-Flareo-Token' => $token ) )->get_data();
 		$this->assertTrue( $data['handoff_requested'], 'no marker, but the visitor asked' );
@@ -255,7 +256,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		Corpus::build();
+		Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => 'ann@example.test', 'text' => 'Earlier question' ), array( 'X-Flareo-Token' => $token ) );
 		$data = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How do I switch on snippets?' ), array( 'X-Flareo-Token' => $token ) )->get_data();
@@ -283,7 +284,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 			)
 		);
 		$this->answer_http( fn() => self::json( 529, array( 'error' => array( 'type' => 'overloaded_error' ) ) ) );
-		Corpus::build();
+		Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-Flareo-Token' => $token ) );
 		$repo = new \P21\Flareo\Conversations\Repository();
@@ -298,7 +299,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 			)
 		);
 		$this->answer_http( fn() => self::json( 529, array( 'error' => array( 'type' => 'overloaded_error' ) ) ) );
-		Corpus::build();
+		Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-Flareo-Token' => $token ) );
 		$this->assertSame( 503, $response->get_status() );

@@ -55,6 +55,8 @@ final class Settings {
 			'sources'              => array(),
 			'context_budget'       => 90000,
 			'retrieval_budget'     => 25000,
+			'retrieval'            => 'auto', // W1–W3: auto (whole when it fits, else hybrid or keyword) | keyword | whole.
+			'embed_provider'       => '', // W3: '' = the chat provider when it can embed | none | openai | google | compatible.
 			'support_email'        => '',
 			'brand_name'           => '',
 			'logo_url'             => '',
@@ -713,6 +715,8 @@ Instructions:
 			'mail_transport'  => array( 'php', 'smtp' ),
 			'smtp_encryption' => array( 'none', 'ssl', 'starttls' ),
 			'launcher_icon'   => array( 'assistant', 'face', 'chat', 'sparkles', 'help', 'image' ), // The bot's icon (§8.8).
+			'retrieval'       => array( 'auto', 'keyword', 'whole' ),
+			'embed_provider'  => array( '', 'none', 'openai', 'google', 'compatible' ),
 		);
 		foreach ( $choices as $name => $allowed ) {
 			if ( array_key_exists( $name, $input ) ) {

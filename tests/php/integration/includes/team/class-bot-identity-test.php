@@ -8,7 +8,8 @@ declare( strict_types=1 );
 namespace P21\Flareo\Tests\Integration;
 
 use P21\Flareo\Conversations\Repository;
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Chunks;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Team\Avatars;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 use P21\Flareo\Widget;
@@ -196,7 +197,7 @@ final class Bot_Identity_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		Corpus::build();
+		Index::rebuild_now();
 		$this->assertStringContainsString( 'INTRO-MARKER-7731', $this->config()['bot_intro'] );
 		[ $uuid, $token ] = $this->conversation();
 		foreach ( array( 'How do I switch on snippets?', 'And off again?' ) as $question ) {

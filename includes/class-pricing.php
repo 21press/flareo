@@ -26,50 +26,63 @@ final class Pricing {
 	 */
 	public static function table(): array {
 		$table = array(
-			'claude-haiku-5-5'  => array(
+			'claude-haiku-5-5'       => array(
 				'input'       => 0.10,
 				'cache_write' => 0.125,
 				'cache_read'  => 0.01,
 				'output'      => 0.50,
 			),
-			'claude-sonnet-5-5' => array(
+			'claude-sonnet-5-5'      => array(
 				'input'       => 2.00,
 				'cache_write' => 2.50,
 				'cache_read'  => 0.10,
 				'output'      => 10.00,
 			),
-			'claude-opus-5-5'   => array(
+			'claude-opus-5-5'        => array(
 				'input'       => 4.00,
 				'cache_write' => 5.00,
 				'cache_read'  => 0.20,
 				'output'      => 20.00,
 			),
-			'gpt-6-luna'        => array(
+			'gpt-6-luna'             => array(
 				'input'       => 0.10,
 				'cache_write' => 0.10,
 				'cache_read'  => 0.01,
 				'output'      => 0.50,
 			),
 			// OpenAI bills cached input at the cached rate and writes at the input rate (standard tier, short context).
-			'gpt-6.1-terra'     => array(
+			'gpt-6.1-terra'          => array(
 				'input'       => 1.00,
 				'cache_write' => 1.00,
 				'cache_read'  => 0.05,
 				'output'      => 5.00,
 			),
-			'gpt-6.2-sol'       => array(
+			'gpt-6.2-sol'            => array(
 				'input'       => 2.00,
 				'cache_write' => 2.00,
 				'cache_read'  => 0.10,
 				'output'      => 10.00,
 			),
-			'gpt-6.2-astra'     => array(
+			'gpt-6.2-astra'          => array(
 				'input'       => 8.00,
 				'cache_write' => 8.00,
 				'cache_read'  => 0.40,
 				'output'      => 40.00,
 			),
-			'mock'              => array(
+			// Embeddings (W3): input only.
+			'text-embedding-3-small' => array(
+				'input'       => 0.02,
+				'cache_write' => 0.02,
+				'cache_read'  => 0.02,
+				'output'      => 0.0,
+			),
+			'gemini-embedding-001'   => array(
+				'input'       => 0.15,
+				'cache_write' => 0.15,
+				'cache_read'  => 0.15,
+				'output'      => 0.0,
+			),
+			'mock'                   => array(
 				'input'       => 0.0,
 				'cache_write' => 0.0,
 				'cache_read'  => 0.0,

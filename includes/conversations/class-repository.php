@@ -467,6 +467,57 @@ final class Repository {
 	}
 
 	/**
+	 * Add one call to the daily usage rollup (W9): one row per day, surface, subject and model,
+	 * incremented atomically. It is never purged with the logs.
+	 *
+	 * @param string $model      Model id.
+	 * @param int    $tokens_in  Input tokens (cached reads and writes included).
+	 * @param int    $tokens_out Output tokens.
+	 * @param float  $cost       Estimated USD.
+	 * @param string $surface    Surface (chatbot).
+	 * @param int    $subject    Bot, user or form id (0 = the site's chat box).
+	 */
+	public static function usage_add( string $model, int $tokens_in, int $tokens_out, float $cost, string $surface = 'chatbot', int $subject = 0 ): void {
+		global $wpdb;
+		$wpdb->query(
+			$wpdb->prepare(
+				'INSERT INTO ' . Schema::usage() . ' (day, surface, subject, model, calls, tokens_in, tokens_out, cost_est) VALUES (%s, %s, %d, %s, 1, %d, %d, %f)'
+				. ' ON DUPLICATE KEY UPDATE calls = calls + 1, tokens_in = tokens_in + VALUES(tokens_in), tokens_out = tokens_out + VALUES(tokens_out), cost_est = cost_est + VALUES(cost_est)',
+				gmdate( 'Y-m-d' ),
+				substr( $surface, 0, 20 ),
+				max( 0, $subject ),
+				substr( '' !== $model ? $model : 'unknown', 0, 100 ),
+				max( 0, $tokens_in ),
+				max( 0, $tokens_out ),
+				max( 0.0, $cost )
+			)
+		);
+	}
+
+	/**
+	 * Usage rollup rows between two days (inclusive), oldest first.
+	 *
+	 * @param string $from YYYY-MM-DD.
+	 * @param string $to   YYYY-MM-DD.
+	 * @return list<array{day: string, model: string, calls: int, tokens_in: int, tokens_out: int, cost_est: float}>
+	 */
+	public static function usage_between( string $from, string $to ): array {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT day, model, SUM(calls) AS calls, SUM(tokens_in) AS tokens_in, SUM(tokens_out) AS tokens_out, SUM(cost_est) AS cost_est FROM ' . Schema::usage() . ' WHERE day BETWEEN %s AND %s GROUP BY day, model ORDER BY day, model', $from, $to ), ARRAY_A );
+		return array_map(
+			static fn( array $r ): array => array(
+				'day'        => (string) $r['day'],
+				'model'      => (string) $r['model'],
+				'calls'      => (int) $r['calls'],
+				'tokens_in'  => (int) $r['tokens_in'],
+				'tokens_out' => (int) $r['tokens_out'],
+				'cost_est'   => (float) $r['cost_est'],
+			),
+			$rows
+		);
+	}
+
+	/**
 	 * Delete a counter (a released fallback slot).
 	 *
 	 * @param string $bucket Counter name.

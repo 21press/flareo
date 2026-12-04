@@ -9,7 +9,7 @@ namespace P21\Flareo\Tests\Integration;
 
 use P21\Flareo\AI\Answerer;
 use P21\Flareo\Conversations\Repository;
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Knowledge\Knowledge_Base;
 use P21\Flareo\Settings;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
@@ -19,7 +19,7 @@ use P21\Flareo\Tests\Support\Integration_Test_Case;
  *
  * @covers \P21\Flareo\Knowledge\Knowledge_Base
  * @covers \P21\Flareo\Rest\Knowledge_Controller
- * @covers \P21\Flareo\Knowledge\Corpus
+ * @covers \P21\Flareo\Knowledge\Index
  * @covers \P21\Flareo\AI\Answerer
  */
 final class Knowledge_Base_Test extends Integration_Test_Case {
@@ -166,10 +166,10 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 		$want = "Call [flareo_boom] now.\n<script>alert('x')</script>\n<!-- wp:paragraph --><p>Block text</p><!-- /wp:paragraph -->\nTab\there";
 		$this->assertSame( $want, get_post( $id )->post_content, 'kept exactly, control characters stripped' );
 		$this->assertSame( $want, $this->rest( 'GET', "/admin/knowledge/{$id}" )->get_data()['content'], 'the admin gets the text as text' );
-		$corpus = Corpus::build();
-		$this->assertStringContainsString( $want, $corpus['knowledge_text'], 'the corpus holds the raw text' );
-		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $corpus['knowledge_text'] );
-		$this->assertStringContainsString( '<doc kind="knowledge" id="kb-' . $id . '" title="Raw text"', $corpus['knowledge_text'] );
+		$kb = Index::knowledge();
+		$this->assertStringContainsString( $want, $kb['text'], 'the prompt holds the raw text' );
+		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $kb['text'] );
+		$this->assertStringContainsString( '<doc kind="knowledge" id="kb-' . $id . '" n="1" title="Raw text"', $kb['text'] );
 	}
 
 	public function test_knowledge_is_always_a_source_even_with_no_post_types(): void {
@@ -178,10 +178,10 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 		$this->assertSame( 'no_sources', Answerer::unavailable_reason(), 'a draft is not a source' );
 		Knowledge_Base::set_active( $draft, true );
 		$this->assertSame( '', Answerer::unavailable_reason(), 'one active entry is enough' );
-		$corpus = Corpus::build();
-		$this->assertSame( array( $draft ), array_column( $corpus['knowledge'], 'id' ) );
-		$this->assertSame( array(), $corpus['docs'] );
-		$this->assertTrue( Corpus::available() );
+		Index::rebuild_now();
+		$this->assertSame( array( $draft ), array_column( Index::knowledge()['entries'], 'id' ) );
+		$this->assertSame( 0, Index::status()['chunks'] );
+		$this->assertTrue( Index::available() );
 		$settings = $this->rest( 'GET', '/admin/settings' )->get_data()['knowledge'];
 		$this->assertSame(
 			array(
@@ -197,7 +197,7 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 		$id = $this->entry( 'Licence prices', "The Pro licence costs 149 dollars a year for five sites.\nThe Agency licence costs 399 dollars a year." );
 		$this->doc( 'Snippets', '<p>Snippets runs small pieces of code.</p>' );
 		$this->settings( array( 'sources' => array( 'post' ) ) );
-		Corpus::build();
+		Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation( false );
 		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How much does the Agency licence cost per year?' ), array( 'X-Flareo-Token' => $token ) );
 		$this->assertSame( 200, $response->get_status() );
@@ -457,19 +457,16 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 		$this->assertSame( 'publish', get_post( $active['results'][0]['id'] )->post_status, '"Make new entries active"' );
 	}
 
-	public function test_any_change_schedules_one_debounced_rebuild(): void {
-		wp_clear_scheduled_hook( Corpus::CRON_REBUILD );
+	public function test_any_change_queues_one_debounced_finalize(): void {
+		Index::unschedule_all();
 		$id = $this->entry();
-		$at = wp_next_scheduled( Corpus::CRON_REBUILD );
-		$this->assertNotFalse( $at );
-		$this->assertLessThanOrEqual( time(), $at, 'due now (the answers use the current entries meanwhile)' );
+		$this->assertCount( 1, $this->pending( Index::ACTION_FINALIZE ), 'the stats follow in Action Scheduler (answers use the entries at once)' );
 		Knowledge_Base::update( $id, array( 'content' => 'Changed.' ) );
 		Knowledge_Base::set_active( $id, false );
-		$crons = array_filter( _get_cron_array(), static fn( array $hooks ): bool => isset( $hooks[ Corpus::CRON_REBUILD ] ) );
-		$this->assertCount( 1, $crons, 'one waiting rebuild, not one per change' );
-		wp_clear_scheduled_hook( Corpus::CRON_REBUILD );
+		$this->assertCount( 1, $this->pending( Index::ACTION_FINALIZE ), 'one waiting finalize, not one per change' );
+		Index::unschedule_all();
 		Knowledge_Base::delete( $id );
-		$this->assertNotFalse( wp_next_scheduled( Corpus::CRON_REBUILD ), 'deleting schedules it too' );
+		$this->assertCount( 1, $this->pending( Index::ACTION_FINALIZE ), 'deleting queues it too' );
 	}
 
 	public function test_uninstall_keeps_entries_when_the_data_is_kept(): void {

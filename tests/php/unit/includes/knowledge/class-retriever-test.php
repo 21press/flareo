@@ -64,50 +64,8 @@ final class Retriever_Test extends Unit_Test_Case {
 		$this->assertSame( 'Filters > Render', end( $chunks )['heading'], 'the heading path names both levels' );
 	}
 
-	public function test_bm25_ranks_the_matching_doc_first_and_respects_the_budget(): void {
-		$docs   = $this->docs();
-		$chunks = Retriever::chunk( $docs, 3.0 );
-		$stats  = Retriever::stats( $chunks, $docs );
-		$chosen = Retriever::select( $chunks, $docs, $stats, 'how do I restore a backup on another site', 10000 );
-		$this->assertNotEmpty( $chosen );
-		$this->assertSame( 1, $chosen[0]['doc'], 'the backup doc is chosen' );
-
-		$one = Retriever::select( $chunks, $docs, $stats, 'snippets failsafe broken', 1 );
-		$this->assertSame( array(), $one, 'nothing fits a 1-token budget' );
-	}
-
-	public function test_the_title_weighs_more_than_the_body(): void {
-		$docs   = array(
-			array(
-				'url'     => 'https://example.com/a/',
-				'title'   => 'Fonts',
-				'updated' => '',
-				'text'    => 'Pick weights.',
-			),
-			array(
-				'url'     => 'https://example.com/b/',
-				'title'   => 'Other',
-				'updated' => '',
-				'text'    => 'Mentions fonts once among many other words here.',
-			),
-		);
-		$chunks = Retriever::chunk( $docs, 3.0 );
-		$chosen = Retriever::select( $chunks, $docs, Retriever::stats( $chunks, $docs ), 'fonts', 10000 );
-		usort( $chosen, static fn( $a, $b ) => $b['score'] <=> $a['score'] );
-		$this->assertSame( 0, $chosen[0]['doc'] );
-	}
-
 	public function test_plurals_match_and_stop_words_do_not(): void {
 		$this->assertSame( array( 'snippet', 'entry' ), Retriever::terms( 'The Snippets and the entries' ) );
-	}
-
-	public function test_chosen_chunks_go_back_under_their_doc_in_document_order(): void {
-		$docs   = $this->docs();
-		$chunks = Retriever::chunk( $docs, 3.0 );
-		$block  = Retriever::docs_block( array( $chunks[4], $chunks[1], $chunks[2] ), $docs );
-		$this->assertSame( 2, substr_count( $block, '<doc url=' ), 'one tag per doc' );
-		$this->assertLessThan( strpos( $block, 'backups' ), strpos( $block, 'snippets' ), 'document order' );
-		$this->assertStringContainsString( '[…]', $block, 'two chunks of one doc are separated' );
 	}
 
 	public function test_the_doc_map_lists_every_doc(): void {

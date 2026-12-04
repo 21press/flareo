@@ -10,7 +10,6 @@ declare( strict_types=1 );
 namespace P21\Flareo;
 
 use P21\Flareo\Admin\Admin_Page;
-use P21\Flareo\Knowledge\Corpus;
 use P21\Flareo\Mail\Transport;
 use P21\Flareo\Team\Avatars;
 use P21\Flareo\Team\Profile;
@@ -52,7 +51,7 @@ final class Plugin {
 		add_action( 'admin_notices', array( \P21\Flareo\Security\Turnstile::class, 'notices' ) );
 
 		Visitor_Controller::hooks();
-		Corpus::hooks();
+		Knowledge\Index::hooks();
 		Knowledge\Knowledge_Base::hooks();
 		Transport::hooks();
 		Avatars::hooks();
@@ -129,7 +128,8 @@ final class Plugin {
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( self::CRON_PURGE );
 		wp_clear_scheduled_hook( Privacy::CRON_MORE );
-		wp_clear_scheduled_hook( Corpus::CRON_REBUILD );
+		wp_clear_scheduled_hook( 'p21_flareo_rebuild_corpus' ); // 0.2 corpus job.
+		Knowledge\Index::unschedule_all();
 		wp_clear_scheduled_hook( Avatars::CRON );
 		wp_clear_scheduled_hook( Avatars::CRON_SOON );
 	}

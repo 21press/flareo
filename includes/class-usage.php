@@ -88,8 +88,9 @@ final class Usage {
 	 *
 	 * @param array<string, int> $tokens input, cache_write, cache_read, output.
 	 * @param float              $cost   Estimated USD.
+	 * @param string             $model  Model id, for the daily rollup (W9).
 	 */
-	public static function record( array $tokens, float $cost ): void {
+	public static function record( array $tokens, float $cost, string $model = '' ): void {
 		// Atomic increments (§10b): parallel answers never lose each other's counts. Kept 400 days.
 		$prefix = 'usage:' . gmdate( 'Ym' ) . ':';
 		$keep   = 400 * DAY_IN_SECONDS;
@@ -104,5 +105,12 @@ final class Usage {
 		if ( $micro > 0 ) {
 			Conversations\Repository::counter_add( $prefix . 'cost_micro', $keep, $micro );
 		}
+		// The daily rollup per model (W9): it survives the log purge and feeds the usage chart.
+		Conversations\Repository::usage_add(
+			$model,
+			(int) ( $tokens['input'] ?? 0 ) + (int) ( $tokens['cache_write'] ?? 0 ) + (int) ( $tokens['cache_read'] ?? 0 ),
+			(int) ( $tokens['output'] ?? 0 ),
+			$cost
+		);
 	}
 }

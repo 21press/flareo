@@ -80,8 +80,15 @@ Privacy: https://www.anthropic.com/legal/privacy
 = OpenAI =
 
 Used when OpenAI is the AI provider chosen in Settings. When a visitor asks a question, the site sends the same information as above to https://api.openai.com.
+Search embeddings: when OpenAI is the chat provider (or chosen under "Embeddings" in Settings) and your content is larger than the context budget, the site sends each section of your chosen content (its page title, heading and text) to OpenAI's embeddings endpoint once, and again when that section changes, in the background; with every question it also sends the question (and the visitor's previous question) to turn it into a search vector. Choose "None" under Embeddings to search by keywords only and send nothing for search.
 Terms: https://openai.com/policies/business-terms
 Privacy: https://openai.com/policies/privacy-policy
+
+= Google Gemini API =
+
+Used for search embeddings only when Google is chosen under "Embeddings" in Settings: the site sends each section of your chosen content (its page title, heading and text) and, with every question, the question (and the visitor's previous question) to https://generativelanguage.googleapis.com, as described for OpenAI above. Your Google API key authenticates the requests.
+Terms: https://ai.google.dev/gemini-api/terms
+Privacy: https://policies.google.com/privacy
 
 = Cloudflare Turnstile =
 

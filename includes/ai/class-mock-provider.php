@@ -40,15 +40,15 @@ final class Mock_Provider implements Streaming_Provider {
 		$question = (string) ( end( $messages )['content'] ?? '' );
 		$words    = self::words( $question );
 
-		preg_match_all( '#<doc url="([^"]*)" title="([^"]*)" updated="[^"]*">\n(.*?)\n</doc>#s', $prompt->cached . "\n" . $prompt->dynamic, $docs, PREG_SET_ORDER );
+		preg_match_all( '#<doc(?: n="(?<n>\d+)")? url="(?<id>[^"]*)" title="(?<title>[^"]*)" updated="[^"]*">\n(?<text>.*?)\n</doc>#s', $prompt->cached . "\n" . $prompt->dynamic, $docs, PREG_SET_ORDER );
 		// Knowledge entries (§7.6) compete too, with a small head start: they win a tie, as the rules say.
-		preg_match_all( '#<doc kind="knowledge" id="(kb-\d+)" title="([^"]*)" updated="[^"]*">\n(.*?)\n</doc>#s', $prompt->cached, $notes, PREG_SET_ORDER );
+		preg_match_all( '#<doc kind="knowledge" id="(?<id>kb-\d+)"(?: n="(?<n>\d+)")? title="(?<title>[^"]*)" updated="[^"]*">\n(?<text>.*?)\n</doc>#s', $prompt->cached, $notes, PREG_SET_ORDER );
 		$best  = null;
 		$score = 0.0;
 		foreach ( array_merge( $notes, $docs ) as $doc ) {
-			$title = self::words( html_entity_decode( $doc[2], ENT_QUOTES, 'UTF-8' ) );
-			$body  = array_count_values( self::words( $doc[3] ) );
-			$s     = str_starts_with( $doc[1], 'kb-' ) ? 0.5 : 0.0;
+			$title = self::words( html_entity_decode( $doc['title'], ENT_QUOTES, 'UTF-8' ) );
+			$body  = array_count_values( self::words( $doc['text'] ) );
+			$s     = str_starts_with( $doc['id'], 'kb-' ) ? 0.5 : 0.0;
 			foreach ( array_unique( $words ) as $word ) {
 				$s += in_array( $word, $title, true ) ? 3.0 : 0.0;
 				$s += isset( $body[ $word ] ) ? min( 3.0, log( 1 + $body[ $word ] ) ) : 0.0;
@@ -58,22 +58,24 @@ final class Mock_Provider implements Streaming_Provider {
 				$best  = $doc;
 			}
 		}
+		// Rule 5 (W7): cite the doc's number when the prompt numbers docs.
+		$cite = null !== $best && '' !== (string) ( $best['n'] ?? '' ) ? ' [' . (int) $best['n'] . ']' : '';
 
 		if ( Answerer::asks_for_human( $question ) ) {
 			$text = "I can connect you with the team: they reply by email.\n\n_Test provider: no AI was used._\n" . Answerer::HUMAN_REQUESTED;
 		} elseif ( null === $best || $score < 3.0 ) {
 			$text = "[[NOT_IN_DOCS]]I don't know: I could not find that in the docs. Would you like to talk to a human?\n\n_Test provider: no AI was used._";
-		} elseif ( str_starts_with( $best[1], 'kb-' ) ) {
+		} elseif ( str_starts_with( $best['id'], 'kb-' ) ) {
 			// A knowledge entry: quoted with no link (it has no URL), and listed in the sources marker.
-			$title   = html_entity_decode( $best[2], ENT_QUOTES, 'UTF-8' );
-			$excerpt = mb_substr( trim( (string) preg_replace( "/\n{2,}/", "\n\n", (string) preg_replace( '/^#+ .*$/m', '', $best[3] ) ) ), 0, 420 );
-			$text    = "From our notes on **{$title}**:\n\n{$excerpt}\n\n_Test provider: no AI was used._\n[[SOURCES: {$best[1]}]]";
+			$title   = html_entity_decode( $best['title'], ENT_QUOTES, 'UTF-8' );
+			$excerpt = mb_substr( trim( (string) preg_replace( "/\n{2,}/", "\n\n", (string) preg_replace( '/^#+ .*$/m', '', $best['text'] ) ) ), 0, 420 );
+			$text    = "From our notes on **{$title}**{$cite}:\n\n{$excerpt}\n\n_Test provider: no AI was used._\n[[SOURCES: {$best['id']}]]";
 		} else {
-			$title   = html_entity_decode( $best[2], ENT_QUOTES, 'UTF-8' );
-			$url     = html_entity_decode( $best[1], ENT_QUOTES, 'UTF-8' );
-			$excerpt = trim( (string) preg_replace( '/^## .*$/m', '', $best[3] ) );
+			$title   = html_entity_decode( $best['title'], ENT_QUOTES, 'UTF-8' );
+			$url     = html_entity_decode( $best['id'], ENT_QUOTES, 'UTF-8' );
+			$excerpt = trim( (string) preg_replace( '/^## .*$/m', '', $best['text'] ) );
 			$excerpt = mb_substr( (string) preg_replace( "/\n{2,}/", "\n\n", $excerpt ), 0, 420 );
-			$text    = "From **{$title}**:\n\n{$excerpt}…\n\nRead more: [{$title}]({$url})\n\n_Test provider: no AI was used._";
+			$text    = "From **{$title}**{$cite}:\n\n{$excerpt}…\n\nRead more: [{$title}]({$url})\n\n_Test provider: no AI was used._";
 		}
 		return new Answer(
 			$text,

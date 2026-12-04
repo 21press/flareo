@@ -40,7 +40,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 				'sources'   => array( 'post' ),
 			)
 		);
-		\P21\Flareo\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Index::rebuild_now();
 		wp_set_current_user( 0 );
 	}
 
@@ -309,7 +309,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		\P21\Flareo\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$this->assertSame( 503, $this->ask( $uuid, $token )->get_status(), 'an empty answer is an error for the visitor' );
 		$this->assertSame( 1, Repository::counter_get( 'rl:ask_hour:c:' . $uuid ), 'but the provider was billed: it stays counted' );
