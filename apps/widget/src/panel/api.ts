@@ -45,6 +45,8 @@ export interface Origin {
 
 export interface HandoffResult {
 	status: 'emailed' | 'waiting';
+	/** 'failed': stored for the team (Conversations, with Retry send) but the email didn't go out (§10a). */
+	email_status?: 'sent' | 'failed' | 'sending' | '';
 	deadline_at?: string;
 }
 

@@ -36,7 +36,7 @@ FLAREO_E2E_URL=https://your-local-site.test FLAREO_MAILPIT=https://your-mail-cat
 FLAREO_WIDGET_OUT=/path/to/plugin/build/widget npm run build
 ```
 
-The mock (`dev/mock-server.mjs`) implements the §8 visitor routes. Scenarios via `?s=`: `ok`, `aioff`, `humanoff`, `disabled`, `configfail`, `slow`, `brand`, `forcelight`, `left`. Words in a question: `limit` → 429 hour, `daily` → 429 day, `down` → 503 `ai_unavailable`, `boom` → 500, `slowly` → 9 s answer, `price` → `answered:false` with a link, `peru` → `answered:false` without links, `inject` → hostile Markdown. The dev page carries deliberately hostile theme CSS.
+The mock (`dev/mock-server.mjs`) implements the §8 visitor routes. Scenarios via `?s=`: `ok`, `aioff`, `humanoff`, `disabled`, `configfail`, `slow`, `brand`, `forcelight`, `left`, `theme*` (the theme's own colours), `bold*` (theme Bold), `legacy*` (Sigma's old colour defaults), `nogreet*` (no greeting set). Page params: `?theme=bold`, `?embed=inline|fullscreen&h=480` (block/shortcode markup), `?popup=0`, `?far=1` (embed far down the page). Handoff name `mailfail` → stored but the email failed. Words in a question: `limit` → 429 hour, `daily` → 429 day, `down` → 503 `ai_unavailable`, `boom` → 500, `slowly` → 9 s answer, `price` → `answered:false` with a link, `peru` → `answered:false` without links, `inject` → hostile Markdown. The dev page carries deliberately hostile theme CSS.
 
 `tests/stacking.spec.ts` covers stacking: on top of max-z elements added before and after the widget, and the consent guard with a fixed bottom-right cookie card (dev page `?cookie=1`, `?cookie=late`, `?wall=1`, `?menu=1`, `?blocker=before`, `?bg=dark|none`).
 
