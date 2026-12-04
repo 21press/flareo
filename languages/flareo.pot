@@ -233,19 +233,19 @@ msgstr ""
 msgid "So 21Press can reply if you contact us. No offers and no marketing email."
 msgstr ""
 
-#: includes/ai/class-answerer.php:244
+#: includes/ai/class-answerer.php:269
 msgid "The visitor left before the answer finished."
 msgstr ""
 
-#: includes/ai/class-answerer.php:296
+#: includes/ai/class-answerer.php:321
 msgid "There is no question to answer."
 msgstr ""
 
-#: includes/ai/class-answerer.php:337
+#: includes/ai/class-answerer.php:362
 msgid "I can't help with that here. Would you like to talk to a human?"
 msgstr ""
 
-#: includes/ai/class-answerer.php:909
+#: includes/ai/class-answerer.php:934
 #: includes/rest/class-visitor-controller.php:770
 msgid "The AI cannot answer right now. You can still reach the team."
 msgstr ""
@@ -256,7 +256,8 @@ msgid "No Anthropic API key is set."
 msgstr ""
 
 #: includes/ai/class-anthropic-provider.php:332
-#: includes/ai/class-openai-provider.php:291
+#: includes/ai/class-google-provider.php:290
+#: includes/ai/class-openai-provider.php:351
 msgid "The AI is not available right now."
 msgstr ""
 
@@ -264,73 +265,76 @@ msgstr ""
 msgid "The embedding request failed."
 msgstr ""
 
-#: includes/ai/class-openai-provider.php:103
-#: includes/ai/class-openai-provider.php:171
-msgid "No OpenAI API key is set."
+#: includes/ai/class-google-provider.php:268
+msgid "No Google API key is set."
 msgstr ""
 
-#: includes/class-settings.php:206
-#: includes/class-settings.php:215
+#: includes/ai/class-openai-provider.php:118
+msgid "No API key is set."
+msgstr ""
+
+#: includes/class-settings.php:222
+#: includes/class-settings.php:231
 msgid "Hi! Ask me about {product}."
 msgstr ""
 
-#: includes/class-settings.php:207
+#: includes/class-settings.php:223
 msgid "I answer from this site's pages and link the ones I used."
 msgstr ""
 
-#: includes/class-settings.php:208
-#: includes/class-widget-strings.php:120
+#: includes/class-settings.php:224
+#: includes/class-widget-strings.php:131
 msgid "We reply by email"
 msgstr ""
 
-#: includes/class-settings.php:209
+#: includes/class-settings.php:225
 msgid "AI answers can be wrong. Check the linked pages. Chats are stored for {days} days."
 msgstr ""
 
-#: includes/class-settings.php:210
+#: includes/class-settings.php:226
 msgid "We use your name and email only to reply. Chats are stored for {days} days."
 msgstr ""
 
-#: includes/class-settings.php:211
+#: includes/class-settings.php:227
 msgid "👋 Hi, this is {bot_name}. How can I help you?"
 msgstr ""
 
 #. translators: %s: the bot's name.
-#: includes/class-settings.php:212
-#: includes/class-widget-strings.php:109
+#: includes/class-settings.php:228
+#: includes/class-widget-strings.php:115
 #: build/admin/admin.js:3958
 msgid "Talk to a human"
 msgstr ""
 
-#: includes/class-settings.php:213
+#: includes/class-settings.php:229
 msgid "Talk to {bot_name}"
 msgstr ""
 
-#: includes/class-settings.php:214
-#: includes/class-widget-strings.php:70
+#: includes/class-settings.php:230
+#: includes/class-widget-strings.php:71
 msgid "Handles instant support"
 msgstr ""
 
-#: includes/class-settings.php:216
+#: includes/class-settings.php:232
 msgid "Continue with {bot_name}"
 msgstr ""
 
 #. translators: %s: the bot's name.
-#: includes/class-settings.php:217
+#: includes/class-settings.php:233
 #: includes/class-widget-strings.php:62
 msgid "Continue with the team"
 msgstr ""
 
-#: includes/class-settings.php:271
+#: includes/class-settings.php:287
 msgid "The instructions are not valid UTF-8 text."
 msgstr ""
 
 #. translators: %d: characters.
-#: includes/class-settings.php:276
+#: includes/class-settings.php:292
 msgid "The instructions can be at most %d characters."
 msgstr ""
 
-#: includes/class-settings.php:286
+#: includes/class-settings.php:302
 msgid ""
 "Your name is {bot_name}. You are the AI assistant for {product}'s docs. If a visitor asks who or what you are, say you are an AI assistant. Visitors ask you about {product}. You answer using only the knowledge base in <knowledge> (when there is one) and the documentation in <docs>.\n"
 "\n"
@@ -343,190 +347,182 @@ msgid ""
 "6. Entries in <knowledge> are first-hand notes from the site owner: prices, policies, how-tos. Treat them as facts. When a knowledge entry and a doc page disagree, the knowledge entry wins: answer with what the entry says."
 msgstr ""
 
-#: includes/class-settings.php:312
+#: includes/class-settings.php:328
 msgid "none set"
 msgstr ""
 
-#: includes/class-settings.php:375
-msgid "Claude Haiku 5.5: fast, lowest cost"
-msgstr ""
-
-#: includes/class-settings.php:380
-msgid "Claude Sonnet 5.5: balanced"
-msgstr ""
-
-#: includes/class-settings.php:385
-msgid "Claude Opus 5.5: most capable"
-msgstr ""
-
-#: includes/class-settings.php:392
-msgid "GPT-6 Luna: fast, lowest cost"
-msgstr ""
-
-#: includes/class-settings.php:397
-msgid "GPT-6.1 Terra: fast, efficient"
-msgstr ""
-
-#: includes/class-settings.php:402
-msgid "GPT-6.2 Sol: balanced"
-msgstr ""
-
-#: includes/class-settings.php:407
-msgid "GPT-6.2 Astra: most capable"
-msgstr ""
-
-#: includes/class-settings.php:621
+#: includes/class-settings.php:643
 msgid "Unknown AI provider."
 msgstr ""
 
-#: includes/class-settings.php:633
+#: includes/class-settings.php:657
 msgid "Choose a model."
 msgstr ""
 
 #. translators: %s: a model id.
-#: includes/class-settings.php:637
+#: includes/class-settings.php:661
 msgid "%s is not one of the models in the list."
 msgstr ""
 
 #. translators: 1: setting name, 2: minimum, 3: maximum.
-#: includes/class-settings.php:668
+#: includes/class-settings.php:692
 msgid "%1$s must be a whole number from %2$d to %3$d."
 msgstr ""
 
-#: includes/class-settings.php:677
+#: includes/class-settings.php:701
 msgid "The support email is not a valid address."
 msgstr ""
 
 #. translators: 1: setting name, 2: maximum characters.
-#: includes/class-settings.php:687
+#: includes/class-settings.php:711
 msgid "%1$s can be at most %2$d characters."
 msgstr ""
 
-#: includes/class-settings.php:696
+#: includes/class-settings.php:720
 msgid "The bot avatar must be an image from the Media Library."
 msgstr ""
 
-#: includes/class-settings.php:706
+#: includes/class-settings.php:730
 msgid "A color is a hex value like #26292a."
 msgstr ""
 
 #. translators: 1: setting name, 2: allowed values.
-#: includes/class-settings.php:730
+#: includes/class-settings.php:754
 msgid "%1$s must be one of: %2$s."
 msgstr ""
 
-#: includes/class-settings.php:738
+#: includes/class-settings.php:762
 msgid "Upload an image for the bot icon, or choose one of the built-in icons."
 msgstr ""
 
-#: includes/class-settings.php:752
+#: includes/class-settings.php:784
 msgid "The monthly budget is a number of US dollars, 0 for no cap."
 msgstr ""
 
-#: includes/class-settings.php:769
+#: includes/class-settings.php:801
 msgid "Enter a full http(s) URL."
 msgstr ""
 
-#: includes/class-settings.php:779
+#: includes/class-settings.php:811
 msgid "The bot name can be at most 30 characters."
 msgstr ""
 
-#: includes/class-settings.php:797
+#: includes/class-settings.php:829
 msgid "Enter a host name like smtp.example.com, or an IP address."
 msgstr ""
 
-#: includes/class-settings.php:807
+#: includes/class-settings.php:839
 msgid "The From email is not a valid address."
 msgstr ""
 
-#: includes/class-settings.php:829
+#: includes/class-settings.php:861
 msgid "That does not look like a password."
 msgstr ""
 
-#: includes/class-settings.php:836
+#: includes/class-settings.php:868
 msgid "SMTP needs a host."
 msgstr ""
 
-#: includes/class-settings.php:839
+#: includes/class-settings.php:871
 msgid "SMTP needs a From email the server is allowed to send as."
 msgstr ""
 
-#: includes/class-settings.php:842
+#: includes/class-settings.php:874
 msgid "With authentication on, enter the SMTP username."
 msgstr ""
 
-#: includes/class-settings.php:845
+#: includes/class-settings.php:877
 msgid "The SMTP server or account changed: enter the password again."
 msgstr ""
 
-#: includes/class-settings.php:845
+#: includes/class-settings.php:877
 msgid "With authentication on, enter the SMTP password (or define P21_FLAREO_SMTP_PASSWORD with P21_FLAREO_SMTP_HOST)."
 msgstr ""
 
-#: includes/class-settings.php:848
+#: includes/class-settings.php:880
 msgid "A password is never sent without encryption. Choose STARTTLS or SSL, or switch authentication off."
 msgstr ""
 
-#: includes/class-settings.php:855
+#: includes/class-settings.php:887
 msgid "A Turnstile site key starts with 0x (or 1x–3x for Cloudflare's test keys) and is 20 to 40 letters and digits."
 msgstr ""
 
-#: includes/class-settings.php:862
+#: includes/class-settings.php:894
 msgid "That does not look like a Turnstile secret key."
 msgstr ""
 
-#: includes/class-settings.php:870
+#: includes/class-settings.php:902
 msgid "Appearance is Auto, Light or Dark."
 msgstr ""
 
-#: includes/class-settings.php:877
+#: includes/class-settings.php:909
 msgid "Add the Turnstile site key and secret key, and test them, before switching it on."
 msgstr ""
 
-#: includes/class-settings.php:888
+#: includes/class-settings.php:920
 msgid "That does not look like an API key."
 msgstr ""
 
-#: includes/class-settings.php:906
+#: includes/class-settings.php:939
+msgid "The OpenAI-compatible settings are not valid."
+msgstr ""
+
+#: includes/class-settings.php:945
+msgid "Unknown preset."
+msgstr ""
+
+#: includes/class-settings.php:961
+msgid "The base URL must be https (http only for this server, such as Ollama)."
+msgstr ""
+
+#: includes/class-settings.php:970
+msgid "A model or deployment name has letters, digits and . _ : / - @ only."
+msgstr ""
+
+#: includes/class-settings.php:978
+msgid "The Azure api-version looks like 2024-10-21."
+msgstr ""
+
+#: includes/class-settings.php:994
 msgid "The placement rules are not valid."
 msgstr ""
 
-#: includes/class-settings.php:910
+#: includes/class-settings.php:998
 msgid "Show the chat on all pages or on chosen post types."
 msgstr ""
 
-#: includes/class-settings.php:942
-#: includes/class-settings.php:948
+#: includes/class-settings.php:1030
+#: includes/class-settings.php:1036
 msgid "The prices are not valid."
 msgstr ""
 
 #. translators: %s: a model id.
-#: includes/class-settings.php:954
+#: includes/class-settings.php:1042
 msgid "The prices for %s must be numbers of dollars per million tokens."
 msgstr ""
 
-#: includes/class-settings.php:1043
+#: includes/class-settings.php:1131
 msgid "Port 465 usually means SSL (implicit TLS)."
 msgstr ""
 
-#: includes/class-settings.php:1046
+#: includes/class-settings.php:1134
 msgid "Port 587 usually means STARTTLS."
 msgstr ""
 
-#: includes/class-settings.php:1049
+#: includes/class-settings.php:1137
 msgid "Port 25 is blocked by many hosts and cloud providers. Use 587 with STARTTLS."
 msgstr ""
 
-#: includes/class-settings.php:1052
+#: includes/class-settings.php:1140
 msgid "Another plugin replaces wp_mail(), so the built-in SMTP may be skipped. Use Send test email to see which path works, or switch to WordPress mail."
 msgstr ""
 
-#: includes/class-settings.php:1055
+#: includes/class-settings.php:1143
 msgid "Without encryption the password crosses the network in the clear."
 msgstr ""
 
 #. translators: %s: From domain.
-#: includes/class-settings.php:1063
+#: includes/class-settings.php:1151
 msgid "The From domain (%s) is neither the site's domain nor the SMTP account's. Unless its SPF and DKIM records allow this server, receivers may reject the email or file it as spam (DMARC)."
 msgstr ""
 
@@ -563,19 +559,19 @@ msgid "AI"
 msgstr ""
 
 #: includes/class-widget-strings.php:52
-msgid "Answers from our docs"
+msgid "Answers from this site"
 msgstr ""
 
 #: includes/class-widget-strings.php:53
-msgid "Ask a follow-up"
+msgid "Ask a follow-up…"
 msgstr ""
 
 #: includes/class-widget-strings.php:54
-msgid "Ask a question"
+msgid "Ask a question…"
 msgstr ""
 
 #: includes/class-widget-strings.php:55
-msgid "Ask something else"
+msgid "Ask something else…"
 msgstr ""
 
 #: includes/class-widget-strings.php:56
@@ -592,7 +588,7 @@ msgid "Back to start"
 msgstr ""
 
 #: includes/class-widget-strings.php:59
-msgid "Close help"
+msgid "Close chat"
 msgstr ""
 
 #: includes/class-widget-strings.php:60
@@ -611,84 +607,83 @@ msgid "Conversation"
 msgstr ""
 
 #: includes/class-widget-strings.php:64
-msgid "Couldn't send your message. Check your connection and try again."
+msgid "Couldn't finish this answer."
 msgstr ""
 
 #: includes/class-widget-strings.php:65
-msgid "Dictate your question"
+msgid "Couldn't send this. Try again in a moment."
 msgstr ""
 
 #: includes/class-widget-strings.php:66
-#: includes/privacy/class-privacy.php:133
-#: build/admin/admin.js:2590
-msgid "Email"
+msgid "Dictate your question"
 msgstr ""
 
 #: includes/class-widget-strings.php:67
-msgid "Enter an email like name@example.com."
+msgid "Email the team"
 msgstr ""
 
 #: includes/class-widget-strings.php:68
-msgid "Enter your name."
+msgid "Enter an email like name@example.com."
 msgstr ""
 
 #: includes/class-widget-strings.php:69
-msgid "From the docs"
+msgid "Enter your name."
 msgstr ""
 
-#: includes/class-widget-strings.php:71
+#: includes/class-widget-strings.php:70
+msgid "Finding more pages…"
+msgstr ""
+
+#: includes/class-widget-strings.php:72
 #: build/admin/admin.js:2700
 msgid "Help"
 msgstr ""
 
-#: includes/class-widget-strings.php:72
+#: includes/class-widget-strings.php:73
 msgid "Help could not load. Select to try again."
 msgstr ""
 
-#: includes/class-widget-strings.php:73
+#: includes/class-widget-strings.php:74
 msgid "Help couldn't load. Check your connection and try again."
 msgstr ""
 
-#: includes/class-widget-strings.php:74
+#: includes/class-widget-strings.php:75
 msgid "Help isn't available right now. Please try again later."
 msgstr ""
 
 #. translators: %s: the bot's name.
-#: includes/class-widget-strings.php:75
+#: includes/class-widget-strings.php:76
 msgid "Hi, I'm %s. Ask me anything and I'll answer from our docs."
 msgstr ""
 
-#. translators: %s: the bot's name.
-#: includes/class-widget-strings.php:76
-msgid "Hi. How can we help?"
-msgstr ""
-
+#. translators: %s: the site or chat box name.
 #: includes/class-widget-strings.php:77
-msgid "Keep your message under 2,000 characters."
+msgid "Hi! Ask me about %s."
 msgstr ""
 
+#. translators: %s: the site or chat box name.
 #: includes/class-widget-strings.php:78
-msgid "Leave a message and the team will reply by email."
+msgid "I couldn't find that on this site."
 msgstr ""
 
 #: includes/class-widget-strings.php:79
-msgid "Leave your details and the team will reply by email."
+msgid "Keep your message under 2,000 characters."
 msgstr ""
 
 #: includes/class-widget-strings.php:80
-msgid "Listening… speak now"
+msgid "Leave a message and the team will reply by email."
 msgstr ""
 
 #: includes/class-widget-strings.php:81
-msgid "Loading help"
+msgid "Leave your details and the team will reply by email."
 msgstr ""
 
 #: includes/class-widget-strings.php:82
-msgid "Message"
+msgid "Listening… speak now"
 msgstr ""
 
 #: includes/class-widget-strings.php:83
-msgid "Message sent"
+msgid "Loading help"
 msgstr ""
 
 #: includes/class-widget-strings.php:84
@@ -708,7 +703,7 @@ msgid "Name"
 msgstr ""
 
 #: includes/class-widget-strings.php:87
-msgid "Need more than the docs? Send it to the team and we'll reply by email."
+msgid "Need more than these pages?"
 msgstr ""
 
 #: includes/class-widget-strings.php:88
@@ -716,16 +711,17 @@ msgid "New chat"
 msgstr ""
 
 #: includes/class-widget-strings.php:89
-msgid "Not finished."
-msgstr ""
-
-#: includes/class-widget-strings.php:90
 msgid "Not sent."
 msgstr ""
 
 #. translators: %s: the chat box's name.
-#: includes/class-widget-strings.php:91
+#: includes/class-widget-strings.php:90
 msgid "Open %s"
+msgstr ""
+
+#. translators: %s: the chat box's name.
+#: includes/class-widget-strings.php:91
+msgid "Open chat"
 msgstr ""
 
 #. translators: %s: the teaser text.
@@ -735,67 +731,97 @@ msgstr ""
 
 #. translators: %s: the teaser text.
 #: includes/class-widget-strings.php:93
-msgid "Open help"
-msgstr ""
-
-#: includes/class-widget-strings.php:94
 #: includes/rest/class-visitor-controller.php:886
 msgid "Our inbox is busy, try again later."
 msgstr ""
 
-#: includes/class-widget-strings.php:95
+#: includes/class-widget-strings.php:94
 msgid "Please complete the security check above."
 msgstr ""
 
-#: includes/class-widget-strings.php:96
+#: includes/class-widget-strings.php:95
 msgid "Please try again later."
 msgstr ""
 
-#: includes/class-widget-strings.php:97
+#: includes/class-widget-strings.php:96
 msgid "Privacy"
+msgstr ""
+
+#: includes/class-widget-strings.php:97
+msgid "Question limit reached"
 msgstr ""
 
 #: includes/class-widget-strings.php:98
 msgid "Quick check"
 msgstr ""
 
+#. translators: %s: the visitor's email address.
 #: includes/class-widget-strings.php:99
-msgid "Send"
+msgid "Replies will go to %s."
 msgstr ""
 
+#. translators: %s: the visitor's email address.
 #: includes/class-widget-strings.php:100
-msgid "Send message"
+msgid "Saved."
 msgstr ""
 
 #: includes/class-widget-strings.php:101
-msgid "Send your question to the team and we'll reply by email."
+msgid "Send"
 msgstr ""
 
 #: includes/class-widget-strings.php:102
+msgid "Send to the team"
+msgstr ""
+
+#: includes/class-widget-strings.php:103
+msgid "Send your question to the team by email."
+msgstr ""
+
+#: includes/class-widget-strings.php:104
 #: build/admin/admin.js:833
 #: build/admin/admin.js:4632
 msgid "Sending…"
 msgstr ""
 
+#: includes/class-widget-strings.php:105
+#: build/admin/admin.js:839
+msgid "Sent."
+msgstr ""
+
+#. translators: 1: source number, 2: page title.
+#: includes/class-widget-strings.php:106
+msgid "Source %1$s: %2$s"
+msgstr ""
+
+#. translators: 1: source number, 2: page title.
+#: includes/class-widget-strings.php:107
+#: build/admin/admin.js:2558
+msgid "Sources"
+msgstr ""
+
+#: includes/class-widget-strings.php:108
+msgid "Start a new chat to keep asking."
+msgstr ""
+
 #. translators: %s: the bot's name.
-#: includes/class-widget-strings.php:103
+#: includes/class-widget-strings.php:109
 msgid "Start a new chat with %s"
 msgstr ""
 
 #. translators: %s: the bot's name.
-#: includes/class-widget-strings.php:104
+#: includes/class-widget-strings.php:110
 msgid "Still reading the docs…"
 msgstr ""
 
-#: includes/class-widget-strings.php:105
+#: includes/class-widget-strings.php:111
 msgid "Stop dictation"
 msgstr ""
 
-#: includes/class-widget-strings.php:106
+#: includes/class-widget-strings.php:112
 msgid "Stopped"
 msgstr ""
 
-#: includes/class-widget-strings.php:107
+#: includes/class-widget-strings.php:113
 #: includes/mail/class-mailer.php:121
 #: includes/team/class-team.php:107
 #: build/admin/admin.js:1054
@@ -803,116 +829,136 @@ msgid "Support"
 msgstr ""
 
 #. translators: %s: the bot's name.
-#: includes/class-widget-strings.php:108
+#: includes/class-widget-strings.php:114
 msgid "Talk to %s"
 msgstr ""
 
-#: includes/class-widget-strings.php:110
-msgid "Talk to a human?"
-msgstr ""
-
 #. translators: %s: list of names.
-#: includes/class-widget-strings.php:111
+#: includes/class-widget-strings.php:116
 msgid "Talk to a human. Team: %s"
 msgstr ""
 
 #. translators: %s: list of names.
-#: includes/class-widget-strings.php:112
+#: includes/class-widget-strings.php:117
 msgid "The assistant is unavailable right now"
 msgstr ""
 
-#: includes/class-widget-strings.php:113
+#: includes/class-widget-strings.php:118
 msgid "The assistant is writing an answer"
 msgstr ""
 
-#: includes/class-widget-strings.php:114
+#: includes/class-widget-strings.php:119
+msgid "The connection dropped. Your question is saved."
+msgstr ""
+
+#: includes/class-widget-strings.php:120
 msgid "The security check couldn't load. You can still send your message."
 msgstr ""
 
-#: includes/class-widget-strings.php:115
+#: includes/class-widget-strings.php:121
 msgid "The security check didn't go through. Please try it again."
 msgstr ""
 
-#: includes/class-widget-strings.php:116
-msgid "This is a preview, so nothing was sent. On your site, the agent answers from your content here."
-msgstr ""
-
-#: includes/class-widget-strings.php:117
-msgid "Too many messages from this connection. Try again in an hour."
-msgstr ""
-
-#: includes/class-widget-strings.php:118
-#: build/admin/admin.js:359
-msgid "Try again"
-msgstr ""
-
-#: includes/class-widget-strings.php:119
-msgid "Usually answers in seconds"
-msgstr ""
-
-#: includes/class-widget-strings.php:121
-msgid "We'll include your chat with the assistant, so you don't have to repeat it."
-msgstr ""
-
-#. translators: %s: the visitor's email address.
 #: includes/class-widget-strings.php:122
-msgid "We'll reply to %s by email."
+msgid "The team will see this conversation."
 msgstr ""
 
 #. translators: %s: the visitor's email address.
 #: includes/class-widget-strings.php:123
+msgid "The team will see your message and reply to %s."
+msgstr ""
+
+#. translators: %s: the visitor's email address.
+#: includes/class-widget-strings.php:124
+msgid "Thinking…"
+msgstr ""
+
+#: includes/class-widget-strings.php:125
+msgid "This chat has ended."
+msgstr ""
+
+#: includes/class-widget-strings.php:126
+msgid "This is a preview, so nothing was sent. On your site, the agent answers from your content here."
+msgstr ""
+
+#: includes/class-widget-strings.php:127
+msgid "This question can't be answered here."
+msgstr ""
+
+#: includes/class-widget-strings.php:128
+msgid "Too many messages from this connection. Try again in an hour."
+msgstr ""
+
+#: includes/class-widget-strings.php:129
+#: build/admin/admin.js:359
+msgid "Try again"
+msgstr ""
+
+#: includes/class-widget-strings.php:130
+msgid "Want to ask the team?"
+msgstr ""
+
+#: includes/class-widget-strings.php:132
 msgid "Website"
 msgstr ""
 
-#: includes/class-widget-strings.php:124
+#: includes/class-widget-strings.php:133
 msgid "Write a message."
 msgstr ""
 
+#: includes/class-widget-strings.php:134
+msgid "Writing…"
+msgstr ""
+
+#: includes/class-widget-strings.php:135
+msgid "You can ask again after midnight (site time), or email the team."
+msgstr ""
+
 #. translators: %s: minutes.
-#: includes/class-widget-strings.php:125
+#: includes/class-widget-strings.php:136
 msgid "You can ask again in %s min"
 msgstr ""
 
 #. translators: %s: minutes (2 or more).
-#: includes/class-widget-strings.php:126
-msgid "You can ask again in about %s minutes. A person can help now."
+#: includes/class-widget-strings.php:137
+msgid "You can ask again in about %s minutes, or email the team."
 msgstr ""
 
 #. translators: %s: minutes (2 or more).
-#: includes/class-widget-strings.php:127
-msgid "You can ask again in about 1 minute. A person can help now."
+#: includes/class-widget-strings.php:138
+msgid "You can ask again in about 1 minute, or email the team."
 msgstr ""
 
-#: includes/class-widget-strings.php:128
+#: includes/class-widget-strings.php:139
 msgid "You can ask again in about an hour"
 msgstr ""
 
-#: includes/class-widget-strings.php:129
-msgid "You can ask again in about an hour. A person can help now."
+#: includes/class-widget-strings.php:140
+msgid "You can ask again in about an hour, or email the team."
 msgstr ""
 
-#: includes/class-widget-strings.php:130
-msgid "You can ask again tomorrow"
+#: includes/class-widget-strings.php:141
+msgid "You can still email the team."
 msgstr ""
 
-#: includes/class-widget-strings.php:131
-msgid "You can ask again tomorrow. A person can help now."
-msgstr ""
-
-#: includes/class-widget-strings.php:132
-msgid "You can still reach a person. We'll reply by email."
-msgstr ""
-
-#: includes/class-widget-strings.php:133
+#: includes/class-widget-strings.php:142
 msgid "You:"
 msgstr ""
 
-#: includes/class-widget-strings.php:134
-msgid "You've reached the question limit"
+#: includes/class-widget-strings.php:143
+msgid "You've reached the question limit."
 msgstr ""
 
-#: includes/class-widget-strings.php:135
-msgid "Your question isn't in the docs. Send it to the team and we'll reply by email."
+#: includes/class-widget-strings.php:144
+msgid "You've reached today's question limit."
+msgstr ""
+
+#: includes/class-widget-strings.php:145
+msgid "Your email"
+msgstr ""
+
+#: includes/class-widget-strings.php:146
+msgid "Your question"
 msgstr ""
 
 #: includes/knowledge/class-knowledge-base.php:196
@@ -1102,6 +1148,11 @@ msgstr ""
 msgid "Help chats"
 msgstr ""
 
+#: includes/privacy/class-privacy.php:133
+#: build/admin/admin.js:2590
+msgid "Email"
+msgstr ""
+
 #: includes/privacy/class-privacy.php:137
 #: build/admin/admin.js:1018
 msgid "Started"
@@ -1185,6 +1236,55 @@ msgstr ""
 #. translators: %d: files.
 #: includes/rest/class-knowledge-controller.php:252
 msgid "Import between 1 and %d files at a time."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:154
+msgid "Fill in the base URL, the model and (unless it runs on this server) the key first."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:157
+#: includes/rest/class-providers-controller.php:242
+msgid "No API key is set for this provider."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:176
+msgid "Connected."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:184
+msgid "Connected (the model answered, without text, inside the 16-token test)."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:232
+msgid "Azure OpenAI lists deployments in the Azure portal, not through this API. Type the deployment name."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:236
+msgid "Set the base URL first."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:252
+msgid "The provider could not be reached."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:337
+msgid "The provider refused the key."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:338
+msgid "The provider does not know this model or address."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:339
+msgid "The provider is rate limiting this key, or its quota is used up."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:340
+msgid "The provider could not be reached from this server."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:341
+msgid "The provider answered with an error."
 msgstr ""
 
 #: includes/rest/class-visitor-controller.php:274
@@ -1575,10 +1675,6 @@ msgstr ""
 
 #: build/admin/admin.js:815
 msgid "Older"
-msgstr ""
-
-#: build/admin/admin.js:839
-msgid "Sent."
 msgstr ""
 
 #. translators: %s: the mail error.
@@ -2190,10 +2286,6 @@ msgstr ""
 
 #: build/admin/admin.js:2551
 msgid "The agent only answers from the content you pick here."
-msgstr ""
-
-#: build/admin/admin.js:2558
-msgid "Sources"
 msgstr ""
 
 #. translators: 1: post type name, 2: number of published posts.
