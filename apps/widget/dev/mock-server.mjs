@@ -44,8 +44,7 @@ const readBody = (req) =>
 	});
 
 const config = (scenario, host = '') => ({
-	// A1: theme* / bold* → the theme's own colours (no owner brand colour); bold* → theme "bold". legacy*: Sigma's old
-	// neutral defaults (#1d1d1f / #f5f5f7), which the widget treats as "not customised" until the server sends ''.
+	// A1: theme* / bold* → the theme's own colours (no owner brand colour); bold* → theme "bold".
 	theme: scenario.startsWith('bold') ? 'bold' : 'clean',
 	streaming: scenario.startsWith('bufferedcfg') ? 'buffered' : 'ok',
 	// §10b (0.1.7): links on this host are clickable; Turnstile on for ts* scenarios (Cloudflare's always-pass test key).
@@ -66,8 +65,8 @@ const config = (scenario, host = '') => ({
 	brand: {
 		name: 'Acme help',
 		logo_url: null,
-		color_light: /^(theme|bold)/.test(scenario) ? '' : scenario.startsWith('legacy') ? '#1d1d1f' : scenario === 'brand' ? '#B4482A' : '#26292A',
-		color_dark: /^(theme|bold)/.test(scenario) ? '' : scenario.startsWith('legacy') ? '#f5f5f7' : '#EDE8DD',
+		color_light: /^(theme|bold)/.test(scenario) ? '' : scenario === 'brand' ? '#B4482A' : '#26292A',
+		color_dark: /^(theme|bold)/.test(scenario) ? '' : '#EDE8DD',
 		scheme: scenario === 'forcelight' ? 'light' : 'auto',
 		position: scenario === 'left' ? 'left' : 'right',
 		offset_x: 24,
