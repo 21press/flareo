@@ -24,6 +24,16 @@ async function insertFromInserter(page: Page) {
 	await page.getByRole('button', { name: /block inserter/i }).first().click();
 	await page.getByRole('searchbox', { name: /search/i }).fill('Flareo');
 	await page.getByRole('option', { name: 'Flareo AI chat' }).click();
+	// Some editor versions keep the inserter open after a click: close it so the block's settings show.
+	const close = page.getByRole('button', { name: /close (block )?inserter/i });
+	if (await close.isVisible().catch(() => false)) await close.click();
+}
+
+/** The selected block's settings in the sidebar (opened if the editor starts with it closed). */
+async function blockSettings(page: Page) {
+	const toggle = page.getByRole('button', { name: 'Settings', exact: true }).first();
+	if ((await toggle.getAttribute('aria-pressed').catch(() => null)) === 'false') await toggle.click();
+	await page.getByRole('tab', { name: 'Block' }).click().catch(() => {});
 }
 
 async function saveAndReload(page: Page) {
@@ -57,7 +67,7 @@ test('inserter → inline preview at the default height; settings switch to full
 	expect(Math.round((await block.locator('.p21-flareo-chat-preview__frame').boundingBox())!.height)).toBe(600);
 
 	// The block's settings in the sidebar.
-	await page.getByRole('tab', { name: 'Block' }).click().catch(() => {});
+	await blockSettings(page);
 	const display = page.getByRole('radiogroup', { name: 'Display' });
 	await expect(display.getByRole('radio', { name: 'In the page' })).toBeChecked();
 	const height = page.getByRole('spinbutton', { name: 'Height (px)' });
@@ -84,7 +94,15 @@ test('one chat per page: once the block is in, the inserter offers it no more', 
 	await expect(canvas(page).locator('.wp-block-p21-flareo-chat')).toBeVisible();
 	await page.getByRole('button', { name: /block inserter/i }).first().click();
 	await page.getByRole('searchbox', { name: /search/i }).fill('Flareo');
-	await expect(page.getByRole('option', { name: 'Flareo AI chat' })).toHaveAttribute('aria-disabled', 'true');
+	// Older editors list it disabled; newer ones leave it out of the results. Either way it can't be added again.
+	await expect(page.getByRole('listbox').or(page.getByText(/No results found/i)).first()).toBeVisible();
+	await expect
+		.poll(async () => {
+			const opt = page.getByRole('option', { name: 'Flareo AI chat' });
+			return (await opt.count()) === 0 ? 'absent' : await opt.first().getAttribute('aria-disabled');
+		}, { timeout: 15_000 })
+		.toMatch(/^(absent|true)$/);
+	await expect(canvas(page).locator('.wp-block-p21-flareo-chat')).toHaveCount(1);
 });
 
 for (const c of [
