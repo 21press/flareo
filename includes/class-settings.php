@@ -60,8 +60,20 @@ final class Settings {
 			'support_email'        => '',
 			'brand_name'           => '',
 			'logo_url'             => '',
-			'color_light'          => '#1d1d1f',
-			'color_dark'           => '#f5f5f7',
+			// '' = the theme's own colour (ARCH, Stage 1). A stored '' is valid.
+			'color_light'          => '',
+			'color_dark'           => '',
+			'theme'                => 'clean', // A1: clean | bold.
+			'mode_default'         => 'popup', // popup | inline | fullscreen: /config.mode.
+			// The popup's pages (W8); embeds always render. where: all | post_types.
+			'placement'            => array(
+				'where'       => 'all',
+				'exclude_ids' => array(),
+				'post_types'  => array(),
+			),
+			'powered_by'           => false, // §9a row 10: off by default.
+			'budget_month_usd'     => 0, // W12: site-wide monthly cap on the estimated cost; 0 = no cap.
+			'prices'               => array(), // W4: { model_id: { in, out } } USD per 1M tokens, over the registry.
 			// Chat panel palette (#41): empty = the neutral defaults; the widget generates the rest.
 			'color_bg_light'       => '',
 			'color_bg_dark'        => '',
@@ -191,16 +203,16 @@ final class Settings {
 	 */
 	public static function text_defaults(): array {
 		return array(
-			'greeting'             => __( 'Hi. How can we help?', 'flareo' ),
-			'intro'                => __( 'Ask a question and get an answer from our docs, or leave a message for the team.', 'flareo' ),
+			'greeting'             => __( 'Hi! Ask me about {product}.', 'flareo' ),
+			'intro'                => __( "I answer from this site's pages and link the ones I used.", 'flareo' ),
 			'human_reply_text'     => __( 'We reply by email', 'flareo' ),
-			'privacy_text_ai'      => __( "{bot_name}'s answers come from our docs and collective knowledge of {product}. Chats are stored for {days} days for better user experience.", 'flareo' ),
+			'privacy_text_ai'      => __( 'AI answers can be wrong. Check the linked pages. Chats are stored for {days} days.', 'flareo' ),
 			'privacy_text_human'   => __( 'We use your name and email only to reply. Chats are stored for {days} days.', 'flareo' ),
 			'teaser_text'          => __( '👋 Hi, this is {bot_name}. How can I help you?', 'flareo' ),
 			'human_card_title'     => __( 'Talk to a human', 'flareo' ),
 			'bot_card_title'       => __( 'Talk to {bot_name}', 'flareo' ),
 			'bot_card_text'        => __( 'Handles instant support', 'flareo' ),
-			'bot_intro'            => __( "Hi, I'm {bot_name}. Ask me anything about {product} and I'll answer from our docs.", 'flareo' ),
+			'bot_intro'            => __( 'Hi! Ask me about {product}.', 'flareo' ),
 			'continue_card_title'  => __( 'Continue with {bot_name}', 'flareo' ),
 			'continue_human_title' => __( 'Continue with the team', 'flareo' ),
 		);
@@ -597,7 +609,7 @@ Instructions:
 			$out['instructions'] = $instructions;
 		}
 
-		foreach ( array( 'enabled', 'admins_only', 'ai_enabled', 'human_enabled', 'delete_on_uninstall', 'smtp_auth', 'team_avatars', 'teaser_enabled', 'launcher_pulse', 'voice_input', 'turnstile_enabled' ) as $flag ) {
+		foreach ( array( 'enabled', 'admins_only', 'ai_enabled', 'human_enabled', 'delete_on_uninstall', 'smtp_auth', 'team_avatars', 'teaser_enabled', 'launcher_pulse', 'voice_input', 'turnstile_enabled', 'powered_by' ) as $flag ) {
 			if ( array_key_exists( $flag, $input ) ) {
 				$out[ $flag ] = (bool) filter_var( $input[ $flag ], FILTER_VALIDATE_BOOLEAN );
 			}
@@ -686,18 +698,8 @@ Instructions:
 			$out['bot_avatar'] = $attachment;
 		}
 
-		foreach ( array( 'color_light', 'color_dark' ) as $name ) {
-			if ( array_key_exists( $name, $input ) ) {
-				$color = strtolower( trim( (string) $input[ $name ] ) );
-				if ( ! preg_match( '/^#[0-9a-f]{6}$/', $color ) ) {
-					return self::error( $name, __( 'A color is a hex value like #26292a.', 'flareo' ) );
-				}
-				$out[ $name ] = $color;
-			}
-		}
-
-		// Panel palette (#41): a hex colour, or '' for the default colour.
-		foreach ( array( 'color_bg_light', 'color_bg_dark', 'color_text_light', 'color_text_dark' ) as $name ) {
+		// Brand and panel colours: a hex colour, or '' for the theme's own colour.
+		foreach ( array( 'color_light', 'color_dark', 'color_bg_light', 'color_bg_dark', 'color_text_light', 'color_text_dark' ) as $name ) {
 			if ( array_key_exists( $name, $input ) ) {
 				$color = strtolower( trim( (string) $input[ $name ] ) );
 				if ( '' !== $color && ! preg_match( '/^#[0-9a-f]{6}$/', $color ) ) {
@@ -717,6 +719,8 @@ Instructions:
 			'launcher_icon'   => array( 'assistant', 'face', 'chat', 'sparkles', 'help', 'image' ), // The bot's icon (§8.8).
 			'retrieval'       => array( 'auto', 'keyword', 'whole' ),
 			'embed_provider'  => array( '', 'none', 'openai', 'google', 'compatible' ),
+			'theme'           => array( 'clean', 'bold' ),
+			'mode_default'    => array( 'popup', 'inline', 'fullscreen' ),
 		);
 		foreach ( $choices as $name => $allowed ) {
 			if ( array_key_exists( $name, $input ) ) {
@@ -732,6 +736,30 @@ Instructions:
 		// The bot's icon `image` is the uploaded bot avatar (§8.8): without one, the choice is refused.
 		if ( ( array_key_exists( 'launcher_icon', $input ) || array_key_exists( 'bot_avatar', $input ) ) && 'image' === $out['launcher_icon'] && (int) $out['bot_avatar'] <= 0 ) {
 			return self::error( 'launcher_icon', __( 'Upload an image for the bot icon, or choose one of the built-in icons.', 'flareo' ) );
+		}
+
+		if ( array_key_exists( 'placement', $input ) ) {
+			$placement = self::clean_placement( $input['placement'] );
+			if ( is_wp_error( $placement ) ) {
+				return $placement;
+			}
+			$out['placement'] = $placement;
+		}
+
+		if ( array_key_exists( 'budget_month_usd', $input ) ) {
+			$budget = filter_var( $input['budget_month_usd'], FILTER_VALIDATE_FLOAT );
+			if ( false === $budget || $budget < 0 || $budget > 1000000 ) {
+				return self::error( 'budget_month_usd', __( 'The monthly budget is a number of US dollars, 0 for no cap.', 'flareo' ) );
+			}
+			$out['budget_month_usd'] = round( (float) $budget, 2 );
+		}
+
+		if ( array_key_exists( 'prices', $input ) ) {
+			$prices = self::clean_prices( $input['prices'] );
+			if ( is_wp_error( $prices ) ) {
+				return $prices;
+			}
+			$out['prices'] = $prices;
 		}
 
 		foreach ( array( 'pricing_url', 'privacy_url', 'logo_url' ) as $name ) {
@@ -864,6 +892,73 @@ Instructions:
 		}
 
 		return array_intersect_key( $out, self::defaults() );
+	}
+
+	/**
+	 * The popup's placement rules (W8): where (all | post_types), excluded post ids, and the public
+	 * post types it shows on when where = post_types.
+	 *
+	 * @param mixed $input Value from the request.
+	 * @return array{where: string, exclude_ids: int[], post_types: string[]}|\WP_Error
+	 */
+	public static function clean_placement( $input ) {
+		if ( ! is_array( $input ) ) {
+			return self::error( 'placement', __( 'The placement rules are not valid.', 'flareo' ) );
+		}
+		$where = (string) ( $input['where'] ?? 'all' );
+		if ( ! in_array( $where, array( 'all', 'post_types' ), true ) ) {
+			return self::error( 'placement', __( 'Show the chat on all pages or on chosen post types.', 'flareo' ) );
+		}
+		$ids = array();
+		foreach ( (array) ( $input['exclude_ids'] ?? array() ) as $id ) {
+			$id = absint( $id );
+			if ( $id > 0 && ! in_array( $id, $ids, true ) ) {
+				$ids[] = $id;
+			}
+		}
+		$types  = array();
+		$public = get_post_types( array( 'public' => true ) );
+		foreach ( (array) ( $input['post_types'] ?? array() ) as $type ) {
+			$type = sanitize_key( (string) $type );
+			if ( isset( $public[ $type ] ) && ! in_array( $type, $types, true ) ) {
+				$types[] = $type;
+			}
+		}
+		return array(
+			'where'       => $where,
+			'exclude_ids' => array_slice( $ids, 0, 500 ),
+			'post_types'  => $types,
+		);
+	}
+
+	/**
+	 * Price overrides (W4): model id => { in, out }, USD per million tokens.
+	 *
+	 * @param mixed $input Value from the request.
+	 * @return array<string, array{in: float, out: float}>|\WP_Error
+	 */
+	public static function clean_prices( $input ) {
+		if ( ! is_array( $input ) ) {
+			return self::error( 'prices', __( 'The prices are not valid.', 'flareo' ) );
+		}
+		$out = array();
+		foreach ( $input as $model => $price ) {
+			$model = trim( (string) $model );
+			if ( '' === $model || mb_strlen( $model ) > 100 || ! preg_match( '/^[A-Za-z0-9._:\/\-@]+$/', $model ) || ! is_array( $price ) ) {
+				return self::error( 'prices', __( 'The prices are not valid.', 'flareo' ) );
+			}
+			$in   = filter_var( $price['in'] ?? null, FILTER_VALIDATE_FLOAT );
+			$outp = filter_var( $price['out'] ?? null, FILTER_VALIDATE_FLOAT );
+			if ( false === $in || false === $outp || $in < 0 || $outp < 0 || $in > 10000 || $outp > 10000 ) {
+				/* translators: %s: a model id. */
+				return self::error( 'prices', sprintf( __( 'The prices for %s must be numbers of dollars per million tokens.', 'flareo' ), $model ) );
+			}
+			$out[ $model ] = array(
+				'in'  => (float) $in,
+				'out' => (float) $outp,
+			);
+		}
+		return array_slice( $out, 0, 100, true );
 	}
 
 	/**

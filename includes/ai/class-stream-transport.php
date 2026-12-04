@@ -50,7 +50,8 @@ final class Stream_Transport {
 	 * @param array<string, string>  $headers  Headers.
 	 * @param string                 $body     Body.
 	 * @param callable(string): void $on_chunk Gets body bytes as they arrive (2xx only).
-	 * @param callable(): void       $on_tick  Called about once a second.
+	 * @param callable(): mixed      $on_tick  Called about once a second; returning true cuts the
+	 *                                        transfer (the visitor left), with the error `stream_aborted`.
 	 * @return array{status: int, error_body: string}|\WP_Error
 	 */
 	public static function post( string $url, array $headers, string $body, callable $on_chunk, callable $on_tick ) {
@@ -77,8 +78,7 @@ final class Stream_Transport {
 				CURLOPT_CAINFO           => ABSPATH . WPINC . '/certificates/ca-bundle.crt',
 				CURLOPT_NOPROGRESS       => false,
 				CURLOPT_XFERINFOFUNCTION => static function () use ( $on_tick ): int {
-					$on_tick();
-					return 0;
+					return true === $on_tick() ? 1 : 0; // Non-zero aborts the transfer (CURLE_ABORTED_BY_CALLBACK).
 				},
 				CURLOPT_WRITEFUNCTION    => static function ( $handle, string $data ) use ( &$status, &$error_body, $on_chunk ): int {
 					if ( 0 === $status ) {
@@ -102,7 +102,7 @@ final class Stream_Transport {
 		curl_close( $ch );
 		// phpcs:enable
 		if ( false === $ok || 0 !== $errno ) {
-			$reason = in_array( $errno, array( 28 ), true ) ? 'timeout' : 'http_error';
+			$reason = 28 === $errno ? 'timeout' : ( 42 === $errno ? 'aborted' : 'http_error' );
 			return new \WP_Error( 'stream_' . $reason, $error, array( 'errno' => $errno ) );
 		}
 		return array(

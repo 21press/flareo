@@ -123,7 +123,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		$this->assertStringStartsWith( 'Go to **Features**', $streamed );
 
 		$done = end( $events )['data'];
-		$this->assertSame( array( 'message', 'sources', 'cited', 'usage', 'answered', 'handoff_requested', 'can_handoff' ), array_keys( $done ), 'the same shape as the JSON answer' );
+		$this->assertSame( array( 'conversation', 'request_id', 'text', 'sources', 'cited', 'message', 'answered', 'handoff_requested', 'can_handoff', 'usage' ), array_keys( $done ), 'the same shape as the JSON answer (contract §1.4.2)' );
 		$this->assertSame( array( 'tokens_in', 'tokens_out', 'cost_est' ), array_keys( $done['usage'] ) );
 		$this->assertTrue( $done['answered'] );
 		$this->assertStringNotContainsString( 'evil.example.net', $done['message']['body'], 'links validated at done' );
@@ -180,7 +180,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		$events = $this->events();
 		$last   = end( $events );
 		$this->assertSame( 'error', $last['event'] );
-		$this->assertSame( 'ai_unavailable', $last['data']['code'] );
+		$this->assertSame( 'provider_error', $last['data']['code'] );
 		$this->assertTrue( $last['data']['data']['retryable'] );
 		$this->assertSame( array(), ( new Repository() )->messages( (int) ( new Repository() )->find_by_uuid( $uuid )['id'] ), 'a retry does not repeat the question' );
 	}
@@ -229,7 +229,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		$this->settings( array( 'sources' => array() ) );
 		$response = $this->ask( $uuid, $token, 'snippets?' );
 		$this->assertSame( 503, $response->get_status() );
-		$this->assertSame( 'ai_unavailable', $response->get_data()['code'] );
+		$this->assertSame( 'no_provider', $response->get_data()['code'] );
 		$this->assertSame( '', $this->out );
 	}
 

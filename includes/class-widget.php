@@ -91,7 +91,9 @@ final class Widget {
 				'position'      => (string) Settings::get( 'position' ),
 				'offset_x'      => (int) Settings::get( 'offset_x' ),
 				'offset_y'      => (int) Settings::get( 'offset_y' ),
+				'theme'         => (string) Settings::get( 'theme' ), // A1: the launcher draws with it before /config.
 			),
+			'popup'          => true, // Contract §1.1: false when only an embed shows the chat on this page (W8).
 		);
 		if ( Settings::get( 'admins_only' ) ) {
 			$data['nonce'] = wp_create_nonce( 'wp_rest' );

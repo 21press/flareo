@@ -103,6 +103,20 @@ final class Sse {
 	}
 
 	/**
+	 * Whether the client has gone (contract §1.4 rule 3): `connection_aborted()`, which PHP updates
+	 * after a flush fails. Tests set it with the `p21_flareo_sse_aborted` filter.
+	 */
+	public function aborted(): bool {
+		$gone = null === $this->sink && 1 === connection_aborted();
+		/**
+		 * Filters whether the stream's client has gone (tests).
+		 *
+		 * @param bool $gone Gone.
+		 */
+		return (bool) \P21\Flareo\Hooks::filter( 'sse_aborted', $gone );
+	}
+
+	/**
 	 * Whether output goes to a test sink.
 	 */
 	public function captured(): bool {

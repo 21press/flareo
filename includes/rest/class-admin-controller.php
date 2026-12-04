@@ -150,6 +150,46 @@ final class Admin_Controller {
 		);
 		register_rest_route(
 			$ns,
+			'/admin/usage',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'usage' ),
+				'permission_callback' => array( $this, 'can_manage' ),
+				'args'                => array(
+					'from' => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'to'   => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+				),
+			)
+		);
+		register_rest_route(
+			$ns,
+			'/admin/stream-test/result',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'stream_test_result' ),
+				'permission_callback' => array( $this, 'can_manage' ),
+				'args'                => array(
+					'first_ms' => array(
+						'type'     => 'integer',
+						'minimum'  => 0,
+						'required' => true,
+					),
+					'total_ms' => array(
+						'type'     => 'integer',
+						'minimum'  => 0,
+						'required' => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			$ns,
 			'/admin/conversations/' . self::UUID . '/retry-email',
 			array(
 				'methods'             => 'POST',
@@ -511,6 +551,50 @@ final class Admin_Controller {
 		$sse->event( 'done', array( 'server_seconds' => round( microtime( true ) - $started, 2 ) ) );
 		$sse->close();
 		return new \WP_REST_Response( null, 200 ); // Only reached when a test captures the stream.
+	}
+
+	/**
+	 * GET /admin/usage (contract §3.3, W9): the daily rollup. Default: the last 30 days; at most 366.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function usage( \WP_REST_Request $request ) {
+		$day  = static fn( string $v ): bool => 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) && checkdate( (int) substr( $v, 5, 2 ), (int) substr( $v, 8, 2 ), (int) substr( $v, 0, 4 ) );
+		$to   = (string) $request['to'];
+		$from = (string) $request['from'];
+		$to   = '' === $to ? gmdate( 'Y-m-d' ) : $to;
+		$from = '' === $from ? gmdate( 'Y-m-d', (int) strtotime( $to . ' 00:00:00 UTC' ) - 29 * DAY_IN_SECONDS ) : $from;
+		if ( ! $day( $from ) || ! $day( $to ) ) {
+			return new \WP_Error( 'invalid_range', __( 'Dates are YYYY-MM-DD.', 'flareo' ), array( 'status' => 400 ) );
+		}
+		$span = ( strtotime( $to . ' UTC' ) - strtotime( $from . ' UTC' ) ) / DAY_IN_SECONDS;
+		if ( $span < 0 || $span > 365 ) {
+			return new \WP_Error( 'invalid_range', __( 'The range is 1 to 366 days, from before to.', 'flareo' ), array( 'status' => 400 ) );
+		}
+		return new \WP_REST_Response( Usage::report( $from, $to ) );
+	}
+
+	/**
+	 * POST /admin/stream-test/result (contract §3.5): the browser's timing of the self-test. "ok" when
+	 * the first event came at least 1.5 s before the last, else "buffered". Advisory only (C5): the
+	 * browser reports it, and the widget's 4 s rule still applies.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 */
+	public function stream_test_result( \WP_REST_Request $request ): \WP_REST_Response {
+		$first  = (int) $request['first_ms'];
+		$total  = (int) $request['total_ms'];
+		$result = $total - $first >= 1500 ? 'ok' : 'buffered';
+		update_option(
+			Visitor_Controller::STREAM_TEST_OPTION,
+			array(
+				'result' => $result,
+				'at'     => gmdate( 'c' ),
+			),
+			false
+		);
+		return new \WP_REST_Response( array( 'streaming' => $result ) );
 	}
 
 	/**

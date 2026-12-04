@@ -1,6 +1,6 @@
 <?php
 /**
- * AI usage and estimated cost, per month (§10, plan v1.6: no spend cap).
+ * AI usage and estimated cost, per month and per day (§10, W9), and the optional monthly budget (W12).
  *
  * @package P21\Flareo
  */
@@ -12,9 +12,10 @@ namespace P21\Flareo;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Counts tokens and the estimated cost of each AI call in `p21_flareo_usage_{YYYYMM}`, for
- * Settings (this month and last month). It never turns the AI off: the owner chose no cap; the rate
- * limits and the provider account's own limit bound abuse.
+ * Counts tokens and the estimated cost of each AI call in atomic monthly counters (Settings: this
+ * month and last month) and in the daily rollup table (the usage chart). With `budget_month_usd`
+ * above 0, questions stop with `budget_reached` once this month's estimate reaches it (W12); 0, the
+ * default, is no cap, and the rate limits and the provider account's own limit bound abuse.
  */
 final class Usage {
 
@@ -111,6 +112,77 @@ final class Usage {
 			(int) ( $tokens['input'] ?? 0 ) + (int) ( $tokens['cache_write'] ?? 0 ) + (int) ( $tokens['cache_read'] ?? 0 ),
 			(int) ( $tokens['output'] ?? 0 ),
 			$cost
+		);
+	}
+
+	/**
+	 * This month's estimated cost in USD (UTC month).
+	 */
+	public static function month_cost(): float {
+		return (float) self::month()['cost'];
+	}
+
+	/**
+	 * W12: seconds until the budget frees up (the 1st of next month, UTC), or 0 when there is no cap
+	 * or this month's estimate is under it.
+	 */
+	public static function budget_wait(): int {
+		$budget = (float) Settings::get( 'budget_month_usd' );
+		if ( $budget <= 0 || self::month_cost() < $budget ) {
+			return 0;
+		}
+		$next = strtotime( gmdate( 'Y-m-01 00:00:00', strtotime( gmdate( 'Y-m-01' ) . ' +1 month' ) ) . ' UTC' );
+		return max( 1, (int) $next - time() );
+	}
+
+	/**
+	 * GET /admin/usage (contract §3.3, W9): days with zeros filled in, totals by model, and the total.
+	 *
+	 * @param string $from YYYY-MM-DD.
+	 * @param string $to   YYYY-MM-DD.
+	 * @return array<string, mixed>
+	 */
+	public static function report( string $from, string $to ): array {
+		$zero  = array(
+			'calls'      => 0,
+			'tokens_in'  => 0,
+			'tokens_out' => 0,
+			'cost_est'   => 0.0,
+		);
+		$days  = array();
+		$start = strtotime( $from . ' 00:00:00 UTC' );
+		$end   = strtotime( $to . ' 00:00:00 UTC' );
+		for ( $t = $start; $t <= $end; $t += DAY_IN_SECONDS ) {
+			$days[ gmdate( 'Y-m-d', $t ) ] = array( 'day' => gmdate( 'Y-m-d', $t ) ) + $zero;
+		}
+		$models = array();
+		$total  = $zero;
+		foreach ( Conversations\Repository::usage_between( $from, $to ) as $row ) {
+			$model = $row['model'];
+			if ( ! isset( $models[ $model ] ) ) {
+				$models[ $model ] = array( 'model' => $model ) + $zero;
+			}
+			foreach ( array_keys( $zero ) as $field ) {
+				if ( isset( $days[ $row['day'] ] ) ) {
+					$days[ $row['day'] ][ $field ] += $row[ $field ];
+				}
+				$models[ $model ][ $field ] += $row[ $field ];
+				$total[ $field ]            += $row[ $field ];
+			}
+		}
+		$round = static function ( array $row ): array {
+			$row['cost_est'] = round( (float) $row['cost_est'], 6 );
+			return $row;
+		};
+		usort( $models, static fn( array $a, array $b ): int => $b['cost_est'] <=> $a['cost_est'] ?: strcmp( $a['model'], $b['model'] ) );
+		return array(
+			'from'             => $from,
+			'to'               => $to,
+			'days'             => array_map( $round, array_values( $days ) ),
+			'by_model'         => array_map( $round, $models ),
+			'total'            => $round( $total ),
+			'budget_month_usd' => (float) Settings::get( 'budget_month_usd' ),
+			'month_cost_est'   => round( self::month_cost(), 6 ),
 		);
 	}
 }

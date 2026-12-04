@@ -115,8 +115,13 @@ final class Mock_Provider implements Streaming_Provider {
 		 * @param int $pause Microseconds.
 		 */
 		$pause = (int) \P21\Flareo\Hooks::filter( 'mock_stream_pause', 40000 );
+		$sent  = '';
 		foreach ( mb_str_split( $answer->text, 12 ) as $piece ) {
 			$on_text( $piece );
+			$sent .= $piece;
+			if ( true === $on_tick() ) {
+				return new Answer( $sent, $answer->model, $answer->usage ); // Cut, like a real stream.
+			}
 			if ( $pause > 0 ) {
 				usleep( $pause );
 			}

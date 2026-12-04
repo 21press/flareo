@@ -185,6 +185,74 @@ final class Repository {
 	}
 
 	/**
+	 * Store a message once per (conversation, request_id, sender) (contract §1.4 idempotency): null
+	 * when that request already has a message from this sender (the unique key refused it).
+	 *
+	 * @param int                  $conversation_id Conversation id.
+	 * @param string               $sender          visitor|ai.
+	 * @param string               $body            Text.
+	 * @param string               $request_id      The ask's request_id (UUID).
+	 * @param array<string, mixed> $meta            Meta.
+	 * @return array<string, mixed>|null
+	 */
+	public function add_message_once( int $conversation_id, string $sender, string $body, string $request_id, array $meta = array() ): ?array {
+		global $wpdb;
+		$row = array(
+			'conversation_id' => $conversation_id,
+			'sender'          => in_array( $sender, self::SENDERS, true ) ? $sender : 'system',
+			'user_id'         => null,
+			'body'            => mb_substr( $body, 0, self::MAX_BODY ),
+			'meta'            => $meta ? wp_json_encode( $meta ) : null,
+			'created_at'      => self::now(),
+		);
+		// INSERT IGNORE: the unique key (conversation_id, request_id, sender) decides who stored first.
+		if ( null === $row['meta'] ) {
+			$sql = $wpdb->prepare(
+				'INSERT IGNORE INTO ' . Schema::messages() . ' (conversation_id, sender, body, meta, request_id, created_at) VALUES (%d, %s, %s, NULL, %s, %s)',
+				$conversation_id,
+				$row['sender'],
+				$row['body'],
+				strtolower( $request_id ),
+				$row['created_at']
+			);
+		} else {
+			$sql = $wpdb->prepare(
+				'INSERT IGNORE INTO ' . Schema::messages() . ' (conversation_id, sender, body, meta, request_id, created_at) VALUES (%d, %s, %s, %s, %s, %s)',
+				$conversation_id,
+				$row['sender'],
+				$row['body'],
+				$row['meta'],
+				strtolower( $request_id ),
+				$row['created_at']
+			);
+		}
+		$done = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared just above.
+		if ( 1 !== (int) $done ) {
+			return null;
+		}
+		$wpdb->update( Schema::conversations(), array( 'updated_at' => $row['created_at'] ), array( 'id' => $conversation_id ) );
+		$row['id'] = (int) $wpdb->insert_id;
+		return self::shape_message( $row );
+	}
+
+	/**
+	 * The message a request stored for a sender, or null.
+	 *
+	 * @param int    $conversation_id Conversation id.
+	 * @param string $request_id      Request id.
+	 * @param string $sender          visitor|ai.
+	 * @return array<string, mixed>|null
+	 */
+	public function by_request( int $conversation_id, string $request_id, string $sender ): ?array {
+		global $wpdb;
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM ' . Schema::messages() . ' WHERE conversation_id = %d AND request_id = %s AND sender = %s', $conversation_id, strtolower( $request_id ), $sender ),
+			ARRAY_A
+		);
+		return is_array( $row ) ? self::shape_message( $row ) : null;
+	}
+
+	/**
 	 * Delete one message (a visitor question whose answer failed, so a retry does not repeat it).
 	 *
 	 * @param int $id Message id.
@@ -216,12 +284,13 @@ final class Repository {
 	 *
 	 * @param int $conversation_id Conversation id.
 	 * @param int $turns           Messages to keep.
+	 * @param int $upto            Only messages up to this id (0 = all): a repeated request answers its own question.
 	 * @return list<array<string, mixed>>
 	 */
-	public function recent( int $conversation_id, int $turns = 10 ): array {
+	public function recent( int $conversation_id, int $turns = 10, int $upto = 0 ): array {
 		global $wpdb;
 		$rows = $wpdb->get_results(
-			$wpdb->prepare( 'SELECT * FROM ' . Schema::messages() . " WHERE conversation_id = %d AND sender IN ('visitor','ai') ORDER BY id DESC LIMIT %d", $conversation_id, $turns ),
+			$wpdb->prepare( 'SELECT * FROM ' . Schema::messages() . " WHERE conversation_id = %d AND sender IN ('visitor','ai') AND id <= %d ORDER BY id DESC LIMIT %d", $conversation_id, $upto > 0 ? $upto : PHP_INT_MAX, $turns ),
 			ARRAY_A
 		);
 		return array_reverse( array_map( array( self::class, 'shape_message' ), (array) $rows ) );

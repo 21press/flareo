@@ -56,6 +56,13 @@ final class Answerer {
 	private bool $reached = false;
 
 	/**
+	 * Whether the last stream() stopped because the visitor left (contract §1.4 rule 3).
+	 *
+	 * @var bool
+	 */
+	private bool $aborted = false;
+
+	/**
 	 * Create the answerer.
 	 *
 	 * @param Repository    $repo     Conversations.
@@ -160,10 +167,13 @@ final class Answerer {
 	 * @param callable(string): void                                               $on_text      Gets safe text to show.
 	 * @param callable(): void                                                     $on_tick      About once a second while waiting.
 	 * @param callable(list<array{n: int, title: string, url: string}>): void|null $on_sources Gets the `sources` (W7) once retrieval ran, before any text.
+	 * @param callable(): bool|null                                                $should_stop  True once the visitor has left: the provider stream is cut,
+	 *                                                                                           the tokens used are recorded, and the result is an `aborted` error.
 	 * @return array{body: string, links: list<array{url: string, title: string}>, answered: bool, handoff: bool, meta: array<string, mixed>}|\WP_Error
 	 */
-	public function stream( array $conversation, callable $on_start, callable $on_text, callable $on_tick, ?callable $on_sources = null ) {
-		$early = self::precheck();
+	public function stream( array $conversation, callable $on_start, callable $on_text, callable $on_tick, ?callable $on_sources = null, ?callable $should_stop = null ) {
+		$this->aborted = false;
+		$early         = self::precheck();
 		if ( $early ) {
 			return $early;
 		}
@@ -182,20 +192,56 @@ final class Answerer {
 		if ( ! $provider instanceof Streaming_Provider || ! $provider->can_stream() ) {
 			return $this->finish( $job, $provider->answer( $job['prompt'], $job['messages'], $job['options'] ) );
 		}
-		$hold   = new Holdback();
-		$result = $provider->stream(
+		$hold    = new Holdback();
+		$aborted = &$this->aborted;
+		$stop    = static function () use ( $should_stop, &$aborted ): bool {
+			if ( ! $aborted && $should_stop && $should_stop() ) {
+				$aborted = true;
+			}
+			return $aborted;
+		};
+		$result  = $provider->stream(
 			$job['prompt'],
 			$job['messages'],
 			$job['options'],
-			static function ( string $piece ) use ( $hold, $on_text ): void {
+			static function ( string $piece ) use ( $hold, $on_text, $stop ): void {
 				$out = $hold->push( $piece );
-				if ( '' !== $out ) {
+				if ( '' !== $out && ! $stop() ) {
 					$on_text( $out );
 				}
 			},
-			$on_tick
+			static function () use ( $on_tick, $stop ): bool {
+				$on_tick();
+				return $stop(); // True cuts the provider stream (Stream_Transport).
+			}
 		);
+		if ( $this->aborted ) {
+			return $this->abandon( $job, $result );
+		}
 		return $this->finish( $job, $result );
+	}
+
+	/**
+	 * Whether the last stream() stopped because the visitor left.
+	 */
+	public function aborted(): bool {
+		return $this->aborted;
+	}
+
+	/**
+	 * The visitor left mid-stream (contract §1.4 rule 3): record the tokens actually used, store
+	 * nothing, and report `aborted`.
+	 *
+	 * @param array<string, mixed> $job    From prepare().
+	 * @param Answer|\WP_Error     $result What the cut stream returned.
+	 */
+	private function abandon( array $job, $result ): \WP_Error {
+		if ( is_wp_error( $result ) ) {
+			$this->finish( $job, $result ); // Records the billed usage a failure carries.
+		} elseif ( 'mock' !== $job['provider']->id() ) {
+			Usage::record( $result->usage, Pricing::cost( $result->model, $result->usage ), $result->model );
+		}
+		return new \WP_Error( 'aborted', __( 'The visitor left before the answer finished.', 'flareo' ), array( 'status' => 499 ) );
 	}
 
 	/**
@@ -205,7 +251,8 @@ final class Answerer {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	private function prepare( array $conversation ) {
-		return $this->prepare_turns( self::turns( $this->repo->recent( (int) $conversation['id'], self::HISTORY ) ), (string) $conversation['page_url'] );
+		// `question_id`: answer that question (a repeated request_id), not a later one.
+		return $this->prepare_turns( self::turns( $this->repo->recent( (int) $conversation['id'], self::HISTORY, (int) ( $conversation['question_id'] ?? 0 ) ) ), (string) $conversation['page_url'] );
 	}
 
 	/**
