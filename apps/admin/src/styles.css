@@ -399,3 +399,7 @@ html[data-theme="dark"] body.wp-admin #wpfooter {
 /* Wide tables scroll inside their row on a phone instead of widening the page (colours, usage). */
 .flareo-admin.flareo-admin .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .flareo-admin.flareo-admin .table-scroll > .table { min-width: max-content; }
+/* Index facts in a row of four on wide screens, two on a phone; the model names in Usage line up left. */
+.flareo-admin.flareo-admin .index-status .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-md) var(--space-lg); padding: var(--space-md) 0; border-block: 1px solid var(--color-border-muted); }
+.flareo-admin.flareo-admin .index-status .facts dd { font-size: var(--text-md); }
+.flareo-admin.flareo-admin .usage__models th[scope="row"], .flareo-admin.flareo-admin .usage__table th[scope="row"] { text-align: start; font-weight: 400; }
