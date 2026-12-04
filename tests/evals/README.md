@@ -8,6 +8,18 @@ ANTHROPIC_API_KEY=… wp eval-file tests/evals/run.php provider=anthropic [model
 
 The questions, fixtures and gates are in `questions.json`; the checks are in `run.php` and `checks.php`. Reports go to `tests/.results/`.
 
+## Retrieval evals (no chat model)
+
+`retrieval.php` checks only the search (W2, W3): for each of the 30 doc questions, is an expected doc in the top 3? Keyword mode needs no key; hybrid mode calls the embedding provider once per question.
+
+```sh
+wp p21-flareo index --rebuild
+wp eval-file tests/evals/retrieval.php mode=keyword [engine=fulltext|bm25]
+OPENAI_API_KEY=… wp eval-file tests/evals/retrieval.php mode=hybrid
+```
+
+Gates: keyword ≥ 75%, hybrid ≥ 90%. Use pretty permalinks (`wp rewrite structure '/%postname%/'`): the expected paths are matched against the indexed URLs.
+
 - **Knowledge fixtures:** created for the run, deleted when it ends. Leftovers with a fixture title are removed before seeding.
 - **Custom instructions:** each `custom_*` group runs with its own instructions (`custom_instructions`), applied through the `p21_flareo_instructions` filter for that group only. Nothing is saved.
 - **Your own knowledge entries:** active entries on the site are part of every answer. If some share facts with the fixtures (prices, refunds, support hours), move them to draft for the run and back afterwards.

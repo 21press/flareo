@@ -195,20 +195,7 @@ interface TabProps {
 
 /* ------------------------------------------------------------------ Chat box */
 
-function ChatBoxTab( { data, s, set, setData, busy, setBusy, setError, setSaved }: TabProps ) {
-
-	const refreshRanges = async () => {
-		setBusy( true );
-		try {
-			const cloudflare = await post< SettingsResponse[ 'cloudflare' ] >( '/admin/cloudflare-ranges/refresh' );
-			setData( { ...data, cloudflare } );
-			setSaved( /* translators: %s: number of IP ranges. */ sprintf( _n( 'Cloudflare ranges refreshed: %s range.', 'Cloudflare ranges refreshed: %s ranges.', cloudflare.count, 'flareo' ), cloudflare.count.toLocaleString() ) );
-		} catch ( e ) {
-			setError( errorText( e ) );
-		} finally {
-			setBusy( false );
-		}
-	};
+function ChatBoxTab( { data, s, set }: TabProps ) {
 
 	return (
 		<Sections>
@@ -295,9 +282,7 @@ function ChatBoxTab( { data, s, set, setData, busy, setBusy, setError, setSaved 
 					hint={
 						<>
 							{ createInterpolateElement( __( 'Used for rate limits, never stored. Automatic reads CF-Connecting-IP only when the request comes from one of Cloudflare\'s own addresses, and the connection address otherwise, so it is safe with or without Cloudflare. Behind another proxy, a developer can pass the real IP with the <code>p21_flareo_client_ip</code> filter.', 'flareo' ), { code: <code /> } ) }{ ' ' }
-							{ data.cloudflare.source === 'refreshed'
-								? /* translators: 1: number of IP ranges, 2: date. */ sprintf( _n( '%1$s Cloudflare range (refreshed %2$s).', '%1$s Cloudflare ranges (refreshed %2$s).', data.cloudflare.count, 'flareo' ), data.cloudflare.count.toLocaleString(), data.cloudflare.fetched_at )
-								: /* translators: 1: number of IP ranges, 2: date. */ sprintf( _n( '%1$s Cloudflare range (bundled, %2$s).', '%1$s Cloudflare ranges (bundled, %2$s).', data.cloudflare.count, 'flareo' ), data.cloudflare.count.toLocaleString(), data.cloudflare.fetched_at ) }
+							{ /* translators: 1: number of IP ranges, 2: date. */ sprintf( _n( '%1$s Cloudflare range, bundled with this version of the plugin (%2$s).', '%1$s Cloudflare ranges, bundled with this version of the plugin (%2$s).', data.cloudflare.count, 'flareo' ), data.cloudflare.count.toLocaleString(), data.cloudflare.fetched_at ) }
 						</>
 					}
 				>
@@ -308,14 +293,6 @@ function ChatBoxTab( { data, s, set, setData, busy, setBusy, setError, setSaved 
 					</select>
 					{ s.ip_source === 'remote_addr' && data.cloudflare.behind && (
 						<Notice kind="warning">{ __( 'Requests reach this site through Cloudflare, so with this setting every visitor shares a few Cloudflare addresses and the rate limits hit everyone at once. Choose Automatic.', 'flareo' ) }</Notice>
-					) }
-					{ s.ip_source !== 'remote_addr' && data.cloudflare.stale && <Notice kind="warning">{ /* translators: %s: age in days. */ sprintf( _n( 'The ranges are %s day old. Refresh them.', 'The ranges are %s days old. Refresh them.', data.cloudflare.age_days, 'flareo' ), data.cloudflare.age_days.toLocaleString() ) }</Notice> }
-					{ s.ip_source !== 'remote_addr' && (
-						<div className="setting__inline">
-							<button type="button" className="button" disabled={ busy } onClick={ refreshRanges }>
-								{ __( 'Refresh ranges', 'flareo' ) }
-							</button>
-						</div>
 					) }
 				</Row>
 			</DevPanel>

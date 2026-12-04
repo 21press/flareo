@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "p21-flareo/chat",
+	"title": "Flareo AI chat (test fixture)",
+	"category": "widgets",
+	"attributes": {
+		"mode": { "type": "string", "enum": [ "inline", "fullscreen" ], "default": "inline" },
+		"height": { "type": "number", "default": 600 }
+	},
+	"supports": { "align": [ "wide", "full" ], "html": false }
+}

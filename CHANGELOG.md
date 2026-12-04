@@ -5,7 +5,7 @@ Flareo AI's history starts here. It is built on Sigma 0.2.5 by 21Press (github.c
 ## 1.0.0-alpha.1 (not released)
 
 **Flareo becomes Flareo AI**
-- The confetti plugin is replaced by an AI chatbot: a chat box that answers visitors from the site's own content and a knowledge base, with links, and hands off to the team by email. The confetti effects, the Flares screen, the `[p21_flareo_flare]` shortcode and the effect settings are removed. Data saved by 0.5.0 stays in the database, unused.
+- The confetti plugin is replaced by an AI chatbot: a chat box that answers visitors from the site's own content and a knowledge base, with links, and hands off to the team by email. The confetti effects, the Flares screen, the `[p21_flareo_flare]` shortcode and the effect settings are removed. Data saved by 0.5.0 stays in the database, unused; uninstalling with "Delete data on uninstall" on removes it too (the flares, their meta and the 0.5.0 options).
 - Requires WordPress 6.9 and PHP 8.2 with the sodium extension.
 
 **From Sigma 0.2.5, renamed**
@@ -16,10 +16,20 @@ Flareo AI's history starts here. It is built on Sigma 0.2.5 by 21Press (github.c
 - The default bot name is "Assistant", so nothing on a visitor's screen names the plugin.
 
 **Removed from Sigma**
+- The Cloudflare IP ranges "Refresh" button: the ranges ship with the plugin and are refreshed for each release; the plugin never downloads them.
 - The GitHub updater (WordPress.org guideline 8): Flareo AI updates from WordPress.org only.
 - The switch-over from Delta Assistant, its notices and the old-name migrations (bot name, 0.1.7 / 0.1.8 settings, 0.1.6 key derivation).
 
+**Knowledge index (Stage 1, W1–W3)**
+- The docs corpus moves from one option (`p21_flareo_corpus`, loaded whole) to the table `{prefix}p21_flareo_chunks`: one row per section of a source post. The upgrade builds the index in the background and deletes the old corpus options.
+- Indexing runs in Action Scheduler (bundled, GPL-3.0): a saved, trashed or (un)published source post is re-indexed on its own; a full rebuild runs 25 posts per step. Nothing is indexed inside a visitor's or an admin's request. WP-CLI: `wp p21-flareo index [--rebuild] [--format=json]`.
+- Keyword search uses MySQL FULLTEXT (title ×3, heading ×2, text), replacing BM25 in PHP over the whole corpus; BM25 stays as the fallback on servers without InnoDB FULLTEXT.
+- Hybrid search: with an embedding provider (OpenAI, Google, or an OpenAI-compatible profile), sections are embedded at 512 dimensions and searched by meaning as well as keywords, merged with reciprocal rank fusion. Vectors are scanned in batches of 500 with a running top 50, so memory stays flat; above 3,000 sections, the FULLTEXT top 300 is reranked. Anthropic has no embeddings API: Anthropic-only sites use whole-content or keyword search, and the status says so. Settings → Embeddings can be set to None.
+- Whole-content mode (Sigma's "send everything when it fits") now reads from the index.
+- Citations: every doc and knowledge entry in the prompt has a number; the model cites with `[n]`. The stream sends a `sources` event (up to 8 found pages) before the text, and `done` lists what was cited.
+- Usage is also rolled up per day and model in `{prefix}p21_flareo_usage` (kept when logs are purged).
+
 **Added**
-- Freemius (opt-in usage data, skippable; nothing is sent before the admin opts in), listed in readme.txt "External services".
+- Freemius (opt-in usage data, skippable; nothing is sent before the admin opts in), listed in readme.txt "External services". The opt-in screen says what is shared, that site content, AI keys and visitors' chats never are, and that there are no offers or marketing email.
 - The Flareo AI brand: menu icon, default bot icon and avatar, WordPress.org icon and banners.
 - SECURITY.md: report privately to hello@21press.com.

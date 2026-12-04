@@ -1,13 +1,16 @@
 name: Build Test
 
+# main = what is live on WordPress.org; flareo-ai = the integration branch (PLAN §13). Every run uploads the
+# plugin zip as an artifact: that is how alphas, betas and release candidates ship (never to WordPress.org).
 on:
     push:
         branches:
             - main
+            - flareo-ai
         paths-ignore:
             - 'pages/**'
     pull_request:
-        branches: [ main ]
+        branches: [ main, flareo-ai ]
 
 permissions:
     contents: read
@@ -47,3 +50,16 @@ jobs:
 
             - name: PHP unit tests
               run: npm run test:setup && npm test
+
+            - name: Release rules (only plain X.Y.Z tags deploy)
+              run: node scripts/check-workflows.mjs
+
+            - name: Plugin zip
+              run: bash scripts/zip.sh
+
+            - name: Upload the plugin zip
+              uses: actions/upload-artifact@v4
+              with:
+                  name: flareo-${{ github.sha }}
+                  path: dist/flareo.zip
+                  retention-days: 30

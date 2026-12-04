@@ -8,7 +8,8 @@ declare( strict_types=1 );
 namespace P21\Flareo\Tests\Integration;
 
 use P21\Flareo\Conversations\Repository;
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Chunks;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Mail\Smtp_Check;
 use P21\Flareo\Plugin;
 use P21\Flareo\Privacy\Privacy;
@@ -23,7 +24,7 @@ use P21\Flareo\Tests\Support\Integration_Test_Case;
  * @covers \P21\Flareo\Security\Turnstile
  * @covers \P21\Flareo\Settings
  * @covers \P21\Flareo\Mail\Smtp_Check
- * @covers \P21\Flareo\Knowledge\Corpus
+ * @covers \P21\Flareo\Knowledge\Index
  * @covers \P21\Flareo\Privacy\Privacy
  * @covers \P21\Flareo\Plugin
  */
@@ -352,19 +353,24 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 		);
 		$admin = get_current_user_id();
 		$this->settings( array( 'sources' => array( 'post' ) ) );
-		$corpus = (string) wp_json_encode( Corpus::build() );
+		Index::rebuild_now();
+		$corpus = (string) wp_json_encode( Chunks::docs( Index::source_types() ) );
 		$this->assertStringContainsString( 'Everyone sees this part.', $corpus );
 		$this->assertStringNotContainsString( 'MEMBERS-ONLY-PRICE-LIST', $corpus, 'built as user 0' );
 		$this->assertSame( $admin, get_current_user_id(), 'the admin is back afterwards' );
 	}
 
 	public function test_saving_settings_schedules_the_rebuild_instead_of_running_it(): void {
-		wp_clear_scheduled_hook( Corpus::CRON_REBUILD );
+		Index::unschedule_all();
 		$response = $this->rest( 'POST', '/admin/settings', array( 'sources' => array( 'post', 'page' ) ) );
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertNotFalse( wp_next_scheduled( Corpus::CRON_REBUILD ) );
-		$rebuild = $this->rest( 'POST', '/admin/corpus/rebuild' );
-		$this->assertTrue( $rebuild->get_data()['rebuilding'] );
+		$this->assertCount( 1, $this->pending( Index::ACTION_REBUILD ), 'queued in Action Scheduler' );
+		$this->assertSame( array(), Chunks::doc_list(), 'not run inside the request' );
+		$rebuild = $this->rest( 'POST', '/admin/index/rebuild' );
+		$this->assertSame( 202, $rebuild->get_status() );
+		$this->assertTrue( $rebuild->get_data()['queue']['running'] );
+		$this->assertTrue( $this->rest( 'POST', '/admin/corpus/rebuild' )->get_data()['rebuilding'], 'the old route still works until the new screen lands' );
+		$this->assertCount( 1, $this->pending( Index::ACTION_REBUILD ), 'still one rebuild' );
 	}
 
 	public function test_only_viewable_post_types_can_be_sources(): void {
@@ -380,7 +386,7 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 		$this->doc( 'Public doc', '<p>Public.</p>' );
 		$this->settings( array( 'sources' => array( 'post', 'flareo_internal_note' ) ) );
 		$this->assertSame( array( 'post' ), array_values( (array) Settings::get( 'sources' ) ) );
-		$this->assertStringNotContainsString( 'INTERNAL-ONLY', (string) wp_json_encode( Corpus::build() ) );
+		$this->assertStringNotContainsString( 'INTERNAL-ONLY', ( Index::rebuild_now() ? (string) wp_json_encode( Chunks::docs( Index::source_types() ) ) : '' ) );
 		$types = array_column( (array) $this->rest( 'GET', '/admin/settings' )->get_data()['post_types'], 'name' );
 		$this->assertNotContains( 'flareo_internal_note', $types );
 		unregister_post_type( 'flareo_internal_note' );

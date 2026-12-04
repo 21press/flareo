@@ -179,8 +179,11 @@ final class Settings_Test extends Unit_Test_Case {
 		$this->assertSame( 'Talk to a human', $defaults['human_card_title'] );
 		$this->assertSame( 'Talk to {bot_name}', $defaults['bot_card_title'] );
 		$this->assertSame( 'Handles instant support', $defaults['bot_card_text'] );
-		$this->assertSame( "Hi, I'm {bot_name}. Ask me anything about {product} and I'll answer from our docs.", $defaults['bot_intro'] );
-		$this->assertSame( "{bot_name}'s answers come from our docs and collective knowledge of {product}. Chats are stored for {days} days for better user experience.", $defaults['privacy_text_ai'] );
+		// Stage 1 copy (contract §2, from SMM/DSGN via WAD §6).
+		$this->assertSame( 'Hi! Ask me about {product}.', $defaults['bot_intro'] );
+		$this->assertSame( 'Hi! Ask me about {product}.', $defaults['greeting'] );
+		$this->assertSame( "I answer from this site's pages and link the ones I used.", $defaults['intro'] );
+		$this->assertSame( 'AI answers can be wrong. Check the linked pages. Chats are stored for {days} days.', $defaults['privacy_text_ai'] );
 		foreach ( array( 'human_card_title', 'bot_card_title', 'bot_card_text', 'bot_intro' ) as $key ) {
 			$this->assertSame( '', Settings::defaults()[ $key ], "{$key}: empty means the default" );
 		}
@@ -282,5 +285,58 @@ final class Settings_Test extends Unit_Test_Case {
 	public function test_unknown_fields_are_ignored(): void {
 		$out = $this->sanitize( array( 'is_admin' => true ) );
 		$this->assertArrayNotHasKey( 'is_admin', $out );
+	}
+
+	public function test_stage_1_keys_have_their_contract_defaults(): void {
+		$d = Settings::defaults();
+		$this->assertSame( '', $d['color_light'], 'ARCH: "" = the theme colour' );
+		$this->assertSame( '', $d['color_dark'] );
+		$this->assertSame( 'clean', $d['theme'] );
+		$this->assertSame( 'popup', $d['mode_default'] );
+		$this->assertSame(
+			array(
+				'where'       => 'all',
+				'exclude_ids' => array(),
+				'post_types'  => array(),
+			),
+			$d['placement']
+		);
+		$this->assertFalse( $d['powered_by'], '§9a row 10: off by default' );
+		$this->assertSame( 0, $d['budget_month_usd'] );
+		$this->assertSame( array(), $d['prices'] );
+	}
+
+	public function test_stage_1_values_are_checked(): void {
+		$this->assertSame( '', $this->sanitize( array( 'color_light' => '' ) )['color_light'], 'a stored "" is valid' );
+		$this->assertSame( '#26292a', $this->sanitize( array( 'color_dark' => '#26292A' ) )['color_dark'] );
+		$this->assertSame( 'bold', $this->sanitize( array( 'theme' => 'bold' ) )['theme'] );
+		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'theme' => 'loud' ) ) );
+		$this->assertSame( 'fullscreen', $this->sanitize( array( 'mode_default' => 'fullscreen' ) )['mode_default'] );
+		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'mode_default' => 'sidebar' ) ) );
+		$this->assertTrue( $this->sanitize( array( 'powered_by' => '1' ) )['powered_by'] );
+		$this->assertSame( 12.5, $this->sanitize( array( 'budget_month_usd' => '12.5' ) )['budget_month_usd'] );
+		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'budget_month_usd' => -1 ) ) );
+		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'budget_month_usd' => 'lots' ) ) );
+		$this->assertSame(
+			array(
+				'claude-haiku-5-5' => array(
+					'in'  => 1.0,
+					'out' => 5.0,
+				),
+			),
+			$this->sanitize(
+				array(
+					'prices' => array(
+						'claude-haiku-5-5' => array(
+							'in'  => '1',
+							'out' => 5,
+						),
+					),
+				)
+			)['prices']
+		);
+		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'prices' => array( 'm' => array( 'in' => -1, 'out' => 1 ) ) ) ) );
+		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'prices' => array( 'bad id!' => array( 'in' => 1, 'out' => 1 ) ) ) ) );
+		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'prices' => 'cheap' ) ) );
 	}
 }

@@ -14,17 +14,14 @@ defined( 'ABSPATH' ) || exit;
 /**
  * CF-Connecting-IP is trusted only when the request itself comes from a Cloudflare edge address, so
  * a visitor who reaches the origin directly cannot pick their own IP. The ranges ship with the
- * plugin and can be refreshed from cloudflare.com (Settings, "Refresh ranges").
+ * plugin and are refreshed for each release (`npm run cloudflare-ips`); the plugin never downloads them.
  */
 final class Cloudflare {
 
-	/** Refreshed ranges (autoload no). */
-	public const OPTION = 'p21_flareo_cf_ranges';
+	/** When BUNDLED was read from Cloudflare's published lists (scripts/cloudflare-ips.mjs writes both). */
+	public const BUNDLED_AT = '2026-11-20';
 
-	public const URL_V4 = 'https://www.cloudflare.com/ips-v4';
-	public const URL_V6 = 'https://www.cloudflare.com/ips-v6';
-
-	/** Ranges bundled with the plugin, read from the URLs above on 2026-11-20. */
+	/** Cloudflare's published edge ranges, IPv4 then IPv6. */
 	public const BUNDLED = array(
 		'173.245.48.0/20',
 		'103.21.244.0/22',
@@ -108,15 +105,11 @@ final class Cloudflare {
 	}
 
 	/**
-	 * The ranges in use: the refreshed list when there is one, else the bundled list.
+	 * The ranges in use: the bundled list.
 	 *
 	 * @return string[]
 	 */
 	public static function ranges(): array {
-		$stored = get_option( self::OPTION );
-		if ( is_array( $stored ) && ! empty( $stored['ranges'] ) ) {
-			return (array) $stored['ranges'];
-		}
 		return self::BUNDLED;
 	}
 
@@ -148,79 +141,15 @@ final class Cloudflare {
 	}
 
 	/**
-	 * Where the ranges come from, for Settings, and whether requests arrive through Cloudflare.
+	 * The bundled ranges, for Settings, and whether requests arrive through Cloudflare.
 	 *
-	 * @return array{source: string, count: int, fetched_at: string, age_days: int, stale: bool, behind: bool}
+	 * @return array{count: int, fetched_at: string, behind: bool}
 	 */
 	public static function status(): array {
-		$stored             = get_option( self::OPTION );
-		$status             = is_array( $stored ) && ! empty( $stored['ranges'] )
-			? array(
-				'source'     => 'refreshed',
-				'count'      => count( $stored['ranges'] ),
-				'fetched_at' => (string) $stored['fetched_at'],
-			)
-			: array(
-				'source'     => 'bundled',
-				'count'      => count( self::BUNDLED ),
-				'fetched_at' => '2026-11-20',
-			);
-		$age                = (int) floor( ( time() - (int) strtotime( substr( $status['fetched_at'], 0, 10 ) . ' UTC' ) ) / DAY_IN_SECONDS );
-		$status['age_days'] = max( 0, $age );
-		$status['stale']    = $age > 90; // Settings suggests a refresh past 90 days.
-		$status['behind']   = self::behind();
-		return $status;
-	}
-
-	/**
-	 * Fetch the current ranges from cloudflare.com and keep them. Nothing is kept unless both lists
-	 * download and every line is a valid range.
-	 *
-	 * @return array<string, mixed>|\WP_Error status() on success.
-	 */
-	public static function refresh() {
-		$ranges = array();
-		foreach ( array( self::URL_V4, self::URL_V6 ) as $url ) {
-			$response = wp_remote_get( $url, array( 'timeout' => 15 ) );
-			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-				return new \WP_Error( 'refresh_failed', __( 'Could not download Cloudflare\'s IP ranges. The current list stays in use.', 'flareo' ), array( 'status' => 502 ) );
-			}
-			$lines = self::parse( (string) wp_remote_retrieve_body( $response ) );
-			if ( null === $lines ) {
-				return new \WP_Error( 'refresh_invalid', __( 'Cloudflare\'s IP list did not look right. The current list stays in use.', 'flareo' ), array( 'status' => 502 ) );
-			}
-			$ranges = array_merge( $ranges, $lines );
-		}
-		update_option(
-			self::OPTION,
-			array(
-				'ranges'     => $ranges,
-				'fetched_at' => gmdate( 'Y-m-d H:i' ) . ' UTC',
-			),
-			false
+		return array(
+			'count'      => count( self::BUNDLED ),
+			'fetched_at' => self::BUNDLED_AT,
+			'behind'     => self::behind(),
 		);
-		return self::status();
-	}
-
-	/**
-	 * One downloaded list: CIDR lines only, at least one. Null when any line is not a range.
-	 *
-	 * @param string $body Response body.
-	 * @return string[]|null
-	 */
-	public static function parse( string $body ): ?array {
-		$out = array();
-		foreach ( preg_split( '/\R/', trim( $body ) ) as $line ) {
-			$line = trim( (string) $line );
-			if ( '' === $line ) {
-				continue;
-			}
-			$parts = explode( '/', $line, 2 );
-			if ( 2 !== count( $parts ) || false === filter_var( $parts[0], FILTER_VALIDATE_IP ) || ! ctype_digit( $parts[1] ) ) {
-				return null;
-			}
-			$out[] = $line;
-		}
-		return $out ? $out : null;
 	}
 }

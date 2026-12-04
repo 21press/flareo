@@ -34,7 +34,15 @@ abstract class Integration_Test_Case extends \WP_UnitTestCase {
 		self::clear_counters(); // Counters are rows since 0.1.7; start every test from zero.
 		delete_option( Settings::OPTION );
 		delete_option( 'p21_flareo_corpus' );
+		delete_option( \P21\Flareo\Knowledge\Index::META_OPTION );
+		delete_option( \P21\Flareo\Knowledge\Index::KB_OPTION );
+		delete_option( \P21\Flareo\Knowledge\Index::REBUILD_OPTION );
 		Settings::flush();
+		\P21\Flareo\Widget::reset();
+		\P21\Flareo\Admin\Notices::flush();
+		// InnoDB FULLTEXT sees rows only after COMMIT, and each test runs in a transaction that rolls back:
+		// keyword search uses BM25 here. The FULLTEXT tests commit on purpose and clean up after.
+		add_filter( 'p21_flareo_keyword_engine', static fn(): string => 'bm25' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->settings(
 			array(
@@ -44,6 +52,26 @@ abstract class Integration_Test_Case extends \WP_UnitTestCase {
 			)
 		);
 		reset_phpmailer_instance();
+	}
+
+	/**
+	 * Pending Action Scheduler actions of a hook in Flareo's group (ids).
+	 *
+	 * @param string    $hook Hook.
+	 * @param list<int> $args Args, or null for any.
+	 * @return list<int>
+	 */
+	protected function pending( string $hook, ?array $args = null ): array {
+		$query = array(
+			'hook'     => $hook,
+			'group'    => \P21\Flareo\Knowledge\Index::GROUP,
+			'status'   => \ActionScheduler_Store::STATUS_PENDING,
+			'per_page' => 100,
+		);
+		if ( null !== $args ) {
+			$query['args'] = $args;
+		}
+		return array_map( 'intval', (array) as_get_scheduled_actions( $query, 'ids' ) );
 	}
 
 	/**

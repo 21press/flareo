@@ -39,7 +39,7 @@ final class Knowledge_Base {
 
 	/**
 	 * Option: changes with every entry save, status change or delete. The corpus records the value it was
-	 * built from; an answer that sees another value rebuilds the knowledge block for itself (Corpus::with_current_knowledge),
+	 * built from; an answer that sees another value rebuilds the knowledge block for itself (Index::knowledge),
 	 * so a deleted or drafted entry stops being used at once, before WP-Cron rebuilds the corpus.
 	 */
 	public const REV_OPTION = 'p21_flareo_knowledge_rev';
@@ -143,7 +143,7 @@ final class Knowledge_Base {
 	 */
 	public static function schedule_rebuild(): void {
 		update_option( self::REV_OPTION, uniqid( '', true ), true );
-		Corpus::schedule_now(); // Answers use the current entries meanwhile (REV_OPTION).
+		Index::knowledge_changed(); // Answers use the current entries at once (Index::knowledge is per revision).
 	}
 
 	/**

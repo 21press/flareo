@@ -7,7 +7,8 @@ declare( strict_types=1 );
 
 namespace P21\Flareo\Tests\Integration;
 
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Chunks;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Usage;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 use P21\Flareo\Widget;
@@ -24,7 +25,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		parent::set_up();
 		$this->doc( 'Snippets', '<p>Snippets runs small pieces of code. Switch on Snippets under Features.</p>' );
 		$this->settings( array( 'sources' => array( 'post' ) ) );
-		Corpus::build();
+		Index::rebuild_now();
 		wp_set_current_user( 0 );
 	}
 
@@ -33,7 +34,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		foreach ( array( 'enabled', 'ai_enabled', 'human_enabled', 'confirmation_email', 'greeting', 'intro', 'human_reply_text', 'privacy_text_ai', 'privacy_text_human', 'privacy_url', 'retention_days', 'brand', 'agents_online' ) as $key ) {
 			$this->assertArrayHasKey( $key, $data, "/config has {$key}" );
 		}
-		$this->assertSame( array( 'name', 'logo_url', 'color_light', 'color_dark', 'bg_light', 'bg_dark', 'text_light', 'text_dark', 'launcher_icon', 'scheme', 'position', 'offset_x', 'offset_y', 'font' ), array_keys( $data['brand'] ) );
+		$this->assertSame( array( 'name', 'logo_url', 'color_light', 'color_dark', 'bg_light', 'bg_dark', 'text_light', 'text_dark', 'launcher_icon', 'scheme', 'position', 'offset_x', 'offset_y', 'font', 'theme' ), array_keys( $data['brand'] ) );
 		$this->assertSame( 0, $data['agents_online'], 'always 0 in R1' );
 		$this->assertStringContainsString( '90 days', $data['privacy_text_ai'] );
 	}
@@ -143,7 +144,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		\P21\Flareo\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$data             = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => '¿Puedo hablar con un humano?' ), array( 'X-Flareo-Token' => $token ) )->get_data();
 		$this->assertTrue( $data['handoff_requested'], 'no marker, but the visitor asked' );
@@ -162,7 +163,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 	public function test_empty_and_too_long_text_are_refused(): void {
 		[ $uuid, $token ] = $this->conversation();
 		$this->assertSame( 'invalid_text', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => '   ' ), array( 'X-Flareo-Token' => $token ) )->get_data()['code'] );
-		$this->assertSame( 'text_too_long', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => str_repeat( 'a', 2001 ) ), array( 'X-Flareo-Token' => $token ) )->get_data()['code'] );
+		$this->assertSame( 'too_long', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => str_repeat( 'a', 2001 ) ), array( 'X-Flareo-Token' => $token ) )->get_data()['code'] );
 	}
 
 	public function test_a_second_conversation_within_10_seconds_waits(): void {
@@ -255,7 +256,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		Corpus::build();
+		Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => 'ann@example.test', 'text' => 'Earlier question' ), array( 'X-Flareo-Token' => $token ) );
 		$data = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How do I switch on snippets?' ), array( 'X-Flareo-Token' => $token ) )->get_data();
@@ -283,14 +284,14 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 			)
 		);
 		$this->answer_http( fn() => self::json( 529, array( 'error' => array( 'type' => 'overloaded_error' ) ) ) );
-		Corpus::build();
+		Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-Flareo-Token' => $token ) );
 		$repo = new \P21\Flareo\Conversations\Repository();
 		$this->assertSame( array(), $repo->messages( (int) $repo->find_by_uuid( $uuid )['id'] ) );
 	}
 
-	public function test_a_provider_failure_is_a_503_ai_unavailable(): void {
+	public function test_a_provider_failure_is_a_502_provider_error(): void {
 		$this->settings(
 			array(
 				'provider'      => 'anthropic',
@@ -298,10 +299,11 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 			)
 		);
 		$this->answer_http( fn() => self::json( 529, array( 'error' => array( 'type' => 'overloaded_error' ) ) ) );
-		Corpus::build();
+		Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
 		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-Flareo-Token' => $token ) );
-		$this->assertSame( 503, $response->get_status() );
-		$this->assertSame( 'ai_unavailable', $response->get_data()['code'] );
+		$this->assertSame( 502, $response->get_status() );
+		$this->assertSame( 'provider_error', $response->get_data()['code'] );
+		$this->assertTrue( $response->get_data()['data']['retryable'] );
 	}
 }

@@ -8,7 +8,8 @@ declare( strict_types=1 );
 namespace P21\Flareo\Tests\Integration;
 
 use P21\Flareo\Conversations\Repository;
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Chunks;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Team\Avatars;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 use P21\Flareo\Widget;
@@ -54,8 +55,8 @@ final class Bot_Identity_Test extends Integration_Test_Case {
 		$this->assertSame( 'We reply by email', $config['human_reply_text'] );
 		$this->assertSame( 'Talk to Assistant', $config['bot_card_title'] );
 		$this->assertSame( 'Handles instant support', $config['bot_card_text'] );
-		$this->assertSame( "Hi, I'm Assistant. Ask me anything about Acme and I'll answer from our docs.", $config['bot_intro'] );
-		$this->assertSame( "Assistant's answers come from our docs and collective knowledge of Acme. Chats are stored for 90 days for better user experience.", $config['privacy_text_ai'] );
+		$this->assertSame( 'Hi! Ask me about Acme.', $config['bot_intro'] );
+		$this->assertSame( 'AI answers can be wrong. Check the linked pages. Chats are stored for 90 days.', $config['privacy_text_ai'] );
 		$this->assertSame( 'Continue with Assistant', $config['continue_card_title'] );
 		$this->assertSame( 'Continue with the team', $config['continue_human_title'] );
 
@@ -69,7 +70,7 @@ final class Bot_Identity_Test extends Integration_Test_Case {
 		$config = $this->config();
 		$this->assertSame( 'Talk to Nova', $config['bot_card_title'] );
 		$this->assertSame( 'Answers in seconds, Nova here', $config['bot_card_text'] );
-		$this->assertStringStartsWith( "Hi, I'm Nova.", $config['bot_intro'] );
+		$this->assertSame( 'Hi! Ask me about Acme.', $config['bot_intro'], 'the Stage 1 default names the product, not the bot' );
 		$this->assertStringContainsString( 'stored for 30 days', $config['privacy_text_ai'] );
 		$this->assertSame( 'Continue with Nova', $config['continue_card_title'] );
 		foreach ( array( 'human_card_title', 'bot_card_title', 'bot_card_text', 'bot_intro', 'privacy_text_ai', 'continue_card_title', 'continue_human_title' ) as $key ) {
@@ -196,7 +197,7 @@ final class Bot_Identity_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		Corpus::build();
+		Index::rebuild_now();
 		$this->assertStringContainsString( 'INTRO-MARKER-7731', $this->config()['bot_intro'] );
 		[ $uuid, $token ] = $this->conversation();
 		foreach ( array( 'How do I switch on snippets?', 'And off again?' ) as $question ) {

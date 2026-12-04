@@ -61,9 +61,14 @@ final class Cloudflare_Test extends Unit_Test_Case {
 		$this->assertFalse( Cloudflare::in_ranges( 'not-an-ip', Cloudflare::BUNDLED ) );
 	}
 
-	public function test_a_downloaded_list_is_kept_only_when_every_line_is_a_range(): void {
-		$this->assertSame( array( '173.245.48.0/20', '2400:cb00::/32' ), Cloudflare::parse( "173.245.48.0/20\n2400:cb00::/32\n" ) );
-		$this->assertNull( Cloudflare::parse( "<html>Error</html>\n" ) );
-		$this->assertNull( Cloudflare::parse( '' ) );
+	public function test_the_bundled_list_is_valid_cidr_and_dated(): void {
+		foreach ( Cloudflare::BUNDLED as $range ) {
+			$parts = explode( '/', $range, 2 );
+			$this->assertCount( 2, $parts, $range );
+			$this->assertNotFalse( filter_var( $parts[0], FILTER_VALIDATE_IP ), $range );
+			$this->assertTrue( ctype_digit( $parts[1] ), $range );
+		}
+		$this->assertMatchesRegularExpression( '/^\d{4}-\d{2}-\d{2}$/', Cloudflare::BUNDLED_AT );
+		$this->assertSame( Cloudflare::BUNDLED, Cloudflare::ranges() );
 	}
 }

@@ -40,7 +40,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 				'sources'   => array( 'post' ),
 			)
 		);
-		\P21\Flareo\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Index::rebuild_now();
 		wp_set_current_user( 0 );
 	}
 
@@ -185,7 +185,8 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 		$this->assertSame( '1', (string) $other->query( "SELECT GET_LOCK('" . $other->real_escape_string( $names['conversation'][0] ) . "', 0)" )->fetch_row()[0] );
 		$busy = $this->ask( $uuid, $token );
 		$this->assertSame( 429, $busy->get_status() );
-		$this->assertSame( 'busy', $busy->get_data()['code'] );
+		$this->assertSame( 'rate_limited', $busy->get_data()['code'] );
+		$this->assertSame( 'busy', $busy->get_data()['data']['scope'], 'contract §1.5: busy is rate_limited with scope busy' );
 		$this->assertSame( 5, $busy->get_data()['data']['retry_after'] );
 		$this->assertSame( 0, Repository::counter_get( 'rl:ask_hour:c:' . $uuid ), 'a busy answer counts nothing' );
 		$this->assertSame( array(), ( new Repository() )->messages( (int) ( new Repository() )->find_by_uuid( $uuid )['id'] ), 'and stores nothing' );
@@ -202,7 +203,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 		foreach ( $names['ip'] as $name ) {
 			$lock( $name ); // This network already has its one answer running.
 		}
-		$this->assertSame( 'busy', $this->ask( $uuid, $token )->get_data()['code'] ?? '' );
+		$this->assertSame( 'busy', $this->ask( $uuid, $token )->get_data()['data']['scope'] ?? '' );
 		$other->close();
 		$this->links = array_values( array_filter( $this->links, static fn( $l ): bool => $l !== $other ) );
 
@@ -212,7 +213,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 		}
 		$this->assertCount( 1, $names['ip'] );
 		$this->assertCount( 6, $names['site'] );
-		$this->assertSame( 'busy', $this->ask( $uuid, $token )->get_data()['code'] ?? '', 'the seventh on the site waits' );
+		$this->assertSame( 'busy', $this->ask( $uuid, $token )->get_data()['data']['scope'] ?? '', 'the seventh on the site waits' );
 	}
 
 	public function test_without_get_lock_a_counter_slot_stands_in(): void {
@@ -309,16 +310,16 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		\P21\Flareo\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Index::rebuild_now();
 		[ $uuid, $token ] = $this->conversation();
-		$this->assertSame( 503, $this->ask( $uuid, $token )->get_status(), 'an empty answer is an error for the visitor' );
+		$this->assertSame( 502, $this->ask( $uuid, $token )->get_status(), 'an empty answer is a provider_error for the visitor' );
 		$this->assertSame( 1, Repository::counter_get( 'rl:ask_hour:c:' . $uuid ), 'but the provider was billed: it stays counted' );
 		$this->assertSame( 1, Repository::counter_get( 'rl:ask_global_hour:global' ) );
 		$this->assertGreaterThan( 0, \P21\Flareo\Usage::month()['calls'] );
 
 		$this->settings( array( 'anthropic_key' => '' ) ); // No key: nothing can reach the provider.
 		[ $uuid2, $token2 ] = $this->conversation();
-		$this->assertSame( 503, $this->ask( $uuid2, $token2 )->get_status() );
+		$this->assertSame( 503, $this->ask( $uuid2, $token2 )->get_status(), 'no_provider' );
 		$this->assertSame( 0, Repository::counter_get( 'rl:ask_hour:c:' . $uuid2 ), 'refunded' );
 		$this->assertSame( 1, Repository::counter_get( 'rl:ask_global_hour:global' ), 'the site counter too' );
 	}

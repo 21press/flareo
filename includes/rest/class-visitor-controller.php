@@ -20,6 +20,7 @@ use P21\Flareo\Security\Visitor_Token;
 use P21\Flareo\Settings;
 use P21\Flareo\Team\Avatars;
 use P21\Flareo\Team\Team;
+use P21\Flareo\Usage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,12 +37,41 @@ final class Visitor_Controller {
 
 	private const UUID = '(?P<uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 
+	/** Option with the last stream self-test result (contract §3.5): { result: ok|buffered, at }. */
+	public const STREAM_TEST_OPTION = 'p21_flareo_stream_test';
+
+	/** `no_provider` reasons (contract §1.5); other `ai_unavailable` reasons are provider failures. */
+	private const NO_PROVIDER = array( 'ai_off', 'no_key', 'no_sources', 'provider_not_allowed', 'corpus_building' );
+
+	/** Seconds a repeated request_id waits for the first request (contract §1.4, C4). */
+	private const REPEAT_WAIT = 10;
+
+	/** Microseconds between the repeat's database polls: at most 4 a second (C4). */
+	private const REPEAT_POLL_US = 250000;
+
+	/** Seconds the "being answered" mark lives if a worker dies without clearing it. */
+	private const RUNNING_TTL = 90;
+
 	/**
 	 * Conversations.
 	 *
 	 * @var Repository
 	 */
 	private Repository $repo;
+
+	/**
+	 * Answer slots this request holds, released before a stream exits.
+	 *
+	 * @var Ask_Slots|null
+	 */
+	private ?Ask_Slots $slots = null;
+
+	/**
+	 * Counter that marks this request's request_id as being answered ('' = none).
+	 *
+	 * @var string
+	 */
+	private string $running = '';
 
 	/**
 	 * Create the controller.
@@ -96,15 +126,19 @@ final class Visitor_Controller {
 				'callback'            => array( $this, 'ask' ),
 				'permission_callback' => array( $this, 'owner' ),
 				'args'                => array(
-					'text'     => array(
+					'text'       => array(
 						'type'     => 'string',
 						'required' => true,
 					),
-					'page_url' => array(
+					'request_id' => array(
 						'type'    => 'string',
 						'default' => '',
 					),
-					'locale'   => array(
+					'page_url'   => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'locale'     => array(
 						'type'    => 'string',
 						'default' => '',
 					),
@@ -201,17 +235,32 @@ final class Visitor_Controller {
 					'offset_x'      => (int) Settings::get( 'offset_x' ),
 					'offset_y'      => (int) Settings::get( 'offset_y' ),
 					'font'          => (string) Settings::get( 'font' ),
+					'theme'         => (string) Settings::get( 'theme' ),
 				),
 				'agents_online'        => 0,
 				// §10b: links to this host stay clickable in the widget; Turnstile's site key ('' = off).
 				'site_host'            => self::site_host(),
 				'turnstile_site_key'   => Settings::turnstile_on() ? (string) Settings::get( 'turnstile_site_key' ) : '',
 				'turnstile_theme'      => (string) Settings::get( 'turnstile_appearance' ),
+				// Contract §1.2 (Stage 1).
+				'theme'                => (string) Settings::get( 'theme' ),
+				'mode'                 => (string) Settings::get( 'mode_default' ),
+				'streaming'            => self::streaming(),
+				'poweredBy'            => (bool) Settings::get( 'powered_by' ),
 			) + Team::public_config()
 		);
 		// The browser may keep it 5 minutes (§8.1); `private` keeps Cloudflare and other shared caches out.
 		$response->header( 'Cache-Control', 'private, max-age=300' );
 		return $response;
+	}
+
+	/**
+	 * The last stream self-test result (contract §1.2): ok | buffered | unknown (never run).
+	 */
+	public static function streaming(): string {
+		$stored = get_option( self::STREAM_TEST_OPTION, array() );
+		$result = is_array( $stored ) ? (string) ( $stored['result'] ?? '' ) : '';
+		return in_array( $result, array( 'ok', 'buffered' ), true ) ? $result : 'unknown';
 	}
 
 	/**
@@ -327,7 +376,7 @@ final class Visitor_Controller {
 	}
 
 	/**
-	 * POST /conversations/{uuid}/ask.
+	 * POST /conversations/{uuid}/ask (contract §1.4).
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -342,15 +391,37 @@ final class Visitor_Controller {
 		if ( is_array( $existing ) && 'closed' === $existing['status'] ) {
 			return new \WP_Error( 'closed', __( 'This conversation is closed. Start a new one.', 'flareo' ), array( 'status' => 409 ) );
 		}
+		// request_id (contract §1.4): the widget sends one per question; an older build gets one made here.
+		$request_id  = strtolower( trim( (string) $request['request_id'] ) );
+		$from_client = '' !== $request_id;
+		if ( ! $from_client ) {
+			$request_id = wp_generate_uuid4();
+		} elseif ( ! self::is_uuid4( $request_id ) ) {
+			return self::invalid( 'request_id', __( 'The request id is not valid.', 'flareo' ) );
+		}
+		$request->set_param( '_request_id', $request_id );
+		if ( is_array( $existing ) ) {
+			$prior = $this->repo->by_request( (int) $existing['id'], $request_id, 'visitor' );
+			if ( $prior ) {
+				return $this->repeat( $request, $existing, $prior );
+			}
+		}
 
-		// One answer in flight per conversation, 2 per IP, 4 on the site (§10b), before anything else.
+		// One answer in flight per conversation, 2 per IP, 4 on the site (§10b), before anything else:
+		// `busy` stores and counts nothing.
 		$uuid  = strtolower( (string) $request['uuid'] );
 		$ip    = Rate_Limiter::client_ip();
 		$slots = new Ask_Slots();
 		if ( ! $slots->acquire( $uuid, Rate_Limiter::ip_keys( $ip ) ) ) {
 			return self::busy();
 		}
+		$this->slots = $slots;
 		try {
+			// W12: the monthly budget, before anything is counted.
+			$budget = Usage::budget_wait();
+			if ( $budget > 0 ) {
+				return self::budget_reached( $budget );
+			}
 			// Counted before the call (§10b): per conversation, per IP (/64 and /48), then the site breaker.
 			$hits = array_merge(
 				array( array( 'ask_day', 'c:' . $uuid ), array( 'ask_hour', 'c:' . $uuid ) ),
@@ -367,24 +438,143 @@ final class Visitor_Controller {
 				Rate_Limiter::refund_all( $hits );
 				return $conversation;
 			}
-			$id       = (int) $conversation['id'];
-			$question = $this->repo->add_message( $id, 'visitor', $text );
-			$answerer = new Answerer( $this->repo );
+			$question = $this->repo->add_message_once( (int) $conversation['id'], 'visitor', $text, $request_id );
+			if ( null === $question ) {
+				// The same request_id got here first through another worker: answer as a repeat.
+				Rate_Limiter::refund_all( $hits );
+				$slots->release();
+				$prior = $this->repo->by_request( (int) $conversation['id'], $request_id, 'visitor' );
+				return $prior ? $this->repeat( $request, $conversation, $prior ) : self::busy();
+			}
+			return $this->generate(
+				$request,
+				$conversation,
+				$question,
+				fn( Answerer $answerer ) => $this->after_failure( $question, $hits, $from_client, $answerer )
+			);
+		} finally {
+			$this->cleanup();
+		}
+	}
+
+	/**
+	 * A repeated request_id (contract §1.4 rule 2): the stored answer with no AI call; or, while the
+	 * first request still runs, a wait of up to 10 s for it; or, when the first was cut or failed after
+	 * reaching the provider, a new answer that stores and counts nothing more.
+	 *
+	 * @param \WP_REST_Request     $request      Request.
+	 * @param array<string, mixed> $conversation Conversation row.
+	 * @param array<string, mixed> $question     The visitor message the first request stored.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	private function repeat( \WP_REST_Request $request, array $conversation, array $question ) {
+		$id         = (int) $conversation['id'];
+		$request_id = (string) $request['_request_id'];
+		$answer     = $this->repo->by_request( $id, $request_id, 'ai' );
+		$waited     = false;
+		if ( ! $answer && Repository::counter_get( self::running( $request_id ) ) > 0 ) {
+			/**
+			 * Filters how long a repeated request waits for the first one, in seconds (tests use less).
+			 *
+			 * @param float $seconds Seconds (contract: 10).
+			 */
+			$deadline = microtime( true ) + (float) \P21\Flareo\Hooks::filter( 'repeat_wait', (float) self::REPEAT_WAIT );
+			do {
+				usleep( self::REPEAT_POLL_US ); // At most 4 polls a second (C4).
+				$answer = $this->repo->by_request( $id, $request_id, 'ai' );
+			} while ( ! $answer && microtime( true ) < $deadline && Repository::counter_get( self::running( $request_id ) ) > 0 );
+			$waited = ! $answer && Repository::counter_get( self::running( $request_id ) ) > 0;
+		}
+		if ( $answer ) {
+			return $this->replay( $request, $conversation, $answer );
+		}
+		// Generate again. A timed-out wait takes its own conversation slot (the first still holds one);
+		// the IP and site slots still bound it.
+		$slots = new Ask_Slots();
+		if ( ! $slots->acquire( strtolower( (string) $request['uuid'] ) . ( $waited ? ':' . $request_id : '' ), Rate_Limiter::ip_keys( Rate_Limiter::client_ip() ) ) ) {
+			return self::busy();
+		}
+		$this->slots = $slots;
+		try {
+			$budget = Usage::budget_wait();
+			if ( $budget > 0 ) {
+				return self::budget_reached( $budget );
+			}
+			return $this->generate( $request, $conversation, $question, null );
+		} finally {
+			$this->cleanup();
+		}
+	}
+
+	/**
+	 * Answer a stored question, as a stream or as JSON, and store the answer once per request_id.
+	 *
+	 * @param \WP_REST_Request     $request      Request.
+	 * @param array<string, mixed> $conversation Conversation row.
+	 * @param array<string, mixed> $question     The stored visitor message.
+	 * @param callable|null        $on_fail      Gets the Answerer when no answer came (before a stream ends).
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	private function generate( \WP_REST_Request $request, array $conversation, array $question, ?callable $on_fail ) {
+		$this->running = self::running( (string) $request['_request_id'] );
+		Repository::counter_add( $this->running, self::RUNNING_TTL ); // Lets a repeat know to wait.
+		try {
+			$conversation['question_id'] = (int) $question['id'];
+			$answerer                    = new Answerer( $this->repo );
 			if ( self::wants_stream( $request ) ) {
-				return $this->ask_stream( $conversation, $question, $answerer, $hits );
+				return $this->ask_stream( $request, $conversation, $answerer, $on_fail );
 			}
 			$answer = $answerer->answer( $conversation );
 			if ( is_wp_error( $answer ) ) {
-				// Not answered: forget the question, so "Try again" neither repeats it nor counts twice.
-				$this->repo->delete_message( (int) $question['id'] );
-				if ( ! $answerer->reached_provider() ) {
-					Rate_Limiter::refund_all( $hits ); // Nothing was sent to the provider (§10b refund rule).
+				if ( $on_fail ) {
+					$on_fail( $answerer );
 				}
-				return $answer;
+				return self::ask_error( $answer );
 			}
-			return self::response( $this->store_answer( $id, $answer ) );
+			return self::response( $this->store_answer( $conversation, (string) $request['_request_id'], $answer ) );
 		} finally {
-			$slots->release();
+			$this->cleanup();
+		}
+	}
+
+	/**
+	 * Release the answer slots and the "being answered" mark. A stream calls it before it exits
+	 * (exit skips `finally`); it is safe to call twice.
+	 */
+	private function cleanup(): void {
+		if ( '' !== $this->running ) {
+			Repository::counter_delete( $this->running );
+			$this->running = '';
+		}
+		if ( $this->slots ) {
+			$this->slots->release();
+			$this->slots = null;
+		}
+	}
+
+	/**
+	 * After a failed first answer: a question that never reached the provider is forgotten and its
+	 * limits refunded (§10b), so "Try again" starts clean. One that reached it (it was counted) stays,
+	 * so a retry with the same request_id neither stores nor counts it again; without a client
+	 * request_id (an older widget) it is forgotten as before, so a retry does not repeat it. A cut
+	 * stream keeps it too: its tokens were used.
+	 *
+	 * @param array<string, mixed>              $question    The stored visitor message.
+	 * @param list<array{0: string, 1: string}> $hits        The limit hits of this request.
+	 * @param bool                              $from_client Whether the widget sent the request_id.
+	 * @param Answerer                          $answerer    The answerer that failed.
+	 */
+	private function after_failure( array $question, array $hits, bool $from_client, Answerer $answerer ): void {
+		if ( $answerer->aborted() ) {
+			return;
+		}
+		if ( ! $answerer->reached_provider() ) {
+			$this->repo->delete_message( (int) $question['id'] );
+			Rate_Limiter::refund_all( $hits );
+			return;
+		}
+		if ( ! $from_client ) {
+			$this->repo->delete_message( (int) $question['id'] );
 		}
 	}
 
@@ -398,86 +588,235 @@ final class Visitor_Controller {
 	}
 
 	/**
-	 * /ask as a stream (§8.3): start, delta…, then done (the JSON answer's shape) or error. Checks that
-	 * fail before the provider call stay normal JSON errors. A visitor who leaves mid-stream does not
-	 * stop the answer being finished and stored.
+	 * /ask as a stream (contract §1.4.1): start, sources, delta…, then done (the JSON answer's shape) or
+	 * error. Checks that fail before the provider call stay normal JSON errors. When the visitor leaves
+	 * (`connection_aborted()` after a flush), the provider stream is cut, the tokens used are recorded
+	 * and no answer is stored (rule 3).
 	 *
-	 * @param array<string, mixed>              $conversation Conversation row.
-	 * @param array<string, mixed>              $question     The stored visitor message.
-	 * @param Answerer                          $answerer     The answerer (knows whether the provider was reached).
-	 * @param list<array{0: string, 1: string}> $hits         The limit hits to refund when it was not.
+	 * @param \WP_REST_Request     $request      Request.
+	 * @param array<string, mixed> $conversation Conversation row (with question_id).
+	 * @param Answerer             $answerer     The answerer.
+	 * @param callable|null        $on_fail      Gets the Answerer when no answer came.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
-	private function ask_stream( array $conversation, array $question, Answerer $answerer, array $hits ) {
-		$sse    = new Sse();
-		$opened = false;
-		$answer = $answerer->stream(
+	private function ask_stream( \WP_REST_Request $request, array $conversation, Answerer $answerer, ?callable $on_fail ) {
+		$sse        = new Sse();
+		$opened     = false;
+		$request_id = (string) $request['_request_id'];
+		$answer     = $answerer->stream(
 			$conversation,
-			static function () use ( $sse, &$opened, $conversation ): void {
+			static function () use ( $sse, &$opened, $conversation, $request_id ): void {
 				$sse->open();
 				$opened = true;
-				$sse->event( 'start', array( 'conversation' => (string) $conversation['uuid'] ) );
+				$sse->event(
+					'start',
+					array(
+						'conversation' => (string) $conversation['uuid'],
+						'request_id'   => $request_id,
+					)
+				);
 			},
 			static function ( string $text ) use ( $sse ): void {
 				$sse->event( 'delta', array( 'text' => $text ) );
 			},
 			static function () use ( $sse ): void {
 				$sse->maybe_ping();
-			}
+			},
+			static function ( array $sources ) use ( $sse ): void {
+				$sse->event( 'sources', array( 'items' => $sources ) ); // W7: before the first delta.
+			},
+			static fn(): bool => $sse->aborted()
 		);
 
 		if ( is_wp_error( $answer ) ) {
-			// Not answered: forget the question, so "Try again" neither repeats it nor counts twice.
-			$this->repo->delete_message( (int) $question['id'] );
-			if ( ! $answerer->reached_provider() ) {
-				Rate_Limiter::refund_all( $hits ); // Nothing was sent to the provider (§10b refund rule).
+			if ( $on_fail ) {
+				$on_fail( $answerer );
 			}
 			if ( ! $opened ) {
-				return $answer; // Before the stream: a normal JSON error.
+				return self::ask_error( $answer ); // Before the stream: a normal JSON error.
 			}
-			$sse->event(
-				'error',
-				array(
-					'code'    => $answer->get_error_code(),
-					'message' => $answer->get_error_message(),
-					'data'    => array( 'retryable' => true ) + (array) $answer->get_error_data(),
-				)
-			);
-		} else {
-			$sse->event( 'done', $this->store_answer( (int) $conversation['id'], $answer ) );
+			if ( 'aborted' !== $answer->get_error_code() ) {
+				$error = self::ask_error( $answer );
+				$data  = (array) $error->get_error_data();
+				unset( $data['status'] );
+				$sse->event(
+					'error',
+					array(
+						'code'    => $error->get_error_code(),
+						'message' => $error->get_error_message(),
+						'data'    => $data + array( 'retryable' => true ),
+					)
+				);
+			}
+			$this->cleanup();
+			$sse->close();
+			return new \WP_REST_Response( null, 200 ); // Only reached when a test captures the stream.
 		}
+		$sse->event( 'done', $this->store_answer( $conversation, $request_id, $answer ) );
+		$this->cleanup();
 		$sse->close();
 		return new \WP_REST_Response( null, 200 ); // Only reached when a test captures the stream.
 	}
 
 	/**
-	 * Store an AI answer and shape the /ask response (the JSON body, and the stream's `done`).
+	 * A stored answer again (rule 2): JSON, or a one-shot stream (start, sources, one delta, done).
 	 *
-	 * @param int                  $id     Conversation id.
-	 * @param array<string, mixed> $answer From Answerer.
+	 * @param \WP_REST_Request     $request      Request.
+	 * @param array<string, mixed> $conversation Conversation row.
+	 * @param array<string, mixed> $message      The stored AI message.
+	 * @return \WP_REST_Response
+	 */
+	private function replay( \WP_REST_Request $request, array $conversation, array $message ): \WP_REST_Response {
+		$reply = $this->reply( $conversation, (string) $request['_request_id'], $message );
+		if ( ! self::wants_stream( $request ) ) {
+			return self::response( $reply );
+		}
+		$sse = new Sse();
+		$sse->open();
+		$sse->event(
+			'start',
+			array(
+				'conversation' => $reply['conversation'],
+				'request_id'   => $reply['request_id'],
+			)
+		);
+		$sse->event( 'sources', array( 'items' => $reply['sources'] ) );
+		$sse->event( 'delta', array( 'text' => $reply['text'] ) );
+		$sse->event( 'done', $reply );
+		$this->cleanup();
+		$sse->close();
+		return new \WP_REST_Response( null, 200 ); // Only reached when a test captures the stream.
+	}
+
+	/**
+	 * Store an AI answer once per request_id (rule 4) and shape the reply. When another request for
+	 * the same id stored first, this answer is dropped (its usage was recorded) and that one returned.
+	 *
+	 * @param array<string, mixed> $conversation Conversation row.
+	 * @param string               $request_id   Request id.
+	 * @param array<string, mixed> $answer       From Answerer.
 	 * @return array<string, mixed>
 	 */
-	private function store_answer( int $id, array $answer ): array {
-		$message = $this->repo->add_message(
+	private function store_answer( array $conversation, string $request_id, array $answer ): array {
+		$id      = (int) $conversation['id'];
+		$message = $this->repo->add_message_once(
 			$id,
 			'ai',
 			$answer['body'],
+			$request_id,
 			$answer['meta'] + array(
 				'answered'          => $answer['answered'],
 				'handoff_requested' => (bool) ( $answer['handoff'] ?? false ),
+				// What a repeat of this request_id returns without an AI call.
+				'reply'             => array(
+					'links'   => $answer['links'],
+					'sources' => (array) ( $answer['sources'] ?? array() ),
+					'cited'   => (array) ( $answer['cited'] ?? array() ),
+					'usage'   => (array) ( $answer['usage'] ?? array() ),
+				),
 			)
 		);
+		$message = $message ?? $this->repo->by_request( $id, $request_id, 'ai' );
+		return $this->reply( $conversation, $request_id, (array) $message );
+	}
+
+	/**
+	 * The JSON reply (contract §1.4.2), also the stream's `done`.
+	 *
+	 * @param array<string, mixed> $conversation Conversation row.
+	 * @param string               $request_id   Request id.
+	 * @param array<string, mixed> $message      The stored AI message.
+	 * @return array<string, mixed>
+	 */
+	private function reply( array $conversation, string $request_id, array $message ): array {
+		$meta  = (array) ( $message['meta'] ?? array() );
+		$reply = (array) ( $meta['reply'] ?? array() );
+		$usage = (array) ( $reply['usage'] ?? array() );
 		return array(
+			'conversation'      => (string) $conversation['uuid'],
+			'request_id'        => $request_id,
+			'text'              => (string) ( $message['body'] ?? '' ),
+			'sources'           => array_values( (array) ( $reply['sources'] ?? array() ) ),
+			'cited'             => array_values( (array) ( $reply['cited'] ?? array() ) ),
 			'message'           => array(
-				'id'     => $message['id'],
+				'id'     => (int) ( $message['id'] ?? 0 ),
 				'sender' => 'ai',
-				'body'   => $message['body'],
-				'links'  => $answer['links'],
+				'body'   => (string) ( $message['body'] ?? '' ),
+				'links'  => array_values( (array) ( $reply['links'] ?? array() ) ),
 			),
-			'answered'          => $answer['answered'],
-			'handoff_requested' => (bool) ( $answer['handoff'] ?? false ), // §8.7: offer a human under this reply.
+			'answered'          => (bool) ( $meta['answered'] ?? false ),
+			'handoff_requested' => (bool) ( $meta['handoff_requested'] ?? false ), // §8.7: offer a human under this reply.
 			'can_handoff'       => (bool) Settings::get( 'human_enabled' ),
+			'usage'             => array(
+				'tokens_in'  => (int) ( $usage['tokens_in'] ?? 0 ),
+				'tokens_out' => (int) ( $usage['tokens_out'] ?? 0 ),
+				'cost_est'   => (float) ( $usage['cost_est'] ?? 0 ),
+			),
 		);
+	}
+
+	/**
+	 * An Answerer error as one of the fixed /ask codes (contract §1.5).
+	 *
+	 * @param \WP_Error $error From Answerer or a provider.
+	 */
+	public static function ask_error( \WP_Error $error ): \WP_Error {
+		$code   = $error->get_error_code();
+		$data   = (array) $error->get_error_data();
+		$reason = (string) ( $data['reason'] ?? '' );
+		if ( 'ai_unavailable' === $code && in_array( $reason, self::NO_PROVIDER, true ) ) {
+			return new \WP_Error(
+				'no_provider',
+				__( 'The AI cannot answer right now. You can still reach the team.', 'flareo' ),
+				array(
+					'status' => 503,
+					'reason' => $reason,
+				)
+			);
+		}
+		if ( 'ai_refused' === $code ) {
+			return new \WP_Error(
+				'blocked',
+				__( "I can't help with that here.", 'flareo' ),
+				array(
+					'status' => 403,
+					'reason' => 'ai_refused',
+				)
+			);
+		}
+		if ( in_array( $code, array( 'no_provider', 'blocked', 'provider_error', 'aborted', 'no_question' ), true ) ) {
+			return $error;
+		}
+		// A key the provider refuses, or a bad request, will fail again the same way.
+		$fatal = (bool) preg_match( '/^status_(400|401|403|404)$/', $reason );
+		return new \WP_Error(
+			'provider_error',
+			__( 'The AI could not answer. Please try again.', 'flareo' ),
+			array(
+				'status'    => 502,
+				'retryable' => ! $fatal,
+				'provider'  => (string) Settings::get( 'provider' ),
+				'reason'    => '' !== $reason ? $reason : $code,
+			)
+		);
+	}
+
+	/**
+	 * Counter name that marks a request_id as being answered.
+	 *
+	 * @param string $request_id Request id.
+	 */
+	private static function running( string $request_id ): string {
+		return 'ask_run:' . $request_id;
+	}
+
+	/**
+	 * Whether a string is a lowercase UUID v4.
+	 *
+	 * @param string $id Id.
+	 */
+	private static function is_uuid4( string $id ): bool {
+		return 1 === preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $id );
 	}
 
 	/**
@@ -652,8 +991,15 @@ final class Visitor_Controller {
 			return self::invalid( 'text', __( 'Please type a message.', 'flareo' ) );
 		}
 		if ( mb_strlen( $text ) > self::MAX_TEXT ) {
-			/* translators: %d: maximum characters. */
-			return new \WP_Error( 'text_too_long', sprintf( __( 'Please keep your message under %d characters.', 'flareo' ), self::MAX_TEXT ), array( 'status' => 400 ) );
+			return new \WP_Error(
+				'too_long',
+				/* translators: %d: maximum characters. */
+				sprintf( __( 'Please keep your message under %d characters.', 'flareo' ), self::MAX_TEXT ),
+				array(
+					'status' => 400,
+					'max'    => self::MAX_TEXT,
+				)
+			);
 		}
 		return null;
 	}
@@ -697,19 +1043,38 @@ final class Visitor_Controller {
 	 * A 403 for a wrong token (also for an unknown uuid: never says whether it exists).
 	 */
 	private static function forbidden(): \WP_Error {
-		return new \WP_Error( 'invalid_token', __( 'This conversation belongs to someone else.', 'flareo' ), array( 'status' => 403 ) );
+		return new \WP_Error( 'bad_token', __( 'This conversation belongs to someone else.', 'flareo' ), array( 'status' => 403 ) );
 	}
 
 	/**
-	 * A 429 busy: no answer slot free right now (§10b), try again in a few seconds.
+	 * A 429 busy (contract §1.5, Q2): no answer slot free right now (§10b). Nothing was stored or
+	 * counted; the widget retries once after 5 s with the same request_id.
 	 */
 	private static function busy(): \WP_Error {
 		return new \WP_Error(
-			'busy',
+			'rate_limited',
 			__( 'The assistant is busy. Try again in a few seconds.', 'flareo' ),
 			array(
 				'status'      => 429,
 				'retry_after' => 5,
+				'scope'       => 'busy',
+			)
+		);
+	}
+
+	/**
+	 * A 429 budget_reached (W12): this month's estimated cost reached the owner's cap.
+	 *
+	 * @param int $seconds Seconds until the 1st of next month, UTC.
+	 */
+	private static function budget_reached( int $seconds ): \WP_Error {
+		return new \WP_Error(
+			'budget_reached',
+			__( 'The assistant has reached its limit for this month. You can still reach the team.', 'flareo' ),
+			array(
+				'status'      => 429,
+				'retry_after' => $seconds,
+				'scope'       => 'site_month',
 			)
 		);
 	}

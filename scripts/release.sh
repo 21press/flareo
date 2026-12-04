@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 #
-# Build a release: dist/flareo-{version}.zip and dist/flareo-{version}.zip.sha256 (betas go to a GitHub
-# release; stable versions reach WordPress.org through the tag-triggered deploy workflow, not this script). It refuses unless the tree is clean and every version matches: the
+# Build a release: dist/flareo-{version}.zip and dist/flareo-{version}.zip.sha256. Only a plain X.Y.Z tag
+# deploys to WordPress.org (the tag-triggered deploy workflow, not this script); alphas, betas and release
+# candidates never do, they ship as CI build artifacts (PLAN §13). It refuses unless the tree is clean and every version matches: the
 # plugin header, P21_FLAREO_VERSION, readme.txt's Stable tag, package.json, the top CHANGELOG entry
 # and, when given, the tag (which must point at HEAD). The build must not change tracked files (the
 # translation template and the widget's string table are checked). It does not tag, push or publish anything.
 #
-# Usage: npm run release [-- v0.2.5]
+# Usage: npm run release [-- 1.0.0]
 #
 set -euo pipefail
 
@@ -31,11 +32,15 @@ if grep -q "^## $VERSION .*not released" CHANGELOG.md; then
 fi
 if [[ $# -gt 0 ]]; then
 	TAG="$1"
-	[[ "$TAG" == "v$VERSION" ]] || fail "the tag '$TAG' does not match the version (expected v$VERSION)."
+	[[ "$TAG" == "$VERSION" ]] || fail "the tag '$TAG' does not match the version (expected $VERSION, no v)."
 	git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || fail "the tag $TAG does not exist (create it on this commit first)."
 	[[ "$(git rev-parse "$TAG^{commit}")" == "$(git rev-parse HEAD)" ]] || fail "the tag $TAG does not point at HEAD."
 fi
 
+# The bundled Cloudflare ranges are refreshed for every stable release (the plugin never downloads them).
+if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+	node scripts/cloudflare-ips.mjs --check || fail "run npm run cloudflare-ips and commit the new ranges first."
+fi
 npm run -s build
 # Translations: the widget's string table must match its t() calls, and the committed pot must be current.
 if [[ -f scripts/widget-strings.mjs ]]; then
@@ -54,4 +59,4 @@ mv -f dist/flareo.zip "$ZIP"
 (cd dist && shasum -a 256 "flareo-$VERSION.zip" > "flareo-$VERSION.zip.sha256")
 echo "$ZIP"
 echo "$ZIP.sha256: $(cut -d' ' -f1 "$ZIP.sha256")"
-echo "Upload both to the GitHub release for v$VERSION."
+echo "Stable: tag $VERSION to deploy to WordPress.org (owner only). Pre-release: share the zip; never tag-deploy it."

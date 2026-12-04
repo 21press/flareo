@@ -185,6 +185,74 @@ final class Repository {
 	}
 
 	/**
+	 * Store a message once per (conversation, request_id, sender) (contract §1.4 idempotency): null
+	 * when that request already has a message from this sender (the unique key refused it).
+	 *
+	 * @param int                  $conversation_id Conversation id.
+	 * @param string               $sender          visitor|ai.
+	 * @param string               $body            Text.
+	 * @param string               $request_id      The ask's request_id (UUID).
+	 * @param array<string, mixed> $meta            Meta.
+	 * @return array<string, mixed>|null
+	 */
+	public function add_message_once( int $conversation_id, string $sender, string $body, string $request_id, array $meta = array() ): ?array {
+		global $wpdb;
+		$row = array(
+			'conversation_id' => $conversation_id,
+			'sender'          => in_array( $sender, self::SENDERS, true ) ? $sender : 'system',
+			'user_id'         => null,
+			'body'            => mb_substr( $body, 0, self::MAX_BODY ),
+			'meta'            => $meta ? wp_json_encode( $meta ) : null,
+			'created_at'      => self::now(),
+		);
+		// INSERT IGNORE: the unique key (conversation_id, request_id, sender) decides who stored first.
+		if ( null === $row['meta'] ) {
+			$sql = $wpdb->prepare(
+				'INSERT IGNORE INTO ' . Schema::messages() . ' (conversation_id, sender, body, meta, request_id, created_at) VALUES (%d, %s, %s, NULL, %s, %s)',
+				$conversation_id,
+				$row['sender'],
+				$row['body'],
+				strtolower( $request_id ),
+				$row['created_at']
+			);
+		} else {
+			$sql = $wpdb->prepare(
+				'INSERT IGNORE INTO ' . Schema::messages() . ' (conversation_id, sender, body, meta, request_id, created_at) VALUES (%d, %s, %s, %s, %s, %s)',
+				$conversation_id,
+				$row['sender'],
+				$row['body'],
+				$row['meta'],
+				strtolower( $request_id ),
+				$row['created_at']
+			);
+		}
+		$done = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared just above.
+		if ( 1 !== (int) $done ) {
+			return null;
+		}
+		$wpdb->update( Schema::conversations(), array( 'updated_at' => $row['created_at'] ), array( 'id' => $conversation_id ) );
+		$row['id'] = (int) $wpdb->insert_id;
+		return self::shape_message( $row );
+	}
+
+	/**
+	 * The message a request stored for a sender, or null.
+	 *
+	 * @param int    $conversation_id Conversation id.
+	 * @param string $request_id      Request id.
+	 * @param string $sender          visitor|ai.
+	 * @return array<string, mixed>|null
+	 */
+	public function by_request( int $conversation_id, string $request_id, string $sender ): ?array {
+		global $wpdb;
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM ' . Schema::messages() . ' WHERE conversation_id = %d AND request_id = %s AND sender = %s', $conversation_id, strtolower( $request_id ), $sender ),
+			ARRAY_A
+		);
+		return is_array( $row ) ? self::shape_message( $row ) : null;
+	}
+
+	/**
 	 * Delete one message (a visitor question whose answer failed, so a retry does not repeat it).
 	 *
 	 * @param int $id Message id.
@@ -216,12 +284,13 @@ final class Repository {
 	 *
 	 * @param int $conversation_id Conversation id.
 	 * @param int $turns           Messages to keep.
+	 * @param int $upto            Only messages up to this id (0 = all): a repeated request answers its own question.
 	 * @return list<array<string, mixed>>
 	 */
-	public function recent( int $conversation_id, int $turns = 10 ): array {
+	public function recent( int $conversation_id, int $turns = 10, int $upto = 0 ): array {
 		global $wpdb;
 		$rows = $wpdb->get_results(
-			$wpdb->prepare( 'SELECT * FROM ' . Schema::messages() . " WHERE conversation_id = %d AND sender IN ('visitor','ai') ORDER BY id DESC LIMIT %d", $conversation_id, $turns ),
+			$wpdb->prepare( 'SELECT * FROM ' . Schema::messages() . " WHERE conversation_id = %d AND sender IN ('visitor','ai') AND id <= %d ORDER BY id DESC LIMIT %d", $conversation_id, $upto > 0 ? $upto : PHP_INT_MAX, $turns ),
 			ARRAY_A
 		);
 		return array_reverse( array_map( array( self::class, 'shape_message' ), (array) $rows ) );
@@ -464,6 +533,57 @@ final class Repository {
 			$out[ (string) $row['bucket'] ] = (int) $row['n'];
 		}
 		return $out;
+	}
+
+	/**
+	 * Add one call to the daily usage rollup (W9): one row per day, surface, subject and model,
+	 * incremented atomically. It is never purged with the logs.
+	 *
+	 * @param string $model      Model id.
+	 * @param int    $tokens_in  Input tokens (cached reads and writes included).
+	 * @param int    $tokens_out Output tokens.
+	 * @param float  $cost       Estimated USD.
+	 * @param string $surface    Surface (chatbot).
+	 * @param int    $subject    Bot, user or form id (0 = the site's chat box).
+	 */
+	public static function usage_add( string $model, int $tokens_in, int $tokens_out, float $cost, string $surface = 'chatbot', int $subject = 0 ): void {
+		global $wpdb;
+		$wpdb->query(
+			$wpdb->prepare(
+				'INSERT INTO ' . Schema::usage() . ' (day, surface, subject, model, calls, tokens_in, tokens_out, cost_est) VALUES (%s, %s, %d, %s, 1, %d, %d, %f)'
+				. ' ON DUPLICATE KEY UPDATE calls = calls + 1, tokens_in = tokens_in + VALUES(tokens_in), tokens_out = tokens_out + VALUES(tokens_out), cost_est = cost_est + VALUES(cost_est)',
+				gmdate( 'Y-m-d' ),
+				substr( $surface, 0, 20 ),
+				max( 0, $subject ),
+				substr( '' !== $model ? $model : 'unknown', 0, 100 ),
+				max( 0, $tokens_in ),
+				max( 0, $tokens_out ),
+				max( 0.0, $cost )
+			)
+		);
+	}
+
+	/**
+	 * Usage rollup rows between two days (inclusive), oldest first.
+	 *
+	 * @param string $from YYYY-MM-DD.
+	 * @param string $to   YYYY-MM-DD.
+	 * @return list<array{day: string, model: string, calls: int, tokens_in: int, tokens_out: int, cost_est: float}>
+	 */
+	public static function usage_between( string $from, string $to ): array {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT day, model, SUM(calls) AS calls, SUM(tokens_in) AS tokens_in, SUM(tokens_out) AS tokens_out, SUM(cost_est) AS cost_est FROM ' . Schema::usage() . ' WHERE day BETWEEN %s AND %s GROUP BY day, model ORDER BY day, model', $from, $to ), ARRAY_A );
+		return array_map(
+			static fn( array $r ): array => array(
+				'day'        => (string) $r['day'],
+				'model'      => (string) $r['model'],
+				'calls'      => (int) $r['calls'],
+				'tokens_in'  => (int) $r['tokens_in'],
+				'tokens_out' => (int) $r['tokens_out'],
+				'cost_est'   => (float) $r['cost_est'],
+			),
+			$rows
+		);
 	}
 
 	/**

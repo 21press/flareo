@@ -8,7 +8,8 @@ declare( strict_types=1 );
 namespace P21\Flareo\Tests\Integration;
 
 use P21\Flareo\Conversations\Repository;
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Chunks;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 use P21\Flareo\Usage;
 
@@ -47,7 +48,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 			}
 		);
 		$this->answer_http( fn() => self::json( 200, array( 'input_tokens' => 900 ) ) ); // count_tokens at corpus build.
-		Corpus::build();
+		Index::rebuild_now();
 		wp_set_current_user( 0 );
 	}
 
@@ -112,6 +113,9 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		$events = $this->events();
 		$this->assertSame( 'start', $events[0]['event'] );
 		$this->assertSame( $uuid, $events[0]['data']['conversation'] );
+		$this->assertSame( 'sources', $events[1]['event'], 'W7: sources before the first delta' );
+		$this->assertSame( 'Snippets', $events[1]['data']['items'][0]['title'] );
+		$this->assertSame( array( 'n', 'title', 'url' ), array_keys( $events[1]['data']['items'][0] ) );
 		$this->assertSame( 'done', end( $events )['event'] );
 		$deltas = array_filter( $events, static fn( array $e ): bool => 'delta' === $e['event'] );
 		$this->assertGreaterThan( 1, count( $deltas ), 'text arrives in pieces' );
@@ -119,7 +123,8 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		$this->assertStringStartsWith( 'Go to **Features**', $streamed );
 
 		$done = end( $events )['data'];
-		$this->assertSame( array( 'message', 'answered', 'handoff_requested', 'can_handoff' ), array_keys( $done ), 'the same shape as the JSON answer' );
+		$this->assertSame( array( 'conversation', 'request_id', 'text', 'sources', 'cited', 'message', 'answered', 'handoff_requested', 'can_handoff', 'usage' ), array_keys( $done ), 'the same shape as the JSON answer (contract §1.4.2)' );
+		$this->assertSame( array( 'tokens_in', 'tokens_out', 'cost_est' ), array_keys( $done['usage'] ) );
 		$this->assertTrue( $done['answered'] );
 		$this->assertStringNotContainsString( 'evil.example.net', $done['message']['body'], 'links validated at done' );
 		$this->assertSame( array( $link ), array_column( $done['message']['links'], 'url' ) );
@@ -175,15 +180,15 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		$events = $this->events();
 		$last   = end( $events );
 		$this->assertSame( 'error', $last['event'] );
-		$this->assertSame( 'ai_unavailable', $last['data']['code'] );
+		$this->assertSame( 'provider_error', $last['data']['code'] );
 		$this->assertTrue( $last['data']['data']['retryable'] );
 		$this->assertSame( array(), ( new Repository() )->messages( (int) ( new Repository() )->find_by_uuid( $uuid )['id'] ), 'a retry does not repeat the question' );
 	}
 
 	public function test_a_visitor_request_never_builds_the_corpus(): void {
-		delete_option( Corpus::OPTION );
-		delete_option( Corpus::META_OPTION );
-		wp_clear_scheduled_hook( Corpus::CRON_REBUILD );
+		delete_option( Index::META_OPTION );
+		Chunks::truncate();
+		Index::unschedule_all();
 		$this->http = array();
 		[ $uuid, $token ] = $this->conversation();
 		foreach ( array( 'text/event-stream', 'application/json' ) as $accept ) {
@@ -192,26 +197,26 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 			$this->assertSame( 'corpus_building', $response->get_data()['data']['reason'] );
 		}
 		$this->assertSame( '', $this->out, 'no stream opened' );
-		$this->assertFalse( get_option( Corpus::OPTION ), 'nothing was built inline' );
+		$this->assertSame( 0, Chunks::counts()['chunks'], 'nothing was built inline' );
 		$urls = array_column( $this->http, 'url' );
 		$this->assertSame( array(), array_values( array_filter( $urls, static fn( string $u ): bool => str_contains( $u, 'anthropic.com' ) ) ), 'no count_tokens call on a visitor request' );
 		$this->assertNotEmpty( array_filter( $urls, static fn( string $u ): bool => str_contains( $u, 'wp-cron.php' ) ), 'WP-Cron is spawned (non-blocking) so a quiet site builds without waiting for traffic' );
-		$this->assertNotFalse( wp_next_scheduled( Corpus::CRON_REBUILD ), 'a build is scheduled instead' );
+		$this->assertNotEmpty( $this->pending( Index::ACTION_REBUILD ), 'a build is queued instead' );
 	}
 
 	public function test_stale_sources_answer_from_the_last_good_corpus_and_schedule_a_rebuild(): void {
-		$hash = get_option( Corpus::OPTION )['hash'];
+		$hash = Index::meta()['hash'];
 		register_post_type( 'flareo_extra', array( 'public' => true ) );
 		update_option( 'p21_flareo_settings', array_merge( (array) get_option( 'p21_flareo_settings' ), array( 'sources' => array( 'post', 'flareo_extra' ) ) ) );
 		\P21\Flareo\Settings::flush();
-		wp_clear_scheduled_hook( Corpus::CRON_REBUILD );
+		Index::unschedule_all();
 		$this->provider_streams( array( 'Switch on Snippets under Features. See the docs page for more.' ) );
 		[ $uuid, $token ] = $this->conversation();
 		$this->ask( $uuid, $token, 'How do I switch on snippets?' );
 		$events = $this->events();
 		$this->assertSame( 'done', end( $events )['event'], 'answered from the last good corpus' );
-		$this->assertSame( $hash, get_option( Corpus::OPTION )['hash'], 'not rebuilt inline' );
-		$this->assertNotFalse( wp_next_scheduled( Corpus::CRON_REBUILD ) );
+		$this->assertSame( $hash, Index::meta()['hash'], 'not rebuilt inline' );
+		$this->assertNotEmpty( $this->pending( Index::ACTION_REBUILD ) );
 		unregister_post_type( 'flareo_extra' );
 	}
 
@@ -224,7 +229,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		$this->settings( array( 'sources' => array() ) );
 		$response = $this->ask( $uuid, $token, 'snippets?' );
 		$this->assertSame( 503, $response->get_status() );
-		$this->assertSame( 'ai_unavailable', $response->get_data()['code'] );
+		$this->assertSame( 'no_provider', $response->get_data()['code'] );
 		$this->assertSame( '', $this->out );
 	}
 

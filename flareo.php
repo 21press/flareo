@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Flareo AI
+ * Plugin Name:       Flareo AI – Chatbot & Knowledge Base
  * Plugin URI:        https://21press.com/plugins/flareo/
  * Description:       A chat box for your site: AI answers drawn only from your own content and knowledge base, with links, and a "talk to a person" path that emails your support address.
  * Version:           1.0.0-alpha.1
@@ -43,6 +43,11 @@ define( 'P21_FLAREO_DIR', __DIR__ );
 if ( is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
 	require_once __DIR__ . '/vendor/autoload.php';
 }
+// Action Scheduler (Composer, GPL-3.0): background indexing (W1). Loads once, at the newest version any
+// active plugin bundles.
+if ( is_readable( __DIR__ . '/vendor/woocommerce/action-scheduler/action-scheduler.php' ) ) {
+	require_once __DIR__ . '/vendor/woocommerce/action-scheduler/action-scheduler.php';
+}
 
 if ( ! function_exists( 'p21_flareo_fs' ) && function_exists( 'fs_dynamic_init' ) ) {
 	/**
@@ -82,6 +87,9 @@ if ( ! function_exists( 'p21_flareo_fs' ) && function_exists( 'fs_dynamic_init' 
 	// The opt-in screen shows the bundled icon. Without one, Freemius downloads an icon on local sites
 	// (api.freemius.com, then wordpress.org), which would be an outside request before the opt-in.
 	p21_flareo_fs()->add_filter( 'plugin_icon', static fn(): string => __DIR__ . '/assets/plugin-icon.svg' );
+	// The opt-in text: what is shared, what never is, no offers (PLAN §9).
+	require_once __DIR__ . '/includes/admin/class-optin.php';
+	\P21\Flareo\Admin\Optin::hooks( p21_flareo_fs() );
 	do_action( 'p21_flareo_fs_loaded' );
 }
 
@@ -99,7 +107,11 @@ require_once __DIR__ . '/includes/security/class-ask-slots.php';
 require_once __DIR__ . '/includes/security/class-turnstile.php';
 require_once __DIR__ . '/includes/knowledge/class-extractor.php';
 require_once __DIR__ . '/includes/knowledge/class-retriever.php';
-require_once __DIR__ . '/includes/knowledge/class-corpus.php';
+require_once __DIR__ . '/includes/knowledge/class-corpus-text.php';
+require_once __DIR__ . '/includes/knowledge/class-vectors.php';
+require_once __DIR__ . '/includes/knowledge/class-chunks.php';
+require_once __DIR__ . '/includes/knowledge/class-search.php';
+require_once __DIR__ . '/includes/knowledge/class-index.php';
 require_once __DIR__ . '/includes/knowledge/class-knowledge-base.php';
 require_once __DIR__ . '/includes/ai/interface-provider.php';
 require_once __DIR__ . '/includes/ai/interface-streaming-provider.php';
@@ -112,6 +124,12 @@ require_once __DIR__ . '/includes/ai/class-anthropic-provider.php';
 require_once __DIR__ . '/includes/ai/class-openai-provider.php';
 require_once __DIR__ . '/includes/ai/class-mock-provider.php';
 require_once __DIR__ . '/includes/ai/class-link-filter.php';
+require_once __DIR__ . '/includes/ai/class-citations.php';
+require_once __DIR__ . '/includes/ai/interface-embedder.php';
+require_once __DIR__ . '/includes/ai/class-embeddings.php';
+require_once __DIR__ . '/includes/ai/class-openai-embedder.php';
+require_once __DIR__ . '/includes/ai/class-google-embedder.php';
+require_once __DIR__ . '/includes/ai/class-mock-embedder.php';
 require_once __DIR__ . '/includes/ai/class-answerer.php';
 require_once __DIR__ . '/includes/mail/class-transport.php';
 require_once __DIR__ . '/includes/mail/class-smtp-check.php';
@@ -132,6 +150,10 @@ require_once __DIR__ . '/includes/admin/class-bot-icon.php';
 require_once __DIR__ . '/includes/class-widget-strings.php';
 require_once __DIR__ . '/includes/class-widget.php';
 require_once __DIR__ . '/includes/class-plugin.php';
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once __DIR__ . '/includes/class-cli.php';
+	\WP_CLI::add_command( 'p21-flareo', \P21\Flareo\CLI::class );
+}
 
 register_activation_hook( __FILE__, array( \P21\Flareo\Plugin::class, 'activate' ) );
 register_deactivation_hook( __FILE__, array( \P21\Flareo\Plugin::class, 'deactivate' ) );

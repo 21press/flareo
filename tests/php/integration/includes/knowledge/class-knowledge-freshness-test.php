@@ -8,24 +8,22 @@ declare( strict_types=1 );
 namespace P21\Flareo\Tests\Integration;
 
 use P21\Flareo\AI\Answerer;
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Knowledge\Knowledge_Base;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * Security re-review (0.2.5, low): a deleted, drafted or edited knowledge entry stops being used at once, as the delete
- * dialog says, without waiting for WP-Cron to rebuild the corpus. WP-Cron never runs in these tests.
+ * dialog says, without waiting for a background job. Action Scheduler never runs in these tests.
  *
- * @covers \P21\Flareo\Knowledge\Corpus::with_current_knowledge
+ * @covers \P21\Flareo\Knowledge\Index::knowledge
  * @covers \P21\Flareo\Knowledge\Knowledge_Base::schedule_rebuild
  */
 final class Knowledge_Freshness_Test extends Integration_Test_Case {
 
 	/** The knowledge the next answer's prompt carries. */
 	private static function next_prompt(): string {
-		$corpus = Corpus::with_current_knowledge( Corpus::get() );
 		$prompt = Answerer::prompt(
-			$corpus,
 			array(
 				array(
 					'role'    => 'user',
@@ -40,22 +38,19 @@ final class Knowledge_Freshness_Test extends Integration_Test_Case {
 	public function test_a_deleted_drafted_or_edited_entry_is_gone_from_the_very_next_prompt(): void {
 		$keep   = Knowledge_Base::create( 'Opening hours', 'We answer Monday to Friday.', true );
 		$secret = Knowledge_Base::create( 'Staff discount', 'The staff code is ZEBRA-42.', true );
-		Corpus::build();
-		$built = (string) Corpus::get()['knowledge_rev'];
+		Index::rebuild_now();
 		$this->assertStringContainsString( 'ZEBRA-42', self::next_prompt(), 'in use while active' );
-		$this->assertSame( $built, Knowledge_Base::revision(), 'nothing changed: the built corpus is used as is' );
+		$cached = get_option( Index::KB_OPTION );
+		$this->assertSame( Knowledge_Base::revision(), $cached['rev'], 'nothing changed: the cached block is used as is' );
 
 		wp_delete_post( $secret, true );
-		$this->assertNotSame( $built, Knowledge_Base::revision() );
-		$this->assertNotFalse( wp_next_scheduled( Corpus::CRON_REBUILD ), 'the rebuild is due now' );
-		$this->assertLessThanOrEqual( time(), (int) wp_next_scheduled( Corpus::CRON_REBUILD ) );
-		$this->assertStringContainsString( 'ZEBRA-42', (string) Corpus::get()['knowledge_text'], 'the stored corpus is still the old one (no cron here)' );
+		$this->assertNotSame( $cached['rev'], Knowledge_Base::revision() );
+		$this->assertNotEmpty( $this->pending( Index::ACTION_FINALIZE ), 'the stats follow in the background' );
 		$prompt = self::next_prompt();
 		$this->assertStringNotContainsString( 'ZEBRA-42', $prompt, 'deleted: gone from the next answer at once' );
 		$this->assertStringContainsString( 'Monday to Friday', $prompt, 'the other entries stay' );
 
 		$draft = Knowledge_Base::create( 'Supplier', 'Our supplier is ACME-77.', true );
-		Corpus::build();
 		$this->assertStringContainsString( 'ACME-77', self::next_prompt() );
 		wp_update_post(
 			array(
@@ -65,7 +60,6 @@ final class Knowledge_Freshness_Test extends Integration_Test_Case {
 		);
 		$this->assertStringNotContainsString( 'ACME-77', self::next_prompt(), 'moved to draft: gone at once' );
 
-		Corpus::build();
 		wp_update_post(
 			array(
 				'ID'           => $keep,
@@ -75,12 +69,18 @@ final class Knowledge_Freshness_Test extends Integration_Test_Case {
 		$this->assertStringContainsString( 'Monday to Saturday', self::next_prompt(), 'edited: the new text at once' );
 	}
 
-	public function test_a_corpus_from_before_the_revision_existed_uses_the_current_entries(): void {
+	public function test_a_cached_block_without_a_revision_is_rebuilt(): void {
 		Knowledge_Base::create( 'Returns', 'Returns within 30 days.', true );
-		Corpus::build();
-		$stored = get_option( Corpus::OPTION );
-		unset( $stored['knowledge_rev'] );
-		update_option( Corpus::OPTION, $stored, false );
+		update_option(
+			Index::KB_OPTION,
+			array(
+				'text'     => 'STALE',
+				'entries'  => array(),
+				'left_out' => array(),
+			),
+			false
+		);
 		$this->assertStringContainsString( 'Returns within 30 days.', self::next_prompt() );
+		$this->assertStringNotContainsString( 'STALE', self::next_prompt() );
 	}
 }

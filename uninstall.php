@@ -1,7 +1,7 @@
 <?php
 /**
- * Uninstall: capabilities, jobs and secrets always go; tables and the other options only when
- * "Delete data on uninstall" is on (§15, §10b). On multisite, every site of the network.
+ * Uninstall: capabilities, jobs and secrets always go; tables, the other options, and what Flareo 0.5.0
+ * left behind only when "Delete data on uninstall" is on (§15, §10b). On multisite, every site of the network.
  *
  * @package P21\Flareo
  */
@@ -19,6 +19,14 @@ if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) :
 	function p21_flareo_uninstall_site(): void {
 		foreach ( array( 'p21_flareo_purge', 'p21_flareo_purge_more', 'p21_flareo_rebuild_corpus', 'p21_flareo_refresh_avatars', 'p21_flareo_refresh_avatars_soon' ) as $p21_flareo_hook ) {
 			wp_clear_scheduled_hook( $p21_flareo_hook );
+		}
+		// Pending Action Scheduler jobs (W1 indexing). Deactivation cancels them; this catches any left.
+		global $wpdb;
+		$p21_flareo_as = $wpdb->prefix . 'actionscheduler_actions';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Existence check of Action Scheduler's table.
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $p21_flareo_as ) ) ) === $p21_flareo_as ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only Flareo's own pending actions.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$p21_flareo_as} WHERE hook LIKE %s AND status = 'pending'", $wpdb->esc_like( 'p21_flareo_' ) . '%' ) );
 		}
 		delete_transient( 'p21_flareo_avatar_heal' );
 		delete_option( 'p21_flareo_avatar_lock' );
@@ -65,7 +73,26 @@ if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) :
 		) as $p21_flareo_entry ) {
 			wp_delete_post( (int) $p21_flareo_entry, true );
 		}
-		foreach ( array( 'p21_flareo_settings', 'p21_flareo_corpus', 'p21_flareo_corpus_meta', 'p21_flareo_cf_ranges', 'p21_flareo_cf_seen', 'p21_flareo_mail_status', 'p21_flareo_version', 'p21_flareo_bot_avatar_copy', 'p21_flareo_bot_avatar_status' ) as $p21_flareo_option ) {
+		// Flareo 0.5.0 (the confetti plugin, same slug) left flares, their meta and these options; 1.0 never
+		// reads them. With the data deleted, they go too (Stage 0, PLAN §4). `default_flare_color` is not
+		// prefixed, so it goes only where 0.5.0 ran and only when it still holds a colour.
+		foreach ( get_posts(
+			array(
+				'post_type'   => 'p21-flareo-flare',
+				'post_status' => array_keys( get_post_stati() ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		) as $p21_flareo_flare ) {
+			wp_delete_post( (int) $p21_flareo_flare, true );
+		}
+		if ( false !== get_option( 'p21_flareo_db_version' ) && preg_match( '/^#[0-9a-f]{3,8}$/i', (string) get_option( 'default_flare_color', '' ) ) ) {
+			delete_option( 'default_flare_color' );
+		}
+		foreach ( array( 'p21_flareo_options', 'p21_flareo_db_version', 'p21_flareo_previous_db_version', 'p21_flareo_queue_flush_rewrite_rules' ) as $p21_flareo_option ) {
+			delete_option( $p21_flareo_option );
+		}
+		foreach ( array( 'p21_flareo_settings', 'p21_flareo_corpus', 'p21_flareo_corpus_meta', 'p21_flareo_index', 'p21_flareo_index_rebuild', 'p21_flareo_kb_block', 'p21_flareo_stream_test', 'p21_flareo_cf_seen', 'p21_flareo_mail_status', 'p21_flareo_version', 'p21_flareo_bot_avatar_copy', 'p21_flareo_bot_avatar_status' ) as $p21_flareo_option ) {
 			delete_option( $p21_flareo_option );
 		}
 		foreach ( array( 'p21_flareo_chat_name', 'p21_flareo_chat_avatar', 'p21_flareo_avatar_copy', 'p21_flareo_avatar_status' ) as $p21_flareo_meta ) {
@@ -77,7 +104,6 @@ if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) :
 			wp_delete_file( (string) $p21_flareo_file );
 		}
 		@rmdir( $p21_flareo_avatars ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Empty folder; fine if it stays.
-		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off cleanup of the plugin's monthly usage options.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'p21_flareo_usage_' ) . '%' ) );
 	}

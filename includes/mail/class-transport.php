@@ -261,23 +261,27 @@ final class Transport {
 			return;
 		}
 		$status = self::status();
-		if ( (int) $status['consecutive_failures'] >= self::NOTICE_AFTER ) {
+		$open   = (int) $status['consecutive_failures'] >= self::NOTICE_AFTER ? \P21\Flareo\Admin\Notices::classic_open( 'mail-failing', 'error' ) : '';
+		if ( '' !== $open ) {
 			printf(
-				'<div class="notice notice-error"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+				'%4$s<p>%1$s <a href="%2$s">%3$s</a></p></div>',
 				/* translators: %d: failures in a row. */
 				esc_html( sprintf( __( 'Flareo AI: the last %d emails failed to send.', 'flareo' ), (int) $status['consecutive_failures'] ) ),
 				esc_url( admin_url( 'admin.php?page=flareo#human' ) ),
-				esc_html__( 'Check the mail settings', 'flareo' )
+				esc_html__( 'Check the mail settings', 'flareo' ),
+				$open // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built with esc_attr() in Notices::classic_open().
 			);
 		}
 		$failed = ( new Repository() )->count_email_failed();
-		if ( $failed > 0 ) {
+		$open   = $failed > 0 ? \P21\Flareo\Admin\Notices::classic_open( 'handoffs-failed', 'warning' ) : '';
+		if ( '' !== $open ) {
 			printf(
-				'<div class="notice notice-warning"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+				'%4$s<p>%1$s <a href="%2$s">%3$s</a></p></div>',
 				/* translators: %d: conversations. */
 				esc_html( sprintf( _n( 'Flareo AI: %d handoff email was not sent.', 'Flareo AI: %d handoff emails were not sent.', $failed, 'flareo' ), $failed ) ),
 				esc_url( admin_url( 'admin.php?page=flareo-conversations' ) ),
-				esc_html__( 'Open Conversations to retry', 'flareo' )
+				esc_html__( 'Open Conversations to retry', 'flareo' ),
+				$open // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built with esc_attr() in Notices::classic_open().
 			);
 		}
 	}

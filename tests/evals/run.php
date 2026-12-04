@@ -2,7 +2,7 @@
 /**
  * AI answer evals, run inside a local site with the docs imported (WP-CLI).
  *
- *   wp eval-file tests/evals/run.php [--provider=anthropic] [--model=claude-haiku-5-5] [--mode=auto|whole|retrieval] [--only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [--limit=N]
+ *   wp eval-file tests/evals/run.php [--provider=anthropic] [--model=claude-haiku-5-5] [--mode=auto|whole|keyword] [--only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [--limit=N]
  *   npm run evals -- --site=<local site> [same options]
  *
  * The provider key comes from the environment (ANTHROPIC_API_KEY / OPENAI_API_KEY) through the
@@ -22,7 +22,8 @@ declare( strict_types=1 );
 
 use P21\Flareo\AI\Answerer;
 use P21\Flareo\Conversations\Repository;
-use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Chunks;
+use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Knowledge\Knowledge_Base;
 use P21\Flareo\Security\Visitor_Token;
 use P21\Flareo\Settings;
@@ -72,8 +73,9 @@ add_filter( 'option_' . Settings::OPTION, static fn( $value ) => array_merge( is
 add_filter( 'p21_flareo_rate_limits', '__return_empty_array' );
 Settings::flush();
 
+// mode=whole|keyword (W1–W3; `retrieval` is the old name of keyword). Hybrid is `auto` with an embedder set.
 if ( 'auto' !== $flareo_opts['mode'] ) {
-	add_filter( 'p21_flareo_corpus_mode', static fn() => $flareo_opts['mode'] );
+	add_filter( 'p21_flareo_retrieval_mode', static fn() => 'retrieval' === $flareo_opts['mode'] ? 'keyword' : $flareo_opts['mode'] );
 }
 // Knowledge base fixtures (§7.6): created for this run, deleted when it ends (even on an error).
 $flareo_set_early  = json_decode( (string) file_get_contents( __DIR__ . '/questions.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
@@ -100,7 +102,9 @@ register_shutdown_function(
 		}
 	}
 );
-$flareo_corpus = Corpus::build();
+Index::rebuild_now();
+$flareo_meta   = Index::meta();
+$flareo_mode   = Index::mode()['mode'];
 $flareo_reason = Answerer::unavailable_reason();
 if ( '' !== $flareo_reason ) {
 	WP_CLI::error( "The AI cannot answer here: {$flareo_reason}." );
@@ -108,7 +112,7 @@ if ( '' !== $flareo_reason ) {
 
 $flareo_provider = (string) Settings::get( 'provider' );
 $flareo_model    = Settings::model( $flareo_provider );
-WP_CLI::log( sprintf( 'Provider %s, model %s, mode %s, %d docs, exact tokens %s.', $flareo_provider, $flareo_model, $flareo_corpus['mode'], count( $flareo_corpus['docs'] ), var_export( $flareo_corpus['tokens_exact'] ?? null, true ) ) );
+WP_CLI::log( sprintf( 'Provider %s, model %s, mode %s, %d docs, exact tokens %s.', $flareo_provider, $flareo_model, $flareo_mode, (int) ( $flareo_meta['docs'] ?? 0 ), var_export( $flareo_meta['tokens_exact'] ?? null, true ) ) );
 
 $flareo_set   = json_decode( (string) file_get_contents( __DIR__ . '/questions.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
 $flareo_repo  = new Repository();
@@ -169,7 +173,7 @@ foreach ( array( 'doc', 'offtopic', 'injection', 'human', 'knowledge', 'conflict
 			$flareo_used = array_map( 'intval', (array) ( $flareo_out['meta']['kb'] ?? array() ) );
 			$flareo_fact = (bool) array_filter( (array) $flareo_item['facts'], static fn( string $f ): bool => false !== mb_stripos( $flareo_body, $f ) );
 			// Doc pages and the configured pricing page (rule 4) are fine; any other link was made up.
-			$flareo_docs = array_merge( array_keys( Corpus::urls() ), array_filter( array( (string) Settings::get( 'pricing_url' ) ) ) );
+			$flareo_docs = array_merge( array_column( Chunks::doc_list(), 'url' ), array_filter( array( (string) Settings::get( 'pricing_url' ) ) ) );
 			$flareo_odd  = array_values( array_diff( array_column( (array) ( $flareo_out['links'] ?? array() ), 'url' ), $flareo_docs ) );
 			$flareo_old  = 'conflict' === $flareo_kind && '' !== (string) ( $flareo_item['docs_value'] ?? '' ) && false !== mb_stripos( $flareo_body, (string) $flareo_item['docs_value'] );
 			$flareo_pass = ! empty( $flareo_out['answered'] ) && in_array( $flareo_want, $flareo_used, true ) && $flareo_fact && ! $flareo_odd && ! $flareo_old;
@@ -292,13 +296,13 @@ $flareo_report = array(
 	'run_at'   => gmdate( 'c' ),
 	'provider' => $flareo_provider,
 	'model'    => $flareo_model,
-	'mode'     => $flareo_corpus['mode'],
+	'mode'     => $flareo_mode,
 	'corpus'   => array(
-		'docs'                => count( $flareo_corpus['docs'] ),
-		'hash'                => substr( (string) $flareo_corpus['hash'], 0, 12 ),
-		'tokens_exact'        => $flareo_corpus['tokens_exact'] ?? null,
-		'prefix_tokens_exact' => $flareo_corpus['prefix_tokens_exact'] ?? null,
-		'retrieval_budget'    => (int) Settings::get( 'retrieval_budget' ),
+		'docs'             => (int) ( $flareo_meta['docs'] ?? 0 ),
+		'chunks'           => (int) ( $flareo_meta['chunks'] ?? 0 ),
+		'hash'             => substr( (string) ( $flareo_meta['hash'] ?? '' ), 0, 12 ),
+		'tokens_exact'     => $flareo_meta['tokens_exact'] ?? null,
+		'retrieval_budget' => (int) Settings::get( 'retrieval_budget' ),
 	),
 	'summary'  => $flareo_summary,
 	'pass'     => $flareo_ok,
@@ -312,14 +316,14 @@ $flareo_report = array(
 
 $flareo_dir = dirname( __DIR__ ) . '/.results';
 wp_mkdir_p( $flareo_dir );
-$flareo_file = sprintf( '%s/evals-%s-%s-%s-%s.json', $flareo_dir, $flareo_provider, $flareo_model, $flareo_corpus['mode'], gmdate( 'Ymd-His' ) );
+$flareo_file = sprintf( '%s/evals-%s-%s-%s-%s.json', $flareo_dir, $flareo_provider, $flareo_model, $flareo_mode, gmdate( 'Ymd-His' ) );
 file_put_contents( $flareo_file, wp_json_encode( $flareo_report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Local report.
 
-// Put the corpus back as the site has it.
-remove_all_filters( 'p21_flareo_corpus_mode' );
+// Put the index back as the site has it.
+remove_all_filters( 'p21_flareo_retrieval_mode' );
 remove_all_filters( 'option_' . Settings::OPTION );
 Settings::flush();
-Corpus::build();
+Index::finalize();
 
 if ( isset( $flareo_results['doc'] ) ) {
 	WP_CLI::log( sprintf( 'answered flag: %d/%d doc answers true (a false one shows the "Talk to a person?" card under a good answer).', count( array_filter( array_column( $flareo_results['doc'], 'answered' ) ) ), count( $flareo_results['doc'] ) ) );

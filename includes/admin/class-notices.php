@@ -35,6 +35,13 @@ final class Notices {
 	public const IDS = array( 'build-stale', 'mail-failing', 'handoffs-failed', 'turnstile-outage' );
 
 	/**
+	 * Notices of this request (collect() once).
+	 *
+	 * @var list<array<string, mixed>>|null
+	 */
+	private static ?array $current = null;
+
+	/**
 	 * Hooks.
 	 */
 	public static function hooks(): void {
@@ -155,6 +162,59 @@ final class Notices {
 	}
 
 	/**
+	 * W10: the opening tag of a classic notice (outside Flareo AI's screens), dismissible, or '' when
+	 * this user dismissed it and its condition has not changed since. A notice whose condition is gone
+	 * is not printed at all (its caller checks), so it also clears itself.
+	 *
+	 * @param string $id   One of IDS.
+	 * @param string $type error|warning|info|success.
+	 */
+	public static function classic_open( string $id, string $type ): string {
+		$dismissed = self::dismissed();
+		foreach ( self::current() as $notice ) {
+			if ( $id === $notice['id'] && isset( $dismissed[ $id ] ) && $dismissed[ $id ] === $notice['fingerprint'] ) {
+				return '';
+			}
+		}
+		if ( ! has_action( 'admin_footer', array( self::class, 'dismiss_script' ) ) ) {
+			add_action( 'admin_footer', array( self::class, 'dismiss_script' ) );
+		}
+		return sprintf( '<div class="notice notice-%1$s is-dismissible" data-flareo-notice="%2$s">', esc_attr( $type ), esc_attr( $id ) );
+	}
+
+	/**
+	 * The dismiss click of a classic notice calls POST /admin/notices/{id}/dismiss (WordPress's own
+	 * script adds the button and hides the notice).
+	 */
+	public static function dismiss_script(): void {
+		$script = sprintf(
+			'document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-flareo-notice] .notice-dismiss");if(!b)return;var n=b.closest("[data-flareo-notice]");window.fetch(%1$s+"admin/notices/"+encodeURIComponent(n.getAttribute("data-flareo-notice"))+"/dismiss",{method:"POST",credentials:"same-origin",headers:{"X-WP-Nonce":%2$s}});});',
+			wp_json_encode( esc_url_raw( rest_url( Visitor_Controller::NAMESPACE . '/' ) ) ),
+			wp_json_encode( wp_create_nonce( 'wp_rest' ) )
+		);
+		wp_print_inline_script_tag( $script, array( 'id' => 'flareo-notice-dismiss' ) );
+	}
+
+	/**
+	 * The notices of this request: collect(), once.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function current(): array {
+		if ( null === self::$current ) {
+			self::$current = self::collect();
+		}
+		return self::$current;
+	}
+
+	/**
+	 * Forget the per-request notices (after a dismissal, and in tests).
+	 */
+	public static function flush(): void {
+		self::$current = null;
+	}
+
+	/**
 	 * POST /admin/notices/{id}/dismiss.
 	 */
 	public static function routes(): void {
@@ -187,6 +247,7 @@ final class Notices {
 				update_user_meta( get_current_user_id(), self::DISMISSED_META, $dismissed );
 			}
 		}
+		self::flush();
 		return new \WP_REST_Response( array( 'dismissed' => true ), 200 );
 	}
 
