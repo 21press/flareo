@@ -45,6 +45,7 @@ final class Plugin {
 		add_action( 'init', array( self::class, 'maybe_version_change' ), 20 );
 		add_action( 'rest_api_init', array( self::class, 'register_routes' ) );
 		add_action( 'wp_enqueue_scripts', array( Widget::class, 'enqueue' ) );
+		add_action( 'init', array( Widget::class, 'register_embeds' ) ); // W8: shortcode and block.
 		add_action( self::CRON_PURGE, array( Privacy::class, 'purge' ) );
 		add_action( Privacy::CRON_MORE, array( Privacy::class, 'purge' ) );
 		add_action( 'init', array( self::class, 'ensure_purge_scheduled' ), 30 );

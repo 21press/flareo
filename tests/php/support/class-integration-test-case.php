@@ -38,6 +38,8 @@ abstract class Integration_Test_Case extends \WP_UnitTestCase {
 		delete_option( \P21\Flareo\Knowledge\Index::KB_OPTION );
 		delete_option( \P21\Flareo\Knowledge\Index::REBUILD_OPTION );
 		Settings::flush();
+		\P21\Flareo\Widget::reset();
+		\P21\Flareo\Admin\Notices::flush();
 		// InnoDB FULLTEXT sees rows only after COMMIT, and each test runs in a transaction that rolls back:
 		// keyword search uses BM25 here. The FULLTEXT tests commit on purpose and clean up after.
 		add_filter( 'p21_flareo_keyword_engine', static fn(): string => 'bm25' );

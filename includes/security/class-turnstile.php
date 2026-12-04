@@ -177,8 +177,12 @@ final class Turnstile {
 		if ( $count < self::NOTICE_AFTER ) {
 			return;
 		}
+		$open = \P21\Flareo\Admin\Notices::classic_open( 'turnstile-outage', 'warning' );
+		if ( '' === $open ) {
+			return; // Dismissed for this hour (W10).
+		}
 		printf(
-			'<div class="notice notice-warning"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+			'%4$s<p>%1$s <a href="%2$s">%3$s</a></p></div>',
 			esc_html(
 				sprintf(
 					/* translators: %d: events this hour. */
@@ -192,7 +196,8 @@ final class Turnstile {
 				)
 			),
 			esc_url( admin_url( 'admin.php?page=flareo#human' ) ),
-			esc_html__( 'Spam protection settings', 'flareo' )
+			esc_html__( 'Spam protection settings', 'flareo' ),
+			$open // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built with esc_attr() in Notices::classic_open().
 		);
 	}
 
