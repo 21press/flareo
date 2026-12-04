@@ -85,7 +85,7 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 		const launcher = document.createElement('button');
 		launcher.type = 'button';
 		launcher.className = 'flareo-launcher';
-		const label = boot.brand?.name ? /* translators: %s: the chat box's name. */ t('Open %s', boot.brand.name) : t('Open help');
+		const label = boot.brand?.name ? /* translators: %s: the chat box's name. */ t('Open %s', boot.brand.name) : t('Open chat');
 		launcher.setAttribute('aria-label', label);
 		launcher.setAttribute('aria-haspopup', 'dialog');
 		launcher.setAttribute('aria-expanded', 'false');

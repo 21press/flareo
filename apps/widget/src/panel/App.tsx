@@ -64,12 +64,17 @@ const AiLabel = () => (
 );
 const pageLocale = () => document.documentElement.lang || navigator.language || 'en';
 
-function limitText(m: ChatMessage): { body: string; placeholder: string } {
-	if (m.scope === 'day') return { body: t('You can ask again tomorrow. A person can help now.'), placeholder: t('You can ask again tomorrow') };
+// A3 microcopy (SMM21000x, marketing/04-banner-and-microcopy.md; DSGN21000x's design/README.md "Exact copy").
+function limitText(m: ChatMessage): { title: string; body: string; placeholder: string } {
+	const title = t('You\'ve reached the question limit.');
+	if (m.scope === 'day') return { title: t('You\'ve reached today\'s question limit.'), body: t('You can ask again after midnight (site time), or email the team.'), placeholder: t('Question limit reached') };
 	const n = minutes(m.retryAfter || 3600);
-	if (n >= 60) return { body: t('You can ask again in about an hour. A person can help now.'), placeholder: t('You can ask again in about an hour') };
+	if (n >= 60) return { title, body: t('You can ask again in about an hour, or email the team.'), placeholder: t('You can ask again in about an hour') };
 	return {
-		body: n === 1 ? t('You can ask again in about 1 minute. A person can help now.') : /* translators: %s: minutes (2 or more). */ t('You can ask again in about %s minutes. A person can help now.', n), placeholder: /* translators: %s: minutes. */ t('You can ask again in %s min', n) };
+		title,
+		body: n === 1 ? t('You can ask again in about 1 minute, or email the team.') : /* translators: %s: minutes (2 or more). */ t('You can ask again in about %s minutes, or email the team.', n),
+		placeholder: /* translators: %s: minutes. */ t('You can ask again in %s min', n),
+	};
 }
 
 export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
@@ -153,7 +158,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 		const { launcher, host } = ctx;
 		const name = config?.brand?.name;
 		launcher.setAttribute('aria-expanded', String(open));
-		launcher.setAttribute('aria-label', open ? t('Close help') : name ? /* translators: %s: the chat box's name. */ t('Open %s', name) : t('Open help'));
+		launcher.setAttribute('aria-label', open ? t('Close chat') : name ? /* translators: %s: the chat box's name. */ t('Open %s', name) : t('Open chat'));
 		launcher.setAttribute('aria-controls', 'flareo-panel');
 		host.toggleAttribute('data-open', open);
 		if (!embedded) store.saveOpen(open);
@@ -469,13 +474,13 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 	const status =
 		view === 'handoff' || view === 'sent'
 			? humanText
-			: view === 'chat'
-				? aiDown
+			: view === 'chat' && busy
+				? t('Writing…')
+				: view === 'chat' && aiDown
 					? t('Assistant unavailable')
-					: t('Answers from our docs')
-				: aiOn
-					? t('Usually answers in seconds')
-					: humanText;
+					: aiOn
+						? t('Answers from this site')
+						: humanText;
 	botName = (c?.bot_name || ctx.boot.bot_name || 'Assistant').trim().slice(0, 30) || 'Assistant';
 	siteHost = (typeof c?.site_host === 'string' && c.site_host.trim() ? c.site_host : location.host).trim().toLowerCase();
 	turnstileKey = typeof c?.turnstile_site_key === 'string' ? c.turnstile_site_key.trim() : '';
@@ -540,7 +545,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 					</button>
 				) : null}
 				{embedded ? null : (
-					<button type="button" class="flareo-header__btn" aria-label={t('Close help')} onClick={() => close('button')}>
+					<button type="button" class="flareo-header__btn" aria-label={t('Close chat')} onClick={() => close('button')}>
 						<Icon n="close" />
 					</button>
 				)}
@@ -569,7 +574,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 					<div class="flareo-body flareo-body--home">
 						<div class="flareo-greeting">
 							<span class="flareo-eyebrow">{name}</span>
-							<p class="flareo-greeting__title">{c.greeting || t('Hi. How can we help?')}</p>
+							<p class="flareo-greeting__title">{c.greeting || /* translators: %s: the site or chat box name. */ t('Hi! Ask me about %s.', name)}</p>
 							<p class="flareo-greeting__intro">{aiOn ? c.intro : t('Leave a message and the team will reply by email.')}</p>
 						</div>
 						{humanCard ? (
@@ -653,7 +658,9 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 						// R1 always answers "emailed". R2's "waiting" will route to the live view here.
 						if (r.status === 'emailed' || r.status === 'waiting') {
 							commitPending(); // handed off from a new conversation: it replaces the old one now
-							setSent({ email, text: text.replace(/\s+/g, ' ').trim() });
+							// SMM [V]: "Sent." only when the server says the email went out; a stored message whose email failed
+							// says what is true (the team sees it in Conversations).
+							setSent({ email, text: text.replace(/\s+/g, ' ').trim(), saved: r.email_status === 'failed' });
 							// The sent state replaces the form: Back from it goes where the form was opened from.
 							setView('sent');
 						}
@@ -667,11 +674,16 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 								<Icon n="check" />
 							</span>
 							<p class="flareo-end__title" data-autofocus tabIndex={-1}>
-								{t('Message sent')}
+								{sent.saved ? t('Saved.') : t('Sent.')}
 							</p>
 							<p class="flareo-end__text">
 								{/* No visitor email in R1 (PLAN v1.6): the chat is the confirmation; support replies by email. */}
-								{/* translators: %s: the visitor's email address. */ t('We\'ll reply to %s by email.', '\u0000').split('\u0000').flatMap((part, i) => (i ? [<strong key="e">{sent.email}</strong>, part] : [part]))}
+								{(sent.saved
+									? /* translators: %s: the visitor's email address. */ t('The team will see your message and reply to %s.', '\u0000')
+									: /* translators: %s: the visitor's email address. */ t('Replies will go to %s.', '\u0000')
+								)
+									.split('\u0000')
+									.flatMap((part, i) => (i ? [<strong key="e">{sent.email}</strong>, part] : [part]))}
 							</p>
 							<button
 								type="button"
@@ -953,7 +965,7 @@ function Chat(props: {
 				    docs don't cover it or the visitor asked for a person. Home's human card is always there. */}
 				{aiOn ? (
 					<Composer
-						placeholder={last?.notInDocs ? t('Ask something else') : asked ? t('Ask a follow-up') : t('Ask a question')}
+						placeholder={last?.notInDocs ? t('Ask something else…') : asked ? t('Ask a follow-up…') : t('Ask a question…')}
 						busy={busy}
 						locked={locked}
 						lockText={limitMsg ? limitText(limitMsg).placeholder : ''}
@@ -982,12 +994,13 @@ function Message(props: {
 		return (
 			<div class="flareo-notice flareo-notice--warning" role={alertRole}>
 				<Icon n="clock" />
-				<p class="flareo-notice__title">{t('You\'ve reached the question limit')}</p>
+				<p class="flareo-notice__title">{limitText(m).title}</p>
 				<p class="flareo-notice__text">{limitText(m).body}</p>
 				{human ? (
 					<div class="flareo-notice__actions">
 						<button type="button" class="flareo-btn flareo-btn--secondary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
-							{t('Talk to a human')}
+							<Icon n="mail" />
+							{t('Email the team')}
 						</button>
 					</div>
 				) : null}
@@ -999,11 +1012,12 @@ function Message(props: {
 			<div class="flareo-notice flareo-notice--danger" role={alertRole}>
 				<Icon n="alert" />
 				<p class="flareo-notice__title">{t('The assistant is unavailable right now')}</p>
-				<p class="flareo-notice__text">{human ? t('You can still reach a person. We\'ll reply by email.') : t('Please try again later.')}</p>
+				<p class="flareo-notice__text">{human ? t('You can still email the team.') : t('Please try again later.')}</p>
 				{human ? (
 					<div class="flareo-notice__actions">
 						<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
-							{t('Talk to a human')}
+							<Icon n="mail" />
+							{t('Email the team')}
 						</button>
 					</div>
 				) : null}
@@ -1036,13 +1050,17 @@ function Message(props: {
 			<div class="flareo-msg flareo-msg--ai flareo-msg--partial">
 				<AiLabel />
 				<div class="flareo-msg__body flareo-stream__text">{m.body}</div>
-				<p class="flareo-msg__meta flareo-msg__meta--error" role={alertRole}>
+				<div class="flareo-notice flareo-notice--danger" role={alertRole}>
 					<Icon n="alert" />
-					{t('Not finished.')}
-					<button type="button" class="flareo-link-btn" disabled={busy} onClick={() => onRetry(m)}>
-						{t('Try again')}
-					</button>
-				</p>
+					<p class="flareo-notice__title">{t('Couldn\'t finish this answer.')}</p>
+					<p class="flareo-notice__text">{t('The connection dropped. Your question is saved.')}</p>
+					<div class="flareo-notice__actions">
+						<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" disabled={busy} onClick={() => onRetry(m)}>
+							<Icon n="retry" />
+							{t('Try again')}
+						</button>
+					</div>
+				</div>
 			</div>
 		);
 	}
@@ -1059,7 +1077,7 @@ function Message(props: {
 			</div>
 			{links.length ? (
 				<div class="flareo-sources">
-					<span class="flareo-msg__label">{t('From the docs')}</span>
+					<span class="flareo-msg__label">{t('Sources')}</span>
 					<ul class="flareo-sources__list">
 						{links.map((l) => (
 							<li key={l.href}>
@@ -1076,18 +1094,16 @@ function Message(props: {
 				<div class={`flareo-notice${m.handoffRequested ? ' flareo-notice--request' : ''}`}>
 					<Icon n="person" />
 					{/* §8.7 v1.14: a request for a person wins over not-in-docs (both can be set). */}
-					<p class="flareo-notice__title">{m.handoffRequested ? t('Talk to a human') : t('Talk to a human?')}</p>
-					<p class="flareo-notice__text">
-						{/* Plan v1.6.1: with doc links the answer may be right (marker misfire), so don't claim it isn't in the docs. */}
-						{m.handoffRequested
-							? t('Send your question to the team and we\'ll reply by email.')
-							: links.length
-								? t('Need more than the docs? Send it to the team and we\'ll reply by email.')
-								: t('Your question isn\'t in the docs. Send it to the team and we\'ll reply by email.')}
+					{/* Plan v1.6.1: with doc links the answer may be right (marker misfire), so don't claim it isn't on the site.
+					    SMM21000x: no promise of a reply on the owner's behalf. */}
+					<p class="flareo-notice__title">
+						{m.handoffRequested ? t('Talk to a human') : links.length ? t('Need more than these pages?') : t('I couldn\'t find that on this site.')}
 					</p>
+					<p class="flareo-notice__text">{m.handoffRequested ? t('Send your question to the team by email.') : t('Want to ask the team?')}</p>
 					<div class="flareo-notice__actions">
 						<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
-							{t('Talk to a human')}
+							<Icon n="mail" />
+							{t('Email the team')}
 						</button>
 					</div>
 				</div>
@@ -1185,7 +1201,7 @@ function Handoff(props: {
 			else if (x.code === 'handoff_busy') setNotice({ tone: 'warning', text: t('Our inbox is busy, try again later.') });
 			else if (x.status === 429) setNotice({ tone: 'warning', text: t('Too many messages from this connection. Try again in an hour.') });
 			else if (x.code === 'human_unavailable') setNotice({ tone: 'danger', text: t('Messages to the team are switched off right now. Please try again later.') });
-			else setNotice({ tone: 'danger', text: t('Couldn\'t send your message. Check your connection and try again.') });
+			else setNotice({ tone: 'danger', text: t('Couldn\'t send this. Try again in a moment.') });
 			setSending(false);
 		}
 	}
@@ -1229,9 +1245,9 @@ function Handoff(props: {
 				<form class="flareo-form" id="flareo-form" ref={formRef} onSubmit={onSubmit} noValidate>
 					<p class="flareo-greeting__intro">{t('Leave your details and the team will reply by email.')}</p>
 					{field('name', t('Name'), (p) => <input {...p} type="text" autocomplete="name" maxLength={100} />)}
-					{field('email', t('Email'), (p) => <input {...p} type="email" autocomplete="email" inputMode="email" maxLength={190} spellcheck={false} />)}
-					{field('text', t('Message'), (p) => <textarea {...p} maxLength={MAX_TEXT} />)}
-					{hasChat ? <p class="flareo-hint">{t('We\'ll include your chat with the assistant, so you don\'t have to repeat it.')}</p> : null}
+					{field('email', t('Your email'), (p) => <input {...p} type="email" autocomplete="email" inputMode="email" maxLength={190} spellcheck={false} />)}
+					{field('text', t('Your question'), (p) => <textarea {...p} maxLength={MAX_TEXT} />)}
+					{hasChat ? <p class="flareo-hint">{t('The team will see this conversation.')}</p> : null}
 					<div class="flareo-hp" aria-hidden="true">
 						<label for="flareo-website">{t('Website')}</label>
 						<input id="flareo-website" name="website" type="text" tabIndex={-1} autocomplete="off" value={website} onInput={(e) => setWebsite((e.target as HTMLInputElement).value)} />
@@ -1247,7 +1263,7 @@ function Handoff(props: {
 			</div>
 			<Footer privacy={privacy} url={config.privacy_url}>
 				<button type="submit" form="flareo-form" class="flareo-btn flareo-btn--primary flareo-btn--block" aria-disabled={sending ? 'true' : undefined}>
-					{sending ? t('Sending…') : t('Send message')}
+					{sending ? t('Sending…') : t('Send to the team')}
 				</button>
 			</Footer>
 		</>

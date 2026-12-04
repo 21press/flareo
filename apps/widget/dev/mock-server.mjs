@@ -49,7 +49,7 @@ const config = (scenario, host = '') => ({
 	ai_enabled: scenario !== 'aioff',
 	human_enabled: scenario !== 'humanoff',
 	confirmation_email: false, // always false since PLAN v1.6
-	greeting: 'Hi. How can we help?',
+	greeting: scenario.startsWith('nogreet') ? '' : 'Hi. How can we help?',
 	intro: 'Ask about Acme and get an answer from our docs, or leave a message for the team.',
 	human_reply_text: 'We reply by email',
 	privacy_text_ai: scenario.startsWith('nobot') ? '' : "Assistant's answers come from our docs and collective knowledge of Acme. Chats are stored for 90 days for better user experience.",
@@ -286,6 +286,11 @@ const server = createServer(async (req, res) => {
 			if (body.name === 'flood') return wpError(res, 429, 'rate_limited', 'Too many handoffs.', { retry_after: 1200, scope: 'hour' });
 			if (body.name === 'crash') return wpError(res, 500, 'internal', 'Boom.');
 			if (body.name === 'slowmail') await sleep(25000); // a slow SMTP server inside the request
+			// A3: "mailfail" → stored for the team, but the email didn't go out (email_status failed, §10a).
+			if (body.name === 'mailfail') {
+				await sleep(300);
+				return send(res, 200, { status: 'emailed', email_status: 'failed' });
+			}
 			if (body.email === 'taken@example.com') return wpError(res, 400, 'invalid_email', 'Enter a valid email address.', { field: 'email' });
 			if (String(body.text || '').length > 2000) return wpError(res, 400, 'text_too_long', 'Too long.', { field: 'text' });
 			if (!body.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email || '') || !body.text)

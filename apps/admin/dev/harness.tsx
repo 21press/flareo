@@ -30,7 +30,7 @@ if ( lang === 'pseudo' ) {
 w.ReactJSXRuntime = JSXRuntime;
 // adminUrl as WordPress sends it: admin_url( 'admin.php' ).
 const q0 = new URLSearchParams( location.search );
-w.FlareoAdmin = { canManage: true, adminUrl: `${ location.origin }/wp-admin/admin.php`, homeUrl: location.origin + '/', restRoot: '/wp-json/', nonce: 'test', botName: q0.get( 'bot' ) || 'Assistant', widgetI18n: q0.get( 'lang' ) === 'de' ? { 'Ask a question': 'Stellen Sie eine Frage' } : {} };
+w.FlareoAdmin = { canManage: true, adminUrl: `${ location.origin }/wp-admin/admin.php`, homeUrl: location.origin + '/', restRoot: '/wp-json/', nonce: 'test', botName: q0.get( 'bot' ) || 'Assistant', widgetI18n: q0.get( 'lang' ) === 'de' ? { 'Ask a question…': 'Stellen Sie eine Frage' } : {} };
 
 // ?notices=all: one of each notice PHP sends in FlareoAdmin.notices (sample texts for the harness).
 if ( q0.get( 'notices' ) === 'all' ) {
