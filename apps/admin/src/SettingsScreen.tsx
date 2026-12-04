@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { adminPage, errorText, get, post } from './api';
-import { onBrandContrast, pairContrast, PALETTE_DEFAULTS } from './contrast';
+import { isLegacyBrand, onBrandContrast, pairContrast, THEME_DEFAULTS } from './contrast';
 import { LivePreview, pickedThumbs } from './Preview';
 import { SetupScreen } from './SetupScreen';
 import type { IconName } from './icons';
@@ -226,9 +226,14 @@ function ChatBoxTab( { data, s, set, setData, busy, setBusy, setError, setSaved 
 					<input id="flareo-brand-name" className="field__input" type="text" maxLength={ 32 } value={ s.brand_name } onChange={ ( e ) => set( 'brand_name', e.target.value ) } />
 				</Row>
 				<LogoRow s={ s } set={ set } />
+				<ThemeRow s={ s } set={ set } />
 				<ColoursRow s={ s } set={ set } />
-				<Row label={ __( 'Colour scheme', 'flareo' ) } htmlFor="flareo-scheme" hint={ __( 'Whether the chat box is light or dark. “Follow” matches your page\'s background, else the visitor\'s system setting.', 'flareo' ) }>
-					<select id="flareo-scheme" className="field__select" value={ s.scheme } onChange={ ( e ) => set( 'scheme', e.target.value as Settings[ 'scheme' ] ) }>
+				<Row
+					label={ __( 'Colour scheme', 'flareo' ) }
+					htmlFor="flareo-scheme"
+					hint={ s.theme === 'bold' ? __( 'Bold has one look that reads on light and dark sites, so it has no dark scheme.', 'flareo' ) : __( 'Whether the chat box is light or dark. “Follow” matches your page\'s background, else the visitor\'s system setting.', 'flareo' ) }
+				>
+					<select id="flareo-scheme" className="field__select" value={ s.scheme } disabled={ s.theme === 'bold' } onChange={ ( e ) => set( 'scheme', e.target.value as Settings[ 'scheme' ] ) }>
 						<option value="auto">{ __( 'Follow the page', 'flareo' ) }</option>
 						<option value="light">{ __( 'Light', 'flareo' ) }</option>
 						<option value="dark">{ __( 'Dark', 'flareo' ) }</option>
@@ -318,6 +323,38 @@ function ChatBoxTab( { data, s, set, setData, busy, setBusy, setError, setSaved 
 	);
 }
 
+/**
+ * A1: the chat box theme, DSGN21000x's Clean (light and dark) or Bold (one look, outlined, ember header). The live
+ * preview follows it at once. Radio cards with a small swatch of each theme's colours.
+ */
+function ThemeRow( { s, set }: { s: Settings; set: SetFn } ) {
+	const theme = s.theme === 'bold' ? 'bold' : 'clean';
+	const options = [
+		{ id: 'clean' as const, label: __( 'Clean', 'flareo' ), desc: __( 'Light and dark. Follows the page or the visitor\'s system.', 'flareo' ), swatch: [ THEME_DEFAULTS.clean.light.bg, THEME_DEFAULTS.clean.light.brand, THEME_DEFAULTS.clean.dark.bg ] },
+		{ id: 'bold' as const, label: __( 'Bold', 'flareo' ), desc: __( 'Outlined, with a coloured header. One look on light and dark sites.', 'flareo' ), swatch: [ '#fff3ea', THEME_DEFAULTS.bold.light.brand, '#1a120d' ] },
+	];
+	return (
+		<Row label={ __( 'Theme', 'flareo' ) }>
+			<div className="theme-picker" role="radiogroup" aria-label={ __( 'Theme', 'flareo' ) }>
+				{ options.map( ( o ) => (
+					<label key={ o.id } className={ `theme-picker__option${ theme === o.id ? ' is-selected' : '' }` }>
+						<input className="theme-picker__input" type="radio" name="flareo-theme" value={ o.id } checked={ theme === o.id } onChange={ () => set( 'theme', o.id ) } />
+						<span className={ `theme-picker__swatch theme-picker__swatch--${ o.id }` } aria-hidden="true">
+							{ o.swatch.map( ( c ) => (
+								<span key={ c } style={ { background: c } } />
+							) ) }
+						</span>
+						<span className="theme-picker__text">
+							<span className="theme-picker__label">{ o.label }</span>
+							<span className="theme-picker__desc">{ o.desc }</span>
+						</span>
+					</label>
+				) ) }
+			</div>
+		</Row>
+	);
+}
+
 type ColourKey = 'color_bg_light' | 'color_bg_dark' | 'color_text_light' | 'color_text_dark' | 'color_light' | 'color_dark';
 
 /**
@@ -326,9 +363,14 @@ type ColourKey = 'color_bg_light' | 'color_bg_dark' | 'color_text_light' | 'colo
  * (tints, hovers, borders, muted text) is generated from these by the widget.
  */
 function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
-	const schemes = s.scheme === 'light' ? ( [ 'light' ] as const ) : s.scheme === 'dark' ? ( [ 'dark' ] as const ) : ( [ 'light', 'dark' ] as const );
-	const value = ( key: ColourKey, scheme: 'light' | 'dark', kind: 'bg' | 'text' | 'brand' ): string =>
-		( s[ key ] as string | undefined ) || ( kind === 'brand' ? '' : PALETTE_DEFAULTS[ scheme ][ kind ] );
+	const theme = s.theme === 'bold' ? 'bold' : 'clean';
+	const defaults = THEME_DEFAULTS[ theme ];
+	const schemes = theme === 'bold' || s.scheme === 'light' ? ( [ 'light' ] as const ) : s.scheme === 'dark' ? ( [ 'dark' ] as const ) : ( [ 'light', 'dark' ] as const );
+	/** The stored colour, else the theme's own (empty = the theme's colour; Sigma's old neutral brand defaults too). */
+	const value = ( key: ColourKey, scheme: 'light' | 'dark', kind: 'bg' | 'text' | 'brand' ): string => {
+		const v = ( s[ key ] as string | undefined ) || '';
+		return v && ! ( kind === 'brand' && isLegacyBrand( v ) ) ? v : defaults[ scheme ][ kind ];
+	};
 	const rows: { label: string; tip: string; kind: 'bg' | 'text' | 'brand'; key: ( sc: 'light' | 'dark' ) => ColourKey }[] = [
 		{ label: __( 'Background', 'flareo' ), tip: __( 'The chat panel. Its tints, hovers and borders are worked out from this colour.', 'flareo' ), kind: 'bg', key: ( sc ) => `color_bg_${ sc }` as ColourKey },
 		{ label: __( 'Text', 'flareo' ), tip: __( 'All text in the chat panel. Muted text is a lighter mix of it.', 'flareo' ), kind: 'text', key: ( sc ) => `color_text_${ sc }` as ColourKey },
@@ -351,7 +393,7 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 		.filter( Boolean );
 	// Any colour off its default, in either scheme (hidden columns count too: reset covers both).
 	const custom = ( [ 'light', 'dark' ] as const ).some(
-		( sc ) => s[ `color_bg_${ sc }` as ColourKey ] || s[ `color_text_${ sc }` as ColourKey ] || ( s[ `color_${ sc }` as ColourKey ] || '' ).toLowerCase() !== PALETTE_DEFAULTS[ sc ].brand
+		( sc ) => s[ `color_bg_${ sc }` as ColourKey ] || s[ `color_text_${ sc }` as ColourKey ] || ( ( s[ `color_${ sc }` as ColourKey ] || '' ) && ! isLegacyBrand( s[ `color_${ sc }` as ColourKey ] as string ) )
 	);
 	return (
 		<Row
@@ -412,7 +454,7 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 							for ( const sc of [ 'light', 'dark' ] as const ) {
 								set( `color_bg_${ sc }` as ColourKey, '' );
 								set( `color_text_${ sc }` as ColourKey, '' );
-								set( `color_${ sc }` as ColourKey, PALETTE_DEFAULTS[ sc ].brand );
+								set( `color_${ sc }` as ColourKey, '' ); // empty = the theme's own brand colour
 							}
 						} }
 					>

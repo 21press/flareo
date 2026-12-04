@@ -4,11 +4,12 @@ import type { MountContext, PanelApi } from '../types';
 import { App, type Bridge } from './App';
 import { setMemoryOnly } from './storage';
 import { panelCss } from './styles';
+import { themeCss } from './theme';
 
 function mount(ctx: MountContext): PanelApi {
 	if (ctx.boot.preview) setMemoryOnly();
 	const style = document.createElement('style');
-	style.textContent = panelCss;
+	style.textContent = themeCss + panelCss;
 	ctx.shadow.appendChild(style);
 
 	const root = document.createElement('div');

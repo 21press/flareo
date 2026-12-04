@@ -2,7 +2,7 @@
 // launcher side and offsets, font. Every value is validated; anything invalid is ignored.
 import type { Brand } from './types';
 
-const DARK_TEXT = '#15171B';
+const DARK_TEXT = '#1A120D';
 
 function rgbOf(shadow: ShadowRoot, color: string): number[] | null {
 	const probe = document.createElement('i');
@@ -21,12 +21,12 @@ function luminance([r, g, b]: number[]): number {
 	return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
 
-/** #15171B or #FFFFFF, whichever contrasts more with the brand colour (SPEC §2). */
+/** Ink #1A120D or #FFFFFF, whichever contrasts more with the brand colour (SPEC §2). */
 export function onBrand(shadow: ShadowRoot, color: string): string | null {
 	const rgb = rgbOf(shadow, color);
 	if (!rgb) return null;
 	const l = luminance(rgb);
-	const dark = luminance([0x15, 0x17, 0x1b]);
+	const dark = luminance([0x1a, 0x12, 0x0d]);
 	return (l + 0.05) / (dark + 0.05) >= 1.05 / (l + 0.05) ? DARK_TEXT : '#FFFFFF';
 }
 
@@ -82,8 +82,8 @@ function readable(text: Rgb, bg: Rgb, t: number, min: number): Rgb {
 	return c;
 }
 
-const STATUS = { light: { danger: [0xa8, 0x42, 0x16], warning: [0x8a, 0x65, 0x10] }, dark: { danger: [0xe8, 0x77, 0x4a], warning: [0xe0, 0xb4, 0x4a] } };
-const INK = { light: [0x1d, 0x1d, 0x1f], dark: [0xf5, 0xf5, 0xf7] };
+const STATUS = { light: { danger: [0xb4, 0x23, 0x18], warning: [0x7a, 0x52, 0x00] }, dark: { danger: [0xff, 0x8a, 0x7a], warning: [0xf2, 0xc2, 0x5b] } };
+const INK = { light: [0x1a, 0x17, 0x14], dark: [0xf5, 0xf2, 0xee] };
 
 /** Panel colours for one scheme from its Background (and Text, else the default ink that reads best on it). */
 export function panelPalette(bgRgb: Rgb, textRgb: Rgb | null, scheme: 'light' | 'dark'): Record<string, string> {
@@ -99,6 +99,8 @@ export function panelPalette(bgRgb: Rgb, textRgb: Rgb | null, scheme: 'light' | 
 		ink: hex(text),
 		'ink-muted': hex(readable(text, bgRgb, 0.7, 4.5)),
 		focus: hex(text),
+		// Links take the owner's text colour (always readable on their background) and keep their underline.
+		link: hex(text),
 		'danger-bg': hex(mixRgb(STATUS[scheme].danger, bgRgb, 0.1)),
 		'warning-bg': hex(mixRgb(STATUS[scheme].warning, bgRgb, 0.1)),
 	};
@@ -106,20 +108,32 @@ export function panelPalette(bgRgb: Rgb, textRgb: Rgb | null, scheme: 'light' | 
 
 const okColor = (v: unknown): v is string => typeof v === 'string' && v.length < 64 && CSS.supports('color', v);
 
-const PALETTE_KEYS = ['surface', 'surface-body', 'surface-sunken', 'surface-hover', 'border', 'border-control', 'ink', 'ink-muted', 'focus', 'danger-bg', 'warning-bg'];
+const PALETTE_KEYS = ['surface', 'surface-body', 'surface-sunken', 'surface-hover', 'border', 'border-control', 'ink', 'ink-muted', 'focus', 'link', 'danger-bg', 'warning-bg'];
 
-export function applyBrand(host: HTMLElement, shadow: ShadowRoot, brand: Brand | null | undefined): void {
+/** Sigma's neutral defaults, sent by servers before WPD's empty-default change: they mean "the theme's colour".
+ *  TODO(stage 1): remove once Settings defaults color_light/color_dark to '' (ARCH decision on needs §6a). */
+const LEGACY = /^#(1d1d1f|f5f5f7)$/i;
+
+/** The theme (A1): "bold" or "clean" (default). Read from /config `theme`, else brand.theme. */
+export const themeOf = (v: unknown) => (v === 'bold' ? 'bold' : 'clean');
+
+export function applyBrand(host: HTMLElement, shadow: ShadowRoot, brand: Brand | null | undefined, theme?: unknown): void {
 	if (!brand || typeof brand !== 'object') return;
 	const set = (k: string, v: string) => host.style.setProperty(k, v);
+	host.setAttribute('data-theme', themeOf(theme ?? brand.theme));
 	// `accent` is the plan's original single colour: treat it as the light-scheme colour.
 	const light = okColor(brand.color_light) ? brand.color_light : okColor(brand.accent) ? brand.accent : null;
 	const dark = okColor(brand.color_dark) ? brand.color_dark : null;
 	for (const [scheme, c] of [['light', light], ['dark', dark]] as const) {
-		if (!c) continue;
-		const on = onBrand(shadow, c);
-		if (!on) continue;
-		set(`--flareo-brand-${scheme}`, c);
+		const on = c && !LEGACY.test(c) ? onBrand(shadow, c) : null;
+		if (!on) {
+			for (const k of ['brand', 'on-brand', 'brand-hover']) host.style.removeProperty(`--flareo-${k}-${scheme}`);
+			continue;
+		}
+		set(`--flareo-brand-${scheme}`, c!);
 		set(`--flareo-on-brand-${scheme}`, on);
+		// Hover moves away from the text colour, so the label's contrast only goes up.
+		set(`--flareo-brand-hover-${scheme}`, `color-mix(in srgb,${c} 85%,${on === DARK_TEXT ? '#fff' : '#000'})`);
 	}
 	const off = (v: unknown) => (typeof v === 'number' && v >= 0 && v <= 200 ? Math.round(v) + 'px' : null);
 	const x = off(brand.offset_x);

@@ -12,17 +12,16 @@
 // The bot's icon (§8.8): .flareo-bot is a brand disc with the mark in on-brand, the same in every place. An avatar uses the
 // colours of the surface it sits on, and the teaser's sits on the page beside the bubble, so it is not swapped.
 export const launcherCss = `
-:host{--flareo-brand:var(--flareo-brand-dark,#f5f5f7);--flareo-on-brand:var(--flareo-on-brand-dark,#1d1d1f);--flareo-brand-hover:color-mix(in srgb,var(--flareo-brand) 85%,var(--flareo-surface-body));--flareo-font:'Funnel Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--flareo-font-mono:'Space Mono',ui-monospace,Menlo,monospace;--flareo-launcher-offset-x:24px;--flareo-launcher-offset-y:24px;
---flareo-surface-body:var(--flareo-surface-body-dark,#121213);--flareo-surface:var(--flareo-surface-dark,#1c1c1e);--flareo-surface-sunken:var(--flareo-surface-sunken-dark,#0d0d0e);--flareo-surface-hover:var(--flareo-surface-hover-dark,#29292b);--flareo-ink:var(--flareo-ink-dark,#f5f5f7);--flareo-ink-muted:var(--flareo-ink-muted-dark,#b4b4b6);--flareo-border:var(--flareo-border-dark,#3a3a3c);--flareo-border-control:var(--flareo-border-control-dark,#7e7e80);--flareo-focus:var(--flareo-focus-dark,#f5f5f7);--flareo-danger:#e8774a;--flareo-danger-bg:var(--flareo-danger-bg-dark,#302522);--flareo-success:#4fb3a9;--flareo-warning:#e0b44a;--flareo-warning-bg:var(--flareo-warning-bg-dark,#302b22);--flareo-dot:#d45a2a;--flareo-online:#2f8f86;--flareo-shadow:0 16px 40px rgb(0 0 0/.45),0 2px 8px rgb(0 0 0/.3);
---flareo-radius-sm:4px;--flareo-radius-md:8px;--flareo-radius-inner:12px;--flareo-radius-lg:16px;--flareo-radius-full:9999px;--flareo-bw:1.5px;--flareo-z:2147483647;--flareo-fast:150ms;--flareo-base:200ms;--flareo-curve:cubic-bezier(.2,0,0,1);--flareo-curve-in:cubic-bezier(0,0,0,1);color-scheme:dark}
-:host([data-scheme=light]){--flareo-brand:var(--flareo-brand-light,#1d1d1f);--flareo-on-brand:var(--flareo-on-brand-light,#ffffff);--flareo-surface-body:var(--flareo-surface-body-light,#f5f5f5);--flareo-surface:var(--flareo-surface-light,#ffffff);--flareo-surface-sunken:var(--flareo-surface-sunken-light,#ffffff);--flareo-surface-hover:var(--flareo-surface-hover-light,#f1f1f2);--flareo-ink:var(--flareo-ink-light,#1d1d1f);--flareo-ink-muted:var(--flareo-ink-muted-light,#616162);--flareo-border:var(--flareo-border-light,#dfdfe0);--flareo-border-control:var(--flareo-border-control-light,#8e8e8f);--flareo-focus:var(--flareo-focus-light,#1d1d1f);--flareo-danger:#a84216;--flareo-danger-bg:var(--flareo-danger-bg-light,#f6ece8);--flareo-success:#1f6e66;--flareo-warning:#8a6510;--flareo-warning-bg:var(--flareo-warning-bg-light,#f3f0e7);--flareo-shadow:0 16px 40px rgb(38 41 42/.16),0 2px 8px rgb(38 41 42/.08);color-scheme:light}
-@media (prefers-reduced-motion:reduce){:host{--flareo-fast:0ms;--flareo-base:0ms}}
+:host{--flareo-brand:var(--flareo-brand-dark,#FF7A45);--flareo-on-brand:var(--flareo-on-brand-dark,#1A120D);--flareo-brand-hover:var(--flareo-brand-hover-dark,#FF946A);--flareo-surface-body:var(--flareo-surface-body-dark,#121010);--flareo-focus:var(--flareo-focus-dark,#FF9A70);--flareo-dot:#FF7A45;--flareo-shadow:0 16px 40px rgb(0 0 0/.5),0 2px 8px rgb(0 0 0/.35);--flareo-fill-border:transparent;--flareo-launcher-size:56px;--flareo-font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;--flareo-font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--flareo-launcher-offset-x:24px;--flareo-launcher-offset-y:24px;--flareo-z:2147483647;--flareo-fast:150ms;--flareo-base:200ms;--flareo-curve:cubic-bezier(.2,0,0,1);--flareo-curve-in:cubic-bezier(0,0,0,1);color-scheme:dark}
+:host([data-scheme=light]){--flareo-brand:var(--flareo-brand-light,#B8360A);--flareo-on-brand:var(--flareo-on-brand-light,#FFFFFF);--flareo-brand-hover:var(--flareo-brand-hover-light,#9A2D08);--flareo-surface-body:var(--flareo-surface-body-light,#F6F5F3);--flareo-focus:var(--flareo-focus-light,#B8360A);--flareo-dot:#E5470F;--flareo-shadow:0 16px 40px rgb(26 23 20/.14),0 2px 8px rgb(26 23 20/.08);color-scheme:light}
+:host([data-theme=bold]){--flareo-brand:var(--flareo-brand-light,#FF5A1F);--flareo-on-brand:var(--flareo-on-brand-light,#1A120D);--flareo-brand-hover:var(--flareo-brand-hover-light,#FF7440);--flareo-surface-body:var(--flareo-surface-body-light,#FFF3EA);--flareo-focus:var(--flareo-focus-light,#1A120D);--flareo-dot:#1A120D;--flareo-shadow:4px 4px 0 #1A120D;--flareo-fill-border:#1A120D;--flareo-launcher-size:60px;--flareo-fast:120ms;--flareo-base:180ms;--flareo-curve:cubic-bezier(.3,0,0,1);color-scheme:light}
+@media (prefers-reduced-motion:reduce){:host,:host([data-theme=bold]){--flareo-fast:0ms;--flareo-base:0ms}}
 @media (max-width:639.98px){:host{--flareo-launcher-offset-x:16px!important;--flareo-launcher-offset-y:16px!important}}
 *,*::before,*::after{box-sizing:border-box}
 svg{display:block;flex:none}
-.flareo-launcher{all:unset;box-sizing:border-box;position:fixed;z-index:var(--flareo-z);bottom:calc(var(--flareo-launcher-offset-y) + env(safe-area-inset-bottom));right:var(--flareo-launcher-offset-x);width:56px;height:56px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--flareo-brand);color:var(--flareo-on-brand);box-shadow:var(--flareo-shadow);-webkit-tap-highlight-color:transparent;transition:background-color var(--flareo-fast) var(--flareo-curve),transform var(--flareo-fast) var(--flareo-curve)}
+.flareo-launcher{all:unset;box-sizing:border-box;position:fixed;z-index:var(--flareo-z);bottom:calc(var(--flareo-launcher-offset-y) + env(safe-area-inset-bottom));right:var(--flareo-launcher-offset-x);width:var(--flareo-launcher-size);height:var(--flareo-launcher-size);border-radius:50%;border:2px solid var(--flareo-fill-border);display:grid;place-items:center;cursor:pointer;background:var(--flareo-brand);color:var(--flareo-on-brand);box-shadow:var(--flareo-shadow);-webkit-tap-highlight-color:transparent;transition:background-color var(--flareo-fast) var(--flareo-curve),transform var(--flareo-fast) var(--flareo-curve)}
 :host([data-side=left]) .flareo-launcher{right:auto;left:var(--flareo-launcher-offset-x)}
-.flareo-probe{position:fixed;visibility:hidden;pointer-events:none;width:56px;height:56px;bottom:calc(var(--flareo-launcher-offset-y) + env(safe-area-inset-bottom));right:var(--flareo-launcher-offset-x)}
+.flareo-probe{position:fixed;visibility:hidden;pointer-events:none;width:var(--flareo-launcher-size);height:var(--flareo-launcher-size);bottom:calc(var(--flareo-launcher-offset-y) + env(safe-area-inset-bottom));right:var(--flareo-launcher-offset-x)}
 :host([data-side=left]) .flareo-probe{right:auto;left:var(--flareo-launcher-offset-x)}
 .flareo-launcher:hover{background:var(--flareo-brand-hover)}
 .flareo-launcher:active{transform:scale(.96)}
@@ -33,9 +32,9 @@ svg{display:block;flex:none}
 .flareo-bot--assistant svg,.flareo-bot--face svg{width:100%;height:100%}
 .flareo-bot--face svg{--flareo-face-fill:var(--flareo-brand);color:var(--flareo-on-brand)}
 .flareo-bot img{display:block;width:100%;height:100%;object-fit:cover}
-.flareo-launcher .i-chat{width:56px;height:56px;grid-area:1/1;background:transparent}
+.flareo-launcher .i-chat{width:100%;height:100%;grid-area:1/1;background:transparent}
 .flareo-launcher .i-chat svg{width:26px;height:26px}
-.flareo-launcher .flareo-bot--assistant svg,.flareo-launcher .flareo-bot--face svg{width:56px;height:56px}
+.flareo-launcher .flareo-bot--assistant svg,.flareo-launcher .flareo-bot--face svg{width:100%;height:100%}
 .flareo-launcher[aria-busy=true] .i-chat{display:none}
 .flareo-launcher .i-open,.flareo-launcher[aria-expanded=true] .i-chat,.flareo-launcher[aria-busy=true] svg{display:none}
 .flareo-launcher[aria-expanded=true] .i-open{display:block}
@@ -57,7 +56,7 @@ svg{display:block;flex:none}
 .flareo-teaser__open{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:flex-end;gap:8px;border-radius:16px}
 :host([data-side=left]) .flareo-teaser__open{flex-direction:row}
 .flareo-teaser__av{flex:none;width:28px;height:28px;box-shadow:var(--flareo-shadow)}
-.flareo-teaser__msg{display:block;padding:10px 14px;border-radius:16px 16px 16px 4px;background:var(--flareo-brand);color:var(--flareo-on-brand);box-shadow:var(--flareo-shadow);overflow-wrap:anywhere}
+.flareo-teaser__msg{display:block;padding:10px 14px;border-radius:16px 16px 16px 4px;border:2px solid var(--flareo-fill-border);background:var(--flareo-brand);color:var(--flareo-on-brand);box-shadow:var(--flareo-shadow);overflow-wrap:anywhere}
 .flareo-teaser__open:hover .flareo-teaser__msg{text-decoration:underline;text-underline-offset:3px}
 .flareo-teaser__open:focus-visible{outline:2px solid var(--flareo-brand);outline-offset:3px}
 :host([data-open]) .flareo-teaser{display:none}
