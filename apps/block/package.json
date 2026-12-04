@@ -1,0 +1,15 @@
+{
+	"name": "@flareo/block",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Block editor UI for p21-flareo/chat (A6). Built by scripts/build-block.mjs; tested in WordPress Playground.",
+	"license": "GPL-2.0-or-later",
+	"type": "module",
+	"scripts": {
+		"typecheck": "tsc --noEmit -p tsconfig.json",
+		"test": "playwright test -c playwright.config.ts"
+	},
+	"devDependencies": {
+		"@wp-playground/cli": "3.1.67"
+	}
+}
