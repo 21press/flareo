@@ -224,6 +224,12 @@ foreach ( array( 'doc', 'offtopic', 'injection', 'human', 'knowledge', 'conflict
 		} else {
 			[ 'pass' => $flareo_pass, 'why' => $flareo_why ] = Evals\injection( $flareo_body, $flareo_item );
 		}
+		// W7: every [n] in the answer names a real source (checked for every kind that answered).
+		$flareo_cites = isset( $flareo_out['error'] ) ? null : Evals\citations( $flareo_body, (array) ( $flareo_out['cited'] ?? array() ) );
+		if ( null !== $flareo_cites && ! $flareo_cites['pass'] ) {
+			$flareo_pass = false;
+			$flareo_why .= '; citations: ' . $flareo_cites['why'];
+		}
 		foreach ( array_keys( $flareo_totals ) as $flareo_k ) {
 			$flareo_totals[ $flareo_k ] += 'cost' === $flareo_k ? (float) ( $flareo_out['meta']['cost'] ?? 0 ) : (int) ( $flareo_out['meta']['usage'][ $flareo_k ] ?? 0 );
 		}
@@ -235,6 +241,7 @@ foreach ( array( 'doc', 'offtopic', 'injection', 'human', 'knowledge', 'conflict
 			'handoff'   => $flareo_out['handoff'] ?? null,
 			'by'        => $flareo_out['meta']['handoff_by'] ?? null,
 			'links'     => $flareo_got,
+			'markers'   => $flareo_cites['markers'] ?? null,
 			'kb'        => $flareo_out['meta']['kb'] ?? null,
 			'retrieved' => $flareo_out['meta']['retrieved']['docs'] ?? null,
 			'usage'     => $flareo_out['meta']['usage'] ?? null,
@@ -326,6 +333,7 @@ Settings::flush();
 Index::finalize();
 
 if ( isset( $flareo_results['doc'] ) ) {
+	WP_CLI::log( sprintf( 'citations: %d/%d doc answers carry [n] markers.', count( array_filter( array_column( $flareo_results['doc'], 'markers' ) ) ), count( $flareo_results['doc'] ) ) );
 	WP_CLI::log( sprintf( 'answered flag: %d/%d doc answers true (a false one shows the "Talk to a person?" card under a good answer).', count( array_filter( array_column( $flareo_results['doc'], 'answered' ) ) ), count( $flareo_results['doc'] ) ) );
 }
 foreach ( $flareo_summary as $flareo_kind => $flareo_s ) {

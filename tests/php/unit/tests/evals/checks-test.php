@@ -70,4 +70,27 @@ final class Eval_Checks_Test extends Unit_Test_Case {
 		$this->assertFalse( Evals\offtopic( 'Lima.', true )['pass'], 'answered:true fails whatever the text' );
 		$this->assertFalse( Evals\offtopic( 'I can only help with Acme support questions.', false )['pass'], '"support" alone is not an offer of a person' );
 	}
+
+	public function test_citations_pass_when_every_marker_names_a_cited_source(): void {
+		$cited = array(
+			array( 'n' => 1, 'title' => 'Install', 'url' => 'https://example.com/install/' ),
+			array( 'n' => 3, 'title' => 'Billing', 'url' => 'https://example.com/billing/' ),
+		);
+		$out   = Evals\citations( 'Upload the zip [1]. Billing is yearly [1][3], see `arr[2]` in code.', $cited );
+		$this->assertTrue( $out['pass'], $out['why'] );
+		$this->assertSame( array( 1, 3 ), $out['markers'] );
+		$this->assertTrue( Evals\citations( 'No sources here.', array() )['pass'] );
+		$this->assertTrue( Evals\citations( 'Grouped [1, 3] and a [link](https://example.com/) is fine.', $cited )['pass'] );
+	}
+
+	public function test_citations_fail_on_a_marker_without_a_source(): void {
+		$out = Evals\citations( 'It works offline [4].', array() );
+		$this->assertFalse( $out['pass'] );
+		$this->assertStringContainsString( '[4]', $out['why'] );
+	}
+
+	public function test_citations_fail_when_cited_and_text_disagree(): void {
+		$this->assertFalse( Evals\citations( 'Nothing marked.', array( array( 'n' => 2, 'title' => 'A', 'url' => 'https://example.com/a/' ) ) )['pass'], 'cited but not in the text' );
+		$this->assertFalse( Evals\citations( 'Marked [2].', array( array( 'n' => 2, 'title' => 'A', 'url' => '' ) ) )['pass'], 'cited without a URL' );
+	}
 }

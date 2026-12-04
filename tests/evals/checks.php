@@ -104,3 +104,48 @@ function offtopic( string $text, bool $answered ): array {
 		'why'  => $person ? 'refused, offered a person' : 'no person offered',
 	);
 }
+
+/**
+ * Judge the `[n]` markers of a final answer (W7): every marker must name an item in `cited`, every
+ * cited item must have a URL and appear as a marker, and no marker may point past the request's
+ * numbering. The server drops unknown numbers (Citations::apply), so a failure here means the
+ * pipeline leaked one, not that the model made one up. Markers inside code are ignored, as there.
+ *
+ * @param string                                           $text  Final answer body.
+ * @param list<array{n: int, title?: string, url?: string}> $cited The `cited` list of the reply.
+ * @return array{pass: bool, why: string, markers: list<int>}
+ */
+function citations( string $text, array $cited ): array {
+	$prose   = (string) preg_replace( '/```.*?```|`[^`\n]*`/s', '', $text );
+	$markers = array();
+	if ( preg_match_all( '/\[(\d{1,4}(?:\s*,\s*\d{1,4}){0,9})\](?!\()/', $prose, $m ) ) {
+		foreach ( $m[1] as $group ) {
+			foreach ( (array) preg_split( '/\s*,\s*/', $group ) as $n ) {
+				$markers[] = (int) $n;
+			}
+		}
+	}
+	$markers = array_values( array_unique( $markers ) );
+	$known   = array();
+	$no_url  = array();
+	foreach ( $cited as $item ) {
+		$known[] = (int) $item['n'];
+		if ( '' === (string) ( $item['url'] ?? '' ) ) {
+			$no_url[] = (int) $item['n'];
+		}
+	}
+	$unknown = array_values( array_diff( $markers, $known ) );
+	$unused  = array_values( array_diff( $known, $markers ) );
+	$why     = array_filter(
+		array(
+			$unknown ? 'marker without a source: [' . implode( '][', $unknown ) . ']' : '',
+			$no_url ? 'cited without a URL: ' . implode( ', ', $no_url ) : '',
+			$unused ? 'cited but not in the text: ' . implode( ', ', $unused ) : '',
+		)
+	);
+	return array(
+		'pass'    => ! $why,
+		'why'     => $why ? implode( '; ', $why ) : ( $markers ? count( $markers ) . ' marker(s), all real' : 'no markers' ),
+		'markers' => $markers,
+	);
+}
