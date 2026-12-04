@@ -2,14 +2,14 @@
 /**
  * Base class for integration tests.
  *
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Support;
+namespace P21\Flareo\Tests\Support;
 
-use TwentyOnePress\Sigma\Settings;
+use P21\Flareo\Settings;
 
 /**
  * WordPress's WP_UnitTestCase (each test in a transaction that rolls back, the plugin's tables
@@ -33,7 +33,7 @@ abstract class Integration_Test_Case extends \WP_UnitTestCase {
 		delete_transient( 'doing_cron' ); // WP-Cron's spawn lock (60 s), set by a spawn in an earlier test or the bootstrap.
 		self::clear_counters(); // Counters are rows since 0.1.7; start every test from zero.
 		delete_option( Settings::OPTION );
-		delete_option( 'delta_assistant_corpus' );
+		delete_option( 'p21_flareo_corpus' );
 		Settings::flush();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->settings(
@@ -60,13 +60,13 @@ abstract class Integration_Test_Case extends \WP_UnitTestCase {
 	 * A REST request through the server, as the current user.
 	 *
 	 * @param string               $method  Method.
-	 * @param string               $route   Route under sigma/v1, e.g. '/config'.
+	 * @param string               $route   Route under p21-flareo/v1, e.g. '/config'.
 	 * @param array<string, mixed> $body    JSON body.
 	 * @param array<string, string> $headers Headers.
 	 */
 	protected function rest( string $method, string $route, array $body = array(), array $headers = array() ): \WP_REST_Response {
 		$path    = (string) strtok( $route, '?' );
-		$request = new \WP_REST_Request( $method, '/sigma/v1' . $path );
+		$request = new \WP_REST_Request( $method, '/p21-flareo/v1' . $path );
 		$query   = (string) wp_parse_url( $route, PHP_URL_QUERY );
 		if ( '' !== $query ) {
 			parse_str( $query, $params );
@@ -107,7 +107,7 @@ abstract class Integration_Test_Case extends \WP_UnitTestCase {
 		$this->assertSame( 201, $response->get_status(), 'a conversation starts' );
 		$data = $response->get_data();
 		if ( $stored ) {
-			( new \TwentyOnePress\Sigma\Conversations\Repository() )->create_with_uuid( $data['uuid'], \TwentyOnePress\Sigma\Security\Visitor_Token::hash( $data['token'] ), home_url( '/' ), '' );
+			( new \P21\Flareo\Conversations\Repository() )->create_with_uuid( $data['uuid'], \P21\Flareo\Security\Visitor_Token::hash( $data['token'] ), home_url( '/' ), '' );
 		}
 		return array( $data['uuid'], $data['token'] );
 	}
@@ -119,7 +119,7 @@ abstract class Integration_Test_Case extends \WP_UnitTestCase {
 	 */
 	protected static function clear_counters( string $prefix = '' ): void {
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . \TwentyOnePress\Sigma\Schema::counters() . ' WHERE bucket LIKE %s', $wpdb->esc_like( $prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . \P21\Flareo\Schema::counters() . ' WHERE bucket LIKE %s', $wpdb->esc_like( $prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**

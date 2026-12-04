@@ -1,22 +1,22 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Plugin;
-use TwentyOnePress\Sigma\Team\Avatars;
-use TwentyOnePress\Sigma\Team\Team;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Plugin;
+use P21\Flareo\Team\Avatars;
+use P21\Flareo\Team\Team;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * The team behind "Talk to a human" and its avatars (§8.4).
  *
- * @covers \TwentyOnePress\Sigma\Team\Team
- * @covers \TwentyOnePress\Sigma\Team\Avatars
+ * @covers \P21\Flareo\Team\Team
+ * @covers \P21\Flareo\Team\Avatars
  */
 final class Team_Test extends Integration_Test_Case {
 
@@ -174,7 +174,7 @@ final class Team_Test extends Integration_Test_Case {
 			$this->assertStringNotContainsString( $leak, $json, 'no email or email hash' );
 		}
 		$url = Team::public_config()['team'][0]['avatar_url'];
-		$this->assertMatchesRegularExpression( '#/uploads/delta-assistant/avatars/[a-z0-9]{20}\.(webp|png)$#', $url, 'a copy on this site under a random name' );
+		$this->assertMatchesRegularExpression( '#/uploads/flareo/avatars/[a-z0-9]{20}\.(webp|png)$#', $url, 'a copy on this site under a random name' );
 		$this->assertSame( array( 96, 96 ), array_slice( (array) getimagesize( Avatars::dir()['path'] . '/' . basename( $url ) ), 0, 2 ) );
 	}
 
@@ -226,7 +226,7 @@ final class Team_Test extends Integration_Test_Case {
 
 	public function test_a_chat_avatar_from_the_media_library_wins_over_gravatar(): void {
 		$maya = $this->user( 'author', 'Maya' );
-		$file = trailingslashit( sys_get_temp_dir() ) . 'da-avatar-' . wp_generate_password( 8, false ) . '.png';
+		$file = trailingslashit( sys_get_temp_dir() ) . 'flareo-avatar-' . wp_generate_password( 8, false ) . '.png';
 		file_put_contents( $file, self::png( array( 20, 160, 20 ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		$attachment = self::factory()->attachment->create_upload_object( $file );
 		update_user_meta( $maya, Team::META_AVATAR, $attachment );
@@ -239,7 +239,7 @@ final class Team_Test extends Integration_Test_Case {
 
 	public function test_a_chat_avatar_smaller_than_96px_is_kept_as_a_square_without_upscaling(): void {
 		$maya = $this->user( 'author', 'Maya' );
-		$file = trailingslashit( sys_get_temp_dir() ) . 'da-avatar-small-' . wp_generate_password( 8, false ) . '.png';
+		$file = trailingslashit( sys_get_temp_dir() ) . 'flareo-avatar-small-' . wp_generate_password( 8, false ) . '.png';
 		$img  = imagecreatetruecolor( 80, 60 );
 		imagefill( $img, 0, 0, imagecolorallocate( $img, 20, 20, 160 ) );
 		imagepng( $img, $file );
@@ -265,7 +265,7 @@ final class Team_Test extends Integration_Test_Case {
 		$this->save_team( array( $maya ) );
 		$url  = Avatars::url( $maya );
 		$file = Avatars::dir()['path'] . '/' . basename( $url );
-		$this->assertMatchesRegularExpression( '#/delta-assistant/avatars/[a-z0-9]{20}\.webp$#', $url );
+		$this->assertMatchesRegularExpression( '#/flareo/avatars/[a-z0-9]{20}\.webp$#', $url );
 		$info = (array) getimagesize( $file );
 		$this->assertSame( array( 96, 96, 'image/webp' ), array( $info[0], $info[1], $info['mime'] ) );
 		$status = Avatars::status( $maya );
@@ -309,9 +309,9 @@ final class Team_Test extends Integration_Test_Case {
 			return $dir;
 		};
 		add_filter( 'upload_dir', $http );
-		$this->assertSame( 'http://example.org/wp-content/uploads/delta-assistant/avatars/' . $name, Avatars::url( $maya ), 'plain http site: http' );
+		$this->assertSame( 'http://example.org/wp-content/uploads/flareo/avatars/' . $name, Avatars::url( $maya ), 'plain http site: http' );
 		$_SERVER['HTTPS'] = 'on';
-		$this->assertSame( 'https://example.org/wp-content/uploads/delta-assistant/avatars/' . $name, Avatars::url( $maya ), 'an http uploads URL becomes https on an https request' );
+		$this->assertSame( 'https://example.org/wp-content/uploads/flareo/avatars/' . $name, Avatars::url( $maya ), 'an http uploads URL becomes https on an https request' );
 		unset( $_SERVER['HTTPS'] );
 		remove_filter( 'upload_dir', $http );
 
@@ -320,7 +320,7 @@ final class Team_Test extends Integration_Test_Case {
 			return $dir;
 		};
 		add_filter( 'upload_dir', $moved );
-		$this->assertSame( 'https://www.example.com/wp-content/uploads/delta-assistant/avatars/' . $name, Avatars::url( $maya ), 'built on read: follows a domain move' );
+		$this->assertSame( 'https://www.example.com/wp-content/uploads/flareo/avatars/' . $name, Avatars::url( $maya ), 'built on read: follows a domain move' );
 		remove_filter( 'upload_dir', $moved );
 
 		// A 0.1.2 record: the full path and a URL stored.
@@ -333,7 +333,7 @@ final class Team_Test extends Integration_Test_Case {
 				'hash' => 'x',
 			)
 		);
-		$this->assertStringEndsWith( '/delta-assistant/avatars/' . $name, Avatars::url( $maya ) );
+		$this->assertStringEndsWith( '/flareo/avatars/' . $name, Avatars::url( $maya ) );
 		$this->assertStringNotContainsString( 'old.example', Avatars::url( $maya ) );
 	}
 

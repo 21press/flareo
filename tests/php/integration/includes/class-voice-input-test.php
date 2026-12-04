@@ -1,24 +1,24 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Privacy\Privacy;
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
-use TwentyOnePress\Sigma\Widget;
+use P21\Flareo\Privacy\Privacy;
+use P21\Flareo\Settings;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Widget;
 
 /**
  * Voice input (§19.4): the `voice_input` setting, on by default (owner), in /config, the inline data and the
  * admin settings, and the privacy-policy paragraph while it is on. The dictation itself is the browser's.
  *
- * @covers \TwentyOnePress\Sigma\Settings
- * @covers \TwentyOnePress\Sigma\Rest\Visitor_Controller::config
- * @covers \TwentyOnePress\Sigma\Privacy\Privacy::policy_text
+ * @covers \P21\Flareo\Settings
+ * @covers \P21\Flareo\Rest\Visitor_Controller::config
+ * @covers \P21\Flareo\Privacy\Privacy::policy_text
  */
 final class Voice_Input_Test extends Integration_Test_Case {
 
@@ -27,7 +27,7 @@ final class Voice_Input_Test extends Integration_Test_Case {
 		return $this->rest( 'GET', '/config' )->get_data();
 	}
 
-	/** The suggested privacy policy text Sigma registers, as in wp-admin on admin_init. */
+	/** The suggested privacy policy text Flareo AI registers, as in wp-admin on admin_init. */
 	private static function policy(): string {
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		require_once ABSPATH . 'wp-admin/includes/class-wp-privacy-policy-content.php';
@@ -70,7 +70,7 @@ final class Voice_Input_Test extends Integration_Test_Case {
 	}
 
 	public function test_the_inline_data_carries_it_before_the_panel_loads(): void {
-		if ( ! is_readable( P21_SIGMA_DIR . '/' . Widget::script_path() ) ) {
+		if ( ! is_readable( P21_FLAREO_DIR . '/' . Widget::script_path() ) ) {
 			$this->markTestSkipped( 'The inline data needs the built widget (npm run build:widget); /config is checked above.' );
 		}
 		$inline = static function (): string {

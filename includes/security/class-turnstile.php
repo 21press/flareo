@@ -2,15 +2,15 @@
 /**
  * Optional Cloudflare Turnstile on the visitor routes (§10b).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Security;
+namespace P21\Flareo\Security;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Settings;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -38,7 +38,7 @@ final class Turnstile {
 	public const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 	/** Option: hash of the key pair that passed "Test keys" (the switch needs it). */
-	public const TESTED_OPTION = 'delta_assistant_turnstile_tested';
+	public const TESTED_OPTION = 'p21_flareo_turnstile_tested';
 
 	/**
 	 * Check a visitor's token. True when Turnstile is off or the token passes.
@@ -57,7 +57,7 @@ final class Turnstile {
 		if ( '' === $token ) {
 			// No token: the widget may not have loaded the challenge because Cloudflare is down. Only
 			// then is it accepted; whether it is down is probed once and remembered for a minute.
-			return self::reachable() ? new \WP_Error( 'turnstile_required', __( 'Please confirm you are human.', 'sigma' ), array( 'status' => 403 ) ) : self::outage();
+			return self::reachable() ? new \WP_Error( 'turnstile_required', __( 'Please confirm you are human.', 'flareo' ), array( 'status' => 403 ) ) : self::outage();
 		}
 		$result = self::verify( Settings::turnstile_secret(), $token, $ip );
 		if ( $result['unreachable'] ) {
@@ -67,7 +67,7 @@ final class Turnstile {
 		if ( true !== $result['success'] ) {
 			return new \WP_Error(
 				'turnstile_failed',
-				__( 'The human check did not pass. Please try again.', 'sigma' ),
+				__( 'The human check did not pass. Please try again.', 'flareo' ),
 				array(
 					'status' => 403,
 					'codes'  => $result['codes'],
@@ -143,7 +143,7 @@ final class Turnstile {
 		if ( Repository::counter_get( 'ts:up' ) > 0 ) {
 			return true;
 		}
-		$probe = self::verify( Settings::turnstile_secret(), 'sigma-reachability' );
+		$probe = self::verify( Settings::turnstile_secret(), 'flareo-reachability' );
 		Repository::counter_add( $probe['unreachable'] ? 'ts:down' : 'ts:up', 60 );
 		return ! $probe['unreachable'];
 	}
@@ -167,7 +167,7 @@ final class Turnstile {
 	 * Admin notice: Cloudflare could not be reached 3 or more times this hour.
 	 */
 	public static function notices(): void {
-		if ( \TwentyOnePress\Sigma\Admin\Notices::is_sigma_screen() ) {
+		if ( \P21\Flareo\Admin\Notices::is_flareo_screen() ) {
 			return; // Shown inside the app there (0.2.5).
 		}
 		if ( ! current_user_can( 'manage_options' ) || ! Settings::turnstile_on() ) {
@@ -183,16 +183,16 @@ final class Turnstile {
 				sprintf(
 					/* translators: %d: events this hour. */
 					_n(
-						'Sigma: Cloudflare Turnstile could not be reached %d time this hour. Messages to your team were still accepted, with a limit of 1 per hour per visitor.',
-						'Sigma: Cloudflare Turnstile could not be reached %d times this hour. Messages to your team were still accepted, with a limit of 1 per hour per visitor.',
+						'Flareo AI: Cloudflare Turnstile could not be reached %d time this hour. Messages to your team were still accepted, with a limit of 1 per hour per visitor.',
+						'Flareo AI: Cloudflare Turnstile could not be reached %d times this hour. Messages to your team were still accepted, with a limit of 1 per hour per visitor.',
 						$count,
-						'sigma'
+						'flareo'
 					),
 					$count
 				)
 			),
-			esc_url( admin_url( 'admin.php?page=sigma#human' ) ),
-			esc_html__( 'Spam protection settings', 'sigma' )
+			esc_url( admin_url( 'admin.php?page=flareo#human' ) ),
+			esc_html__( 'Spam protection settings', 'flareo' )
 		);
 	}
 
@@ -211,7 +211,7 @@ final class Turnstile {
 				'codes' => array( '' === $site ? 'missing-site-key' : 'missing-input-secret' ),
 			);
 		}
-		$result = self::verify( $secret, 'sigma-key-test' );
+		$result = self::verify( $secret, 'flareo-key-test' );
 		$codes  = $result['codes'];
 		// A secret is accepted when Cloudflare only rejects the dummy token (or, with a test secret, passes it).
 		$ok = $result['success'] || ( $codes && ! array_diff( $codes, array( 'invalid-input-response', 'timeout-or-duplicate' ) ) );

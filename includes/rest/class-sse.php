@@ -2,12 +2,12 @@
 /**
  * Server-sent events output for streamed answers and the streaming self-test (§8.3).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Rest;
+namespace P21\Flareo\Rest;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * nginx (X-Accel-Buffering), Cloudflare and browsers from buffering or transforming it, a flush after
  * every event, and exit at the end.
  *
- * Tests capture the output with the `sigma_sse_sink` filter (a callable that gets each
+ * Tests capture the output with the `p21_flareo_sse_sink` filter (a callable that gets each
  * written string); then no headers are sent and nothing exits.
  */
 final class Sse {
@@ -47,7 +47,7 @@ final class Sse {
 		 *
 		 * @param callable|null $sink Null for the response.
 		 */
-		$sink       = \TwentyOnePress\Sigma\Hooks::filter( 'sse_sink', null );
+		$sink       = \P21\Flareo\Hooks::filter( 'sse_sink', null );
 		$this->sink = is_callable( $sink ) ? $sink : null;
 		if ( null === $this->sink ) {
 			ignore_user_abort( true ); // The visitor leaving mid-stream must not stop the answer being stored.

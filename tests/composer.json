@@ -1,6 +1,6 @@
 {
-	"name": "21press/delta-assistant-tests",
-	"description": "Test dependencies for Delta Assistant. Kept apart from the plugin's composer.json so the release zip never carries them.",
+	"name": "21press/flareo-tests",
+	"description": "Test dependencies for Flareo AI. Kept apart from the plugin's composer.json so the release zip never carries them.",
 	"type": "project",
 	"license": "GPL-2.0-or-later",
 	"require": {

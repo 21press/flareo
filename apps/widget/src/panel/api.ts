@@ -1,4 +1,4 @@
-// Client for /wp-json/sigma/v1 (the visitor routes). Visitor auth = X-DA-Token, no nonce, no cookies.
+// Client for /wp-json/p21-flareo/v1 (the visitor routes). Visitor auth = X-Flareo-Token, no nonce, no cookies.
 import type { DocLink, SiteConfig } from '../types';
 import { t } from '../i18n';
 
@@ -55,7 +55,7 @@ export function createApi(root: string, nonce?: string) {
 	function headersFor(body: unknown, token: string | undefined, accept: string): Record<string, string> {
 		const headers: Record<string, string> = { Accept: accept };
 		if (body !== undefined) headers['Content-Type'] = 'application/json';
-		if (token) headers['X-DA-Token'] = token;
+		if (token) headers['X-Flareo-Token'] = token;
 		if (nonce) headers['X-WP-Nonce'] = nonce;
 		return headers;
 	}
@@ -110,7 +110,7 @@ export function createApi(root: string, nonce?: string) {
 
 	/**
 	 * /ask as a stream (PLAN §8.3): `Accept: text/event-stream`, read with fetch + a ReadableStream reader
-	 * (EventSource can't POST or send X-DA-Token). onDelta gets plain text as it arrives. Resolves with the
+	 * (EventSource can't POST or send X-Flareo-Token). onDelta gets plain text as it arrives. Resolves with the
 	 * `done` payload (the JSON /ask shape). A response that isn't text/event-stream (old server, a host that
 	 * can't stream) is read as today's JSON. A mid-stream `error` throws an ApiError with midStream = true.
 	 * Limits: 75 s in total (the server caps at 60 s), 30 s without a byte (the server pings every 10 s).
@@ -219,7 +219,7 @@ export function createPreviewApi(config: () => SiteConfig): Api {
 	const later = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 400));
 	/** With "Try with real AI" on, the admin's answer; the widget then renders it like any answer (safe Markdown, link rules). */
 	const real = (text: string): Promise<AskResult> | null => {
-		const hook = (window as unknown as { SigmaPreviewAsk?: PreviewAsk }).SigmaPreviewAsk;
+		const hook = (window as unknown as { FlareoPreviewAsk?: PreviewAsk }).FlareoPreviewAsk;
 		// The settings screen installs the hook only while its switch is on (no wait for the next config event).
 		if (typeof hook !== 'function') return null;
 		return hook(text).then(

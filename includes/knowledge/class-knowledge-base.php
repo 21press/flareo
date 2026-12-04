@@ -3,30 +3,30 @@
  * The knowledge base (§7.6): notes the bot reads with every question. Not published on the site, but not secret:
  * every Active entry goes to the AI provider with every question, and the bot can share what's in it with any visitor.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Knowledge;
+namespace P21\Flareo\Knowledge;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Entries are the `da_knowledge` post type, kept off the site's front end: no front-end URL, no core REST,
+ * Entries are the `p21_flareo_entry` post type, kept off the site's front end: no front-end URL, no core REST,
  * no search, sitemap, feed or oEmbed, and every capability mapped to `manage_options`. The text is
  * plain Markdown in `post_content`, never rendered: the corpus reads the raw field. `publish` is
  * Active (the bot uses it, and it goes to the AI provider with every question), `draft` is Draft (never sent).
  */
 final class Knowledge_Base {
 
-	public const POST_TYPE = 'da_knowledge';
+	public const POST_TYPE = 'p21_flareo_entry';
 
 	/** Meta: the file an entry came from ('' = written here). */
-	public const META_SOURCE = '_da_source';
+	public const META_SOURCE = '_flareo_source';
 
 	/** Meta: when that file was imported (UTC). */
-	public const META_IMPORTED = '_da_imported_at';
+	public const META_IMPORTED = '_flareo_imported_at';
 
 	/** Largest entry text, in bytes (§7.6). */
 	public const MAX_BYTES = 1048576;
@@ -42,7 +42,7 @@ final class Knowledge_Base {
 	 * built from; an answer that sees another value rebuilds the knowledge block for itself (Corpus::with_current_knowledge),
 	 * so a deleted or drafted entry stops being used at once, before WP-Cron rebuilds the corpus.
 	 */
-	public const REV_OPTION = 'sigma_knowledge_rev';
+	public const REV_OPTION = 'p21_flareo_knowledge_rev';
 
 	/**
 	 * Hooks.
@@ -62,7 +62,7 @@ final class Knowledge_Base {
 		register_post_type(
 			self::POST_TYPE,
 			array(
-				'label'               => __( 'Knowledge', 'sigma' ),
+				'label'               => __( 'Knowledge', 'flareo' ),
 				'public'              => false,
 				'publicly_queryable'  => false,
 				'exclude_from_search' => true,
@@ -193,22 +193,22 @@ final class Knowledge_Base {
 	 */
 	public static function validate( string $title, string $content ) {
 		if ( ! mb_check_encoding( $title, 'UTF-8' ) ) {
-			return self::invalid( 'title', __( 'The title is not valid UTF-8 text.', 'sigma' ) );
+			return self::invalid( 'title', __( 'The title is not valid UTF-8 text.', 'flareo' ) );
 		}
 		$title = self::clean_title( $title );
 		if ( '' === $title ) {
-			return self::invalid( 'title', __( 'Give the entry a title.', 'sigma' ) );
+			return self::invalid( 'title', __( 'Give the entry a title.', 'flareo' ) );
 		}
 		if ( mb_strlen( $title ) > self::MAX_TITLE ) {
 			/* translators: %d: characters. */
-			return self::invalid( 'title', sprintf( __( 'The title can be at most %d characters.', 'sigma' ), self::MAX_TITLE ) );
+			return self::invalid( 'title', sprintf( __( 'The title can be at most %d characters.', 'flareo' ), self::MAX_TITLE ) );
 		}
 		if ( ! mb_check_encoding( $content, 'UTF-8' ) ) {
-			return self::invalid( 'content', __( 'The text is not valid UTF-8. Save the file as UTF-8 and try again.', 'sigma' ) );
+			return self::invalid( 'content', __( 'The text is not valid UTF-8. Save the file as UTF-8 and try again.', 'flareo' ) );
 		}
 		$content = self::clean_text( $content );
 		if ( strlen( $content ) > self::MAX_BYTES ) {
-			return self::invalid( 'content', __( 'The text is larger than 1 MB. Split it into smaller entries.', 'sigma' ) );
+			return self::invalid( 'content', __( 'The text is larger than 1 MB. Split it into smaller entries.', 'flareo' ) );
 		}
 		return array(
 			'title'   => $title,
@@ -225,7 +225,7 @@ final class Knowledge_Base {
 	public static function clean_source( string $source ) {
 		$source = trim( (string) preg_replace( '/[\x00-\x1F\x7F\/\\\\]+/', '', $source ) );
 		if ( mb_strlen( $source ) > 255 || ! mb_check_encoding( $source, 'UTF-8' ) ) {
-			return self::invalid( 'source', __( 'The file name is too long.', 'sigma' ) );
+			return self::invalid( 'source', __( 'The file name is too long.', 'flareo' ) );
 		}
 		return $source;
 	}
@@ -317,7 +317,7 @@ final class Knowledge_Base {
 		if ( null === self::find( $id ) ) {
 			return self::missing();
 		}
-		return wp_delete_post( $id, true ) ? true : new \WP_Error( 'delete_failed', __( 'The entry could not be deleted.', 'sigma' ), array( 'status' => 500 ) );
+		return wp_delete_post( $id, true ) ? true : new \WP_Error( 'delete_failed', __( 'The entry could not be deleted.', 'flareo' ), array( 'status' => 500 ) );
 	}
 
 	/**
@@ -651,6 +651,6 @@ final class Knowledge_Base {
 	 * A 404.
 	 */
 	private static function missing(): \WP_Error {
-		return new \WP_Error( 'not_found', __( 'There is no such entry.', 'sigma' ), array( 'status' => 404 ) );
+		return new \WP_Error( 'not_found', __( 'There is no such entry.', 'flareo' ), array( 'status' => 404 ) );
 	}
 }

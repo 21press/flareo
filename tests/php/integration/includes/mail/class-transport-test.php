@@ -1,21 +1,21 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Mail\Mailer;
-use TwentyOnePress\Sigma\Mail\Transport;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Mail\Mailer;
+use P21\Flareo\Mail\Transport;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * Built-in SMTP (§10a): only the plugin's own emails use it; status and notices.
  *
- * @covers \TwentyOnePress\Sigma\Mail\Transport
- * @covers \TwentyOnePress\Sigma\Mail\Mailer::send_test
+ * @covers \P21\Flareo\Mail\Transport
+ * @covers \P21\Flareo\Mail\Mailer::send_test
  */
 final class Transport_Test extends Integration_Test_Case {
 
@@ -31,7 +31,7 @@ final class Transport_Test extends Integration_Test_Case {
 				'smtp_username'   => 'help@example.org',
 				'smtp_password'   => 'secret-smtp-pass',
 				'mail_from_email' => 'help@example.org',
-				'mail_from_name'  => 'Delta help',
+				'mail_from_name'  => 'Acme help',
 			)
 		);
 	}
@@ -111,14 +111,14 @@ final class Transport_Test extends Integration_Test_Case {
 		wp_set_current_user( 0 );
 		[ $uuid, $token ] = $this->conversation();
 		$started          = microtime( true );
-		$response         = $this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => 'ann@example.test', 'text' => 'Stalled server' ), array( 'X-DA-Token' => $token ) );
+		$response         = $this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => 'ann@example.test', 'text' => 'Stalled server' ), array( 'X-Flareo-Token' => $token ) );
 		$took             = microtime( true ) - $started;
 		fclose( $server ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 
 		$this->assertLessThan( 45, $took, 'the handoff returns before the widget gives up' );
 		$this->assertGreaterThanOrEqual( Transport::REPLY_TIMEOUT - 1, $took, 'it waited for the reply timeout, not the 300 s default' );
 		$this->assertSame( 'emailed', $response->get_data()['status'], 'the visitor still gets "we got your message"' );
-		$this->assertSame( 'failed', ( new \TwentyOnePress\Sigma\Conversations\Repository() )->find_by_uuid( $uuid )['email_status'] );
+		$this->assertSame( 'failed', ( new \P21\Flareo\Conversations\Repository() )->find_by_uuid( $uuid )['email_status'] );
 		$this->assertSame( 300, $GLOBALS['phpmailer']->getSMTPInstance()->Timelimit, 'our reply timeout is not left on the shared mailer' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		fwrite( STDERR, sprintf( "\n[stalled-server handoff returned in %.1f s]\n", $took ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 	}

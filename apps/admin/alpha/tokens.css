@@ -189,7 +189,7 @@
 
   /* Radius mission control: one master knob drives all roundness.
      Two tiers — containers a touch rounder than controls, in the
-     softer register (approved on Delta Assistant): containers 8px,
+     softer register: containers 8px,
      controls 4px. --radius is the container knob; controls derive
      at half of it, so one dial still governs everything and
      --radius: 0 squares the whole UI. Pills (--radius-full) are
@@ -771,7 +771,7 @@ code {
   border-bottom-width: 2px;
 }
 
-/* Nav tabs: the Delta admin's main tabs (Delta 0.5 .delta-nav__group):
+/* Nav tabs: the admin's main tabs:
    icon + label, 14px/500, text colour in every state; hover = soft accent
    fill and accent text; current = 3px accent underline (always reserved,
    so the row never changes height). No gap between tabs. */

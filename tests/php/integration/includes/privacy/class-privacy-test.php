@@ -1,28 +1,28 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Privacy\Privacy;
-use TwentyOnePress\Sigma\Schema;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Privacy\Privacy;
+use P21\Flareo\Schema;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * Retention purge, exporter, eraser, and the tables themselves (§6, §11).
  *
- * @covers \TwentyOnePress\Sigma\Privacy\Privacy
- * @covers \TwentyOnePress\Sigma\Schema
+ * @covers \P21\Flareo\Privacy\Privacy
+ * @covers \P21\Flareo\Schema
  */
 final class Privacy_Test extends Integration_Test_Case {
 
 	private function handed_off( string $email ): string {
 		[ $uuid, $token ] = $this->conversation();
-		$this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => $email, 'text' => 'My question' ), array( 'X-DA-Token' => $token ) );
+		$this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => $email, 'text' => 'My question' ), array( 'X-Flareo-Token' => $token ) );
 		return $uuid;
 	}
 
@@ -67,6 +67,6 @@ final class Privacy_Test extends Integration_Test_Case {
 	}
 
 	public function test_the_purge_runs_daily(): void {
-		$this->assertNotFalse( wp_next_scheduled( 'delta_assistant_purge' ) );
+		$this->assertNotFalse( wp_next_scheduled( 'p21_flareo_purge' ) );
 	}
 }

@@ -5,7 +5,7 @@ import { SettingsScreen } from './SettingsScreen';
 import './alpha.css';
 import './styles.css';
 
-const el = document.getElementById( 'sigma-admin' );
+const el = document.getElementById( 'flareo-admin' );
 if ( el ) {
 	// The page frame's fallback (Admin_Page::render) checks this: the app is running.
 	el.dataset.mounted = '1';

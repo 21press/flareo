@@ -1,19 +1,19 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Plugin;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Plugin;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * Admin routes: who may call each one, and that keys never come back.
  *
- * @covers \TwentyOnePress\Sigma\Rest\Admin_Controller
+ * @covers \P21\Flareo\Rest\Admin_Controller
  */
 final class Admin_Controller_Test extends Integration_Test_Case {
 
@@ -71,35 +71,35 @@ final class Admin_Controller_Test extends Integration_Test_Case {
 			),
 			$response->get_data()['settings']['anthropic_key']
 		);
-		$this->assertStringNotContainsString( 'sk-ant-secret', (string) get_option( 'delta_assistant_settings' )['anthropic_key_enc'], 'stored encrypted' );
+		$this->assertStringNotContainsString( 'sk-ant-secret', (string) get_option( 'p21_flareo_settings' )['anthropic_key_enc'], 'stored encrypted' );
 	}
 
 	public function test_cloudflare_ranges_refresh_and_a_bad_download_keeps_the_old_list(): void {
 		$this->answer_http( fn( string $url ) => array( 'headers' => array(), 'cookies' => array(), 'response' => array( 'code' => 200, 'message' => '' ), 'body' => str_ends_with( $url, 'v4' ) ? "1.2.3.0/24\n" : "2001:db8::/32\n" ) );
 		$data = $this->rest( 'POST', '/admin/cloudflare-ranges/refresh' )->get_data();
 		$this->assertSame( 'refreshed', $data['source'] );
-		$this->assertSame( array( '1.2.3.0/24', '2001:db8::/32' ), \TwentyOnePress\Sigma\Security\Cloudflare::ranges() );
+		$this->assertSame( array( '1.2.3.0/24', '2001:db8::/32' ), \P21\Flareo\Security\Cloudflare::ranges() );
 
 		remove_all_filters( 'pre_http_request' );
 		$this->answer_http( fn() => array( 'headers' => array(), 'cookies' => array(), 'response' => array( 'code' => 200, 'message' => '' ), 'body' => '<html>oops</html>' ) );
 		$this->assertSame( 502, $this->rest( 'POST', '/admin/cloudflare-ranges/refresh' )->get_status() );
-		$this->assertSame( array( '1.2.3.0/24', '2001:db8::/32' ), \TwentyOnePress\Sigma\Security\Cloudflare::ranges(), 'the old list stays' );
+		$this->assertSame( array( '1.2.3.0/24', '2001:db8::/32' ), \P21\Flareo\Security\Cloudflare::ranges(), 'the old list stays' );
 	}
 
 	public function test_the_client_ip_follows_the_setting_and_the_filter_has_the_last_word(): void {
 		$_SERVER['REMOTE_ADDR']           = '172.70.1.5';
 		$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.1';
-		$this->assertSame( '198.51.100.1', \TwentyOnePress\Sigma\Security\Rate_Limiter::client_ip(), 'default auto: the header, from a Cloudflare address (§10b)' );
+		$this->assertSame( '198.51.100.1', \P21\Flareo\Security\Rate_Limiter::client_ip(), 'default auto: the header, from a Cloudflare address (§10b)' );
 		$_SERVER['REMOTE_ADDR'] = '203.0.113.50';
-		$this->assertSame( '203.0.113.50', \TwentyOnePress\Sigma\Security\Rate_Limiter::client_ip(), 'auto: a header from anywhere else is ignored' );
+		$this->assertSame( '203.0.113.50', \P21\Flareo\Security\Rate_Limiter::client_ip(), 'auto: a header from anywhere else is ignored' );
 		$this->settings( array( 'ip_source' => 'remote_addr' ) );
 		$_SERVER['REMOTE_ADDR'] = '172.70.1.5';
-		$this->assertSame( '172.70.1.5', \TwentyOnePress\Sigma\Security\Rate_Limiter::client_ip(), 'remote_addr never reads the header' );
-		$this->assertTrue( \TwentyOnePress\Sigma\Security\Cloudflare::behind(), 'and Settings warns: requests come from Cloudflare' );
+		$this->assertSame( '172.70.1.5', \P21\Flareo\Security\Rate_Limiter::client_ip(), 'remote_addr never reads the header' );
+		$this->assertTrue( \P21\Flareo\Security\Cloudflare::behind(), 'and Settings warns: requests come from Cloudflare' );
 		$this->settings( array( 'ip_source' => 'cloudflare' ) );
-		$this->assertSame( '198.51.100.1', \TwentyOnePress\Sigma\Security\Rate_Limiter::client_ip() );
-		add_filter( 'sigma_client_ip', static fn() => '192.0.2.99' );
-		$this->assertSame( '192.0.2.99', \TwentyOnePress\Sigma\Security\Rate_Limiter::client_ip() );
+		$this->assertSame( '198.51.100.1', \P21\Flareo\Security\Rate_Limiter::client_ip() );
+		add_filter( 'p21_flareo_client_ip', static fn() => '192.0.2.99' );
+		$this->assertSame( '192.0.2.99', \P21\Flareo\Security\Rate_Limiter::client_ip() );
 		unset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
 	}
 
@@ -111,7 +111,7 @@ final class Admin_Controller_Test extends Integration_Test_Case {
 
 	public function test_a_transcript_reads_back_without_the_token_hash(): void {
 		[ $uuid, $token ] = $this->conversation();
-		$this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => 'ann@example.test', 'text' => 'Hello' ), array( 'X-DA-Token' => $token ) );
+		$this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => 'ann@example.test', 'text' => 'Hello' ), array( 'X-Flareo-Token' => $token ) );
 		$data = $this->rest( 'GET', "/admin/conversations/{$uuid}" )->get_data();
 		$this->assertArrayNotHasKey( 'token_hash', $data['conversation'] );
 		$this->assertSame( 'Hello', $data['messages'][0]['body'] );

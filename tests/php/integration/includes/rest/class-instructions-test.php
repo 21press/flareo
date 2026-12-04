@@ -1,24 +1,24 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\AI\Answerer;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Schema;
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Schema;
+use P21\Flareo\Settings;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * Editable instructions (§7.7): the setting, the read-only parts in Settings, and "Try with real AI".
  *
- * @covers \TwentyOnePress\Sigma\Rest\Admin_Controller
- * @covers \TwentyOnePress\Sigma\AI\Answerer
- * @covers \TwentyOnePress\Sigma\Settings
+ * @covers \P21\Flareo\Rest\Admin_Controller
+ * @covers \P21\Flareo\AI\Answerer
+ * @covers \P21\Flareo\Settings
  */
 final class Instructions_Test extends Integration_Test_Case {
 
@@ -48,7 +48,7 @@ final class Instructions_Test extends Integration_Test_Case {
 	public function test_saving_instructions_caps_them_and_stores_the_default_as_empty(): void {
 		$this->assertSame( 200, $this->rest( 'POST', '/admin/settings', array( 'instructions' => 'Be cheerful, {bot_name}.' ) )->get_status() );
 		$this->assertSame( 'Be cheerful, {bot_name}.', Settings::get( 'instructions' ) );
-		$this->assertStringStartsWith( 'Be cheerful, Sigma.', Answerer::rules() );
+		$this->assertStringStartsWith( 'Be cheerful, Assistant.', Answerer::rules() );
 		$this->assertNotFalse( wp_next_scheduled( Corpus::CRON_REBUILD ), 'the counted prefix changed: rebuild' );
 
 		$too_long = $this->rest( 'POST', '/admin/settings', array( 'instructions' => str_repeat( 'a', 4001 ) ) );
@@ -68,7 +68,7 @@ final class Instructions_Test extends Integration_Test_Case {
 		$this->settings( array( 'instructions' => 'Saved text.' ) );
 		$seen = '';
 		add_filter(
-			'sigma_rules',
+			'p21_flareo_rules',
 			static function ( string $rules ) use ( &$seen ): string {
 				$seen = $rules;
 				return $rules;
@@ -86,7 +86,7 @@ final class Instructions_Test extends Integration_Test_Case {
 		$this->assertStringContainsString( 'Snippets', $data['body'] );
 		$this->assertTrue( $data['answered'] );
 		$this->assertSame( array( 'body', 'links', 'answered', 'handoff_requested', 'kb', 'meta' ), array_keys( $data ) );
-		$this->assertStringStartsWith( 'UNSAVED: answer like a pirate, Sigma.', $seen, 'the unsaved text reached the prompt' );
+		$this->assertStringStartsWith( 'UNSAVED: answer like a pirate, Assistant.', $seen, 'the unsaved text reached the prompt' );
 		$this->assertStringContainsString( '[[NOT_IN_DOCS]]', $seen, 'with the system rules after it' );
 		$this->assertSame( 'Saved text.', Settings::get( 'instructions' ), 'nothing saved' );
 		$this->assertSame( $before, (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Schema::conversations() ), 'no conversation stored' ); // phpcs:ignore WordPress.DB
@@ -99,7 +99,7 @@ final class Instructions_Test extends Integration_Test_Case {
 				'instructions' => '',
 			)
 		);
-		$this->assertStringStartsWith( 'Your name is Sigma.', $seen, "'' : the default" );
+		$this->assertStringStartsWith( 'Your name is Assistant.', $seen, "'' : the default" );
 	}
 
 	public function test_preview_is_admin_only_validated_and_limited_to_20_an_hour(): void {
@@ -129,6 +129,6 @@ final class Instructions_Test extends Integration_Test_Case {
 	public function test_a_preview_that_never_reached_the_provider_is_not_counted(): void {
 		$this->settings( array( 'ai_enabled' => false ) );
 		$this->assertSame( 503, $this->preview( array( 'question' => 'Hi' ) )->get_status() );
-		$this->assertSame( 0, \TwentyOnePress\Sigma\Conversations\Repository::counter_get( 'rl:preview_admin_hour:u' . get_current_user_id() ) );
+		$this->assertSame( 0, \P21\Flareo\Conversations\Repository::counter_get( 'rl:preview_admin_hour:u' . get_current_user_id() ) );
 	}
 }

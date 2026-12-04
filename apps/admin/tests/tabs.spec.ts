@@ -1,9 +1,9 @@
 // Settings tabs (owner, 0.2.5): the current tab's indicator has square ends and lies exactly on the divider under the
 // tab row, so under the current tab there is only the accent colour, no grey line. Light, dark, and another wp-admin
-// colour scheme (Sunrise, set as WordPress does through --wp-admin-theme-color). DA_SHOTS=<dir> saves the tab row.
+// colour scheme (Sunrise, set as WordPress does through --wp-admin-theme-color). FLAREO_SHOTS=<dir> saves the tab row.
 import { expect, test, type Page } from '@playwright/test';
 
-const shots = process.env.DA_SHOTS;
+const shots = process.env.FLAREO_SHOTS;
 
 /** Pixels of a screenshot region, decoded in the page (no image library needed). */
 async function pixels( page: Page, clip: { x: number; y: number; width: number; height: number } ) {
@@ -89,9 +89,9 @@ test( 'the current tab\'s indicator is square and covers the divider: light @mob
 } );
 
 test( 'the same in dark mode @mobile', async ( { page } ) => {
-	await page.addInitScript( () => localStorage.setItem( 'sigma-admin-theme', 'dark' ) );
+	await page.addInitScript( () => localStorage.setItem( 'flareo-admin-theme', 'dark' ) );
 	await page.goto( '/?screen=settings#agent' );
-	await expect( page.locator( '.sigma-admin[data-theme="dark"]' ) ).toBeVisible();
+	await expect( page.locator( '.flareo-admin[data-theme="dark"]' ) ).toBeVisible();
 	await check( page, 'dark' );
 } );
 

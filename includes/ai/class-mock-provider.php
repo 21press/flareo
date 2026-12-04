@@ -2,12 +2,12 @@
 /**
  * A provider with no AI, for local sites and tests.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\AI;
+namespace P21\Flareo\AI;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -112,7 +112,7 @@ final class Mock_Provider implements Streaming_Provider {
 		 *
 		 * @param int $pause Microseconds.
 		 */
-		$pause = (int) \TwentyOnePress\Sigma\Hooks::filter( 'mock_stream_pause', 40000 );
+		$pause = (int) \P21\Flareo\Hooks::filter( 'mock_stream_pause', 40000 );
 		foreach ( mb_str_split( $answer->text, 12 ) as $piece ) {
 			$on_text( $piece );
 			if ( $pause > 0 ) {

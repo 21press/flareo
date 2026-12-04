@@ -18,7 +18,7 @@ type Recognition = {
 };
 type RecognitionCtor = new () => Recognition;
 
-const OFF_KEY = 'delta-assistant:voice-off'; // sessionStorage: dictation failed for this visit (legacy key prefix)
+const OFF_KEY = 'flareo:voice-off'; // sessionStorage: dictation failed for this visit (legacy key prefix)
 const SILENCE_MS = 8000;
 
 function ctor(): RecognitionCtor | null {

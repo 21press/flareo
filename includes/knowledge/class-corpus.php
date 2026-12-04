@@ -2,23 +2,23 @@
 /**
  * Builds, hashes and stores the docs corpus (§7.3).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Knowledge;
+namespace P21\Flareo\Knowledge;
 
-use TwentyOnePress\Sigma\AI\Anthropic_Provider;
-use TwentyOnePress\Sigma\AI\Answerer;
-use TwentyOnePress\Sigma\AI\Prompt;
-use TwentyOnePress\Sigma\Settings;
+use P21\Flareo\AI\Anthropic_Provider;
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\AI\Prompt;
+use P21\Flareo\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * The whole set of published docs of the source post types, as one text block in a stable order,
- * so it can sit in a cached prompt prefix. Stored in `delta_assistant_corpus` (autoload no).
+ * so it can sit in a cached prompt prefix. Stored in `p21_flareo_corpus` (autoload no).
  *
  * Active knowledge base entries (§7.6) are always part of it, ahead of the docs, in their own
  * `<knowledge>` block that sits in the cached prefix in both modes. They are read from the raw
@@ -29,13 +29,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Corpus {
 
-	public const OPTION = 'delta_assistant_corpus';
+	public const OPTION = 'p21_flareo_corpus';
 
 	/** A small record of the last good build, so a request can check for a corpus without loading it. */
-	public const META_OPTION  = 'delta_assistant_corpus_meta';
-	public const CRON_REBUILD = 'delta_assistant_rebuild_corpus';
+	public const META_OPTION  = 'p21_flareo_corpus_meta';
+	public const CRON_REBUILD = 'p21_flareo_rebuild_corpus';
 
-	/** Characters per token when no exact count exists: measured 2.8 on Delta's docs (§7.4). */
+	/** Characters per token when no exact count exists: measured 2.8 on English product docs (§7.4). */
 	private const CHARS_PER_TOKEN = 2.8;
 
 	/**
@@ -199,7 +199,7 @@ final class Corpus {
 		 *
 		 * @param string $mode whole|retrieval.
 		 */
-		$forced = (string) \TwentyOnePress\Sigma\Hooks::filter( 'corpus_mode', $corpus['mode'] );
+		$forced = (string) \P21\Flareo\Hooks::filter( 'corpus_mode', $corpus['mode'] );
 		if ( in_array( $forced, array( 'whole', 'retrieval' ), true ) ) {
 			$corpus['mode'] = $forced;
 		}

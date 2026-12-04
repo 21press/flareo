@@ -1,31 +1,31 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Mail\Smtp_Check;
-use TwentyOnePress\Sigma\Plugin;
-use TwentyOnePress\Sigma\Privacy\Privacy;
-use TwentyOnePress\Sigma\Security\Turnstile;
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Mail\Smtp_Check;
+use P21\Flareo\Plugin;
+use P21\Flareo\Privacy\Privacy;
+use P21\Flareo\Security\Turnstile;
+use P21\Flareo\Settings;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * §10b: Turnstile, SMTP targets and password reuse, the corpus as a visitor, secrets at rest,
  * uninstall, the exporter, the 0.1.7 migration.
  *
- * @covers \TwentyOnePress\Sigma\Security\Turnstile
- * @covers \TwentyOnePress\Sigma\Settings
- * @covers \TwentyOnePress\Sigma\Mail\Smtp_Check
- * @covers \TwentyOnePress\Sigma\Knowledge\Corpus
- * @covers \TwentyOnePress\Sigma\Privacy\Privacy
- * @covers \TwentyOnePress\Sigma\Plugin
+ * @covers \P21\Flareo\Security\Turnstile
+ * @covers \P21\Flareo\Settings
+ * @covers \P21\Flareo\Mail\Smtp_Check
+ * @covers \P21\Flareo\Knowledge\Corpus
+ * @covers \P21\Flareo\Privacy\Privacy
+ * @covers \P21\Flareo\Plugin
  */
 final class Hardening_Admin_Test extends Integration_Test_Case {
 
@@ -76,7 +76,7 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 				'email' => 'ann@example.test',
 				'text'  => 'Please help.',
 			),
-			array( 'X-DA-Token' => $token )
+			array( 'X-Flareo-Token' => $token )
 		);
 	}
 
@@ -224,7 +224,7 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 		$bad = $this->rest( 'POST', '/admin/turnstile/test' )->get_data();
 		$this->assertFalse( $bad['ok'] );
 		$this->assertSame( array( 'invalid-input-secret' ), $bad['codes'] );
-		$this->assertSame( 'sigma-key-test', $this->http[0]['args']['body']['response'], 'a dummy token' );
+		$this->assertSame( 'flareo-key-test', $this->http[0]['args']['body']['response'], 'a dummy token' );
 		$this->assertSame( 400, $this->rest( 'POST', '/admin/settings', array( 'turnstile_enabled' => true ) )->get_status() );
 
 		remove_all_filters( 'pre_http_request' );
@@ -336,7 +336,7 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 		$this->assertNull( Smtp_Check::refused_target( 'mailpit.test', array( '127.0.0.1' ), 1025, 'none', false ), 'a local site may test its mail catcher' );
 		$this->assertStringContainsString( 'Port 8080', (string) Smtp_Check::refused_target( 'smtp.example.org', array( '93.184.216.34' ), 8080, 'starttls', true ) );
 
-		add_filter( 'sigma_smtp_allow_private', '__return_false' ); // As on a production site.
+		add_filter( 'p21_flareo_smtp_allow_private', '__return_false' ); // As on a production site.
 		foreach ( array( '127.0.0.1', '10.0.0.5', '192.168.1.10', '169.254.169.254', '0.0.0.0', '::1', 'fd00::1' ) as $ip ) {
 			$this->assertNotNull( Smtp_Check::refused_target( 'smtp.example.org', array( $ip ), 587, 'starttls', true ), $ip );
 		}
@@ -368,22 +368,22 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 	}
 
 	public function test_only_viewable_post_types_can_be_sources(): void {
-		register_post_type( 'da_internal_note', array( 'public' => false ) );
+		register_post_type( 'flareo_internal_note', array( 'public' => false ) );
 		self::factory()->post->create(
 			array(
-				'post_type'    => 'da_internal_note',
+				'post_type'    => 'flareo_internal_note',
 				'post_status'  => 'publish',
 				'post_title'   => 'Internal note',
 				'post_content' => 'INTERNAL-ONLY',
 			)
 		);
 		$this->doc( 'Public doc', '<p>Public.</p>' );
-		$this->settings( array( 'sources' => array( 'post', 'da_internal_note' ) ) );
+		$this->settings( array( 'sources' => array( 'post', 'flareo_internal_note' ) ) );
 		$this->assertSame( array( 'post' ), array_values( (array) Settings::get( 'sources' ) ) );
 		$this->assertStringNotContainsString( 'INTERNAL-ONLY', (string) wp_json_encode( Corpus::build() ) );
 		$types = array_column( (array) $this->rest( 'GET', '/admin/settings' )->get_data()['post_types'], 'name' );
-		$this->assertNotContains( 'da_internal_note', $types );
-		unregister_post_type( 'da_internal_note' );
+		$this->assertNotContains( 'flareo_internal_note', $types );
+		unregister_post_type( 'flareo_internal_note' );
 	}
 
 	public function test_a_key_that_cannot_be_decrypted_is_unreadable_not_set(): void {
@@ -397,25 +397,12 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 		$this->assertSame( 'unreadable', $status['source'] );
 	}
 
-	public function test_secrets_are_encrypted_with_the_wp_salt_key_and_migrate_017_moves_ip_source(): void {
+	public function test_secrets_are_encrypted_with_the_wp_salt_key(): void {
 		$this->settings( array( 'smtp_password' => 'salted-pass', 'mail_transport' => 'php' ) );
 		$enc = (string) Settings::get( 'smtp_password_enc' );
 		$this->assertStringNotContainsString( 'salted-pass', $enc );
 		$this->assertSame( 'salted-pass', Settings::decrypt( $enc ) );
-
-		$stored              = get_option( Settings::OPTION );
-		$stored['ip_source'] = 'remote_addr';
-		update_option( Settings::OPTION, $stored );
-		Settings::flush();
-		update_option( Plugin::VERSION_OPTION, '0.1.5' ); // Any version before 0.1.7.
-		Plugin::maybe_version_change();
-		$this->assertSame( 'auto', Settings::get( 'ip_source' ) );
-		$this->assertSame( 'salted-pass', Settings::smtp_password(), 'rekeyed and still readable' );
-		$this->assertSame( P21_SIGMA_VERSION, get_option( Plugin::VERSION_OPTION ) );
-
-		$this->settings( array( 'ip_source' => 'remote_addr' ) );
-		Plugin::maybe_version_change();
-		$this->assertSame( 'remote_addr', Settings::get( 'ip_source' ), 'a choice made after the update stays' );
+		$this->assertSame( 'salted-pass', Settings::smtp_password() );
 	}
 
 	public function test_the_exporter_returns_every_message_past_500(): void {
@@ -424,7 +411,7 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 		$this->assertSame( 200, $this->handoff( $uuid, $token, array( 'email' => 'big@example.test' ) )->get_status() );
 		$conversation = $repo->find_by_uuid( $uuid );
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . \TwentyOnePress\Sigma\Schema::messages() . ' WHERE conversation_id = %d', (int) $conversation['id'] ) ); // phpcs:ignore WordPress.DB
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . \P21\Flareo\Schema::messages() . ' WHERE conversation_id = %d', (int) $conversation['id'] ) ); // phpcs:ignore WordPress.DB
 		for ( $i = 1; $i <= 1203; $i++ ) {
 			$repo->add_message( (int) $conversation['id'], 0 === $i % 2 ? 'bot' : 'visitor', 'message-' . $i . '-end' );
 		}
@@ -444,23 +431,23 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 				'smtp_password'       => 'smtp-secret',
 				'turnstile_site_key'  => self::TEST_SITE_KEY,
 				'turnstile_secret'    => self::TEST_SECRET,
-				'bot_name'            => 'Remy',
+				'bot_name'            => 'Rio',
 			)
 		);
 		$this->assertTrue( Settings::key_status( 'anthropic' )['set'] );
 		[ $uuid ] = $this->conversation();
 		try {
 			if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-				define( 'WP_UNINSTALL_PLUGIN', 'sigma/sigma.php' );
+				define( 'WP_UNINSTALL_PLUGIN', 'flareo/flareo.php' );
 			}
 			require dirname( __DIR__, 5 ) . '/uninstall.php';
 			$stored = (array) get_option( Settings::OPTION );
 			foreach ( array( 'anthropic_key_enc', 'anthropic_key_last4', 'openai_key_enc', 'smtp_password_enc', 'turnstile_secret_enc', 'turnstile_last4' ) as $secret ) {
 				$this->assertArrayNotHasKey( $secret, $stored, $secret );
 			}
-			$this->assertSame( 'Remy', $stored['bot_name'], 'other settings stay with keep-data' );
+			$this->assertSame( 'Rio', $stored['bot_name'], 'other settings stay with keep-data' );
 			$this->assertNotNull( ( new Repository() )->find_by_uuid( $uuid ), 'chats stay with keep-data' );
-			$this->assertFalse( wp_next_scheduled( 'delta_assistant_purge' ) );
+			$this->assertFalse( wp_next_scheduled( 'p21_flareo_purge' ) );
 		} finally {
 			get_role( 'administrator' )->add_cap( Plugin::CAP_VIEW ); // Roles live in memory past the rollback.
 		}

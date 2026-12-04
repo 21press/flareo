@@ -15,23 +15,25 @@ jobs:
     steps:
       - uses: actions/checkout@master
 
-      - name: Install Composer dependencies
-        uses: php-actions/composer@v6
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
         with:
-            version: 2
-            php_version: '8.0'
-            dev: no
+            php-version: '8.2'
+            tools: composer
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --no-interaction --no-progress --optimize-autoloader
 
       - name: Setup Node
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v4
         with:
             node-version: '22'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci && npm --prefix apps/widget ci
 
       - name: Prepare release build
-        run: npm run package-only
+        run: npm run build
 
       - name: WordPress Plugin Deploy
         uses: 10up/action-wordpress-plugin-deploy@master

@@ -1,11 +1,11 @@
 <?php
 /**
- * Plugin Name: Delta Assistant dev: doc and integration post types
- * Description: Local test sites only. Registers the `doc` and `integration` post types that deltatheme.com has, with the same URLs (/docs/…, /integrations/…), so docs imported from staging (tests/bin/import-docs.php) live where they do on the real site.
+ * Plugin Name: Acme Assistant dev: doc and integration post types
+ * Description: Local test sites only. Registers the `doc` and `integration` post types that acme.example has, with the same URLs (/docs/…, /integrations/…), so docs imported from staging (tests/bin/import-docs.php) live where they do on the real site.
  *
  * Copy to wp-content/mu-plugins/ of a local site. Never ships: tests/ is not in the release zip.
  *
- * @package TwentyOnePress\Delta_Assistant\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );

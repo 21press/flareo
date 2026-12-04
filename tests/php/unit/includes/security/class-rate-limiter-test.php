@@ -1,19 +1,19 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
 use Brain\Monkey\Functions;
-use TwentyOnePress\Sigma\Security\Rate_Limiter;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\Security\Rate_Limiter;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
- * @covers \TwentyOnePress\Sigma\Security\Rate_Limiter
+ * @covers \P21\Flareo\Security\Rate_Limiter
  */
 final class Rate_Limiter_Test extends Unit_Test_Case {
 

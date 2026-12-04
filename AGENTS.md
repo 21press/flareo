@@ -3,17 +3,21 @@
 Build and test rules for this repository. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to send a change.
 
 ## Code
-- PHP 8.2+, WordPress 6.9+, `declare( strict_types=1 )`, namespace `TwentyOnePress\Sigma`, text domain `sigma`. WordPress Coding Standards (`npm run lint:php`).
+- PHP 8.2+, WordPress 6.9+, `declare( strict_types=1 )`, namespace `P21\Flareo`, text domain `flareo` (the wp.org slug). WordPress Coding Standards (`npm run lint:php`). The main file stays `flareo.php`.
 - Admin app: React + Vite + TypeScript in `apps/admin`, using WordPress's own React (`wp-element`). Visitor widget: TypeScript, shadow DOM, in `apps/widget`, nothing heavier than Preact; `widget.js` stays under 8 KB gzip.
 - Only `includes/conversations/class-repository.php` touches the plugin's tables.
 - Model output is never put into `innerHTML`; it is rendered as text or through the safe Markdown renderer.
 - Sanitize input, escape output, check capabilities and verify nonces on every write. Use WordPress APIs before custom code.
-- Storage names keep the legacy prefix (`delta_assistant_*` options, `{prefix}da_*` tables, `da_knowledge`): never rename them. Tables change only by additive migrations.
+- Everything is prefixed: options, meta, cron hooks, filters and capabilities `p21_flareo_*`, tables `{prefix}p21_flareo_*`, post type `p21_flareo_entry`, REST `p21-flareo/v1`, constants `P21_FLAREO_*`, CSS custom properties and classes `--flareo-*` / `flareo-*`. Tables change only by additive migrations (`Schema::VERSION`).
+- WordPress.org rules (PLAN §9a) are a release gate: no updater or code from other servers, no remote JS/CSS/fonts except a documented service (Turnstile), no outside request until the admin connects a provider or opts in, every external service listed in readme.txt "External services". Run Plugin Check before every release.
 
 ## Tests
 - `npm test` (PHP unit), `npm run test:int` (WordPress integration, Docker via wp-env) or `npm run test:int:local` (a local MySQL; see `tests/bin/int-local.mjs`).
 - `npm --prefix apps/widget test` and the admin Playwright tests (`apps/admin`).
 - Every change comes with tests. A change to the REST API, the stored data or the security rules needs a test that pins it.
+
+## Security
+- Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
 ## Git
 - Work on a branch and open a pull request to `main`; another person reviews it.

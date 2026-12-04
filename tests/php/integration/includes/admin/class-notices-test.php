@@ -1,24 +1,23 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Admin\Admin_Page;
-use TwentyOnePress\Sigma\Admin\Notices;
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Mail\Transport;
-use TwentyOnePress\Sigma\Plugin;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Admin\Admin_Page;
+use P21\Flareo\Admin\Notices;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Mail\Transport;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
- * 0.2.5: Sigma's notices travel in the boot data of its screens (SigmaAdmin.notices) and show in the app's
+ * 0.2.5: Flareo AI's notices travel in the boot data of its screens (FlareoAdmin.notices) and show in the app's
  * content column, never as classic admin notices there (WordPress moves those into the page header).
  *
- * @covers \TwentyOnePress\Sigma\Admin\Notices
+ * @covers \P21\Flareo\Admin\Notices
  */
 final class Notices_Test extends Integration_Test_Case {
 
@@ -41,9 +40,8 @@ final class Notices_Test extends Integration_Test_Case {
 		return (string) ob_get_clean();
 	}
 
-	/** Conditions for the bot-renamed, mail-failing, handoffs-failed and turnstile-outage notices. */
+	/** Conditions for the mail-failing, handoffs-failed and turnstile-outage notices. */
 	private function conditions(): void {
-		update_option( Plugin::NAME_NOTICE, 1 );
 		update_option(
 			Transport::STATUS_OPTION,
 			array(
@@ -61,7 +59,7 @@ final class Notices_Test extends Integration_Test_Case {
 				'email' => 'ann@example.test',
 				'text'  => 'Please help',
 			),
-			array( 'X-DA-Token' => $token )
+			array( 'X-Flareo-Token' => $token )
 		);
 		remove_all_filters( 'pre_wp_mail' );
 		$this->settings(
@@ -77,7 +75,7 @@ final class Notices_Test extends Integration_Test_Case {
 	public function test_each_notice_has_the_contract_shape_and_admin_links(): void {
 		$this->conditions();
 		$notices = self::by_id();
-		foreach ( array( 'bot-renamed', 'mail-failing', 'handoffs-failed', 'turnstile-outage' ) as $id ) {
+		foreach ( array( 'mail-failing', 'handoffs-failed', 'turnstile-outage' ) as $id ) {
 			$this->assertArrayHasKey( $id, $notices, $id );
 			$this->assertContains( $notices[ $id ]['tone'], array( 'info', 'success', 'warning', 'danger' ) );
 			$this->assertTrue( $notices[ $id ]['dismissible'] );
@@ -88,20 +86,19 @@ final class Notices_Test extends Integration_Test_Case {
 			}
 		}
 		$this->assertSame( 1, (int) preg_match( '/^1 handoff email was not sent\.$/', $notices['handoffs-failed']['text'] ) );
-		$this->assertSame( admin_url( 'admin.php?page=sigma-conversations' ), $notices['handoffs-failed']['action']['url'] );
-		$this->assertSame( admin_url( 'admin.php?page=sigma#human' ), $notices['mail-failing']['action']['url'] );
+		$this->assertSame( admin_url( 'admin.php?page=flareo-conversations' ), $notices['handoffs-failed']['action']['url'] );
+		$this->assertSame( admin_url( 'admin.php?page=flareo#human' ), $notices['mail-failing']['action']['url'] );
 		$this->assertSame( 'danger', $notices['mail-failing']['tone'] );
 
-		$this->assertArrayNotHasKey( 'bot-renamed', self::by_id(), 'one-time: used up when delivered' );
-		$this->assertArrayHasKey( 'handoffs-failed', self::by_id( 'conversations' ), 'every Sigma screen' );
+		$this->assertArrayHasKey( 'handoffs-failed', self::by_id( 'conversations' ), 'every Flareo AI screen' );
 		$this->assertArrayHasKey( 'turnstile-outage', self::by_id( 'knowledge' ) );
 	}
 
-	public function test_on_sigma_screens_nothing_is_printed_by_admin_notices_but_elsewhere_the_classic_notices_stay(): void {
+	public function test_on_flareo_screens_nothing_is_printed_by_admin_notices_but_elsewhere_the_classic_notices_stay(): void {
 		$this->conditions();
 		foreach ( array( Admin_Page::SLUG, Admin_Page::KNOWLEDGE, Admin_Page::CONVERSATIONS ) as $page ) {
 			$html = self::classic( $page );
-			foreach ( array( 'now called Sigma', 'emails failed to send', 'handoff email', 'Turnstile could not be reached' ) as $text ) {
+			foreach ( array( 'emails failed to send', 'handoff email', 'Turnstile could not be reached' ) as $text ) {
 				$this->assertStringNotContainsString( $text, $html, "{$page}: {$text}" );
 			}
 		}
@@ -109,10 +106,9 @@ final class Notices_Test extends Integration_Test_Case {
 		$this->assertStringContainsString( 'emails failed to send', $html, 'the Dashboard keeps the classic notice' );
 		$this->assertStringContainsString( 'handoff email was not sent', $html );
 		$this->assertStringContainsString( 'Turnstile could not be reached', $html );
-		$this->assertStringNotContainsString( 'now called Sigma', $html, 'the rename is only told inside Sigma' );
 	}
 
-	public function test_dismissing_hides_a_condition_until_it_changes_and_the_one_time_notice_for_good(): void {
+	public function test_dismissing_hides_a_condition_until_it_changes(): void {
 		$this->conditions();
 		$this->assertSame( array( 'dismissed' => true ), $this->rest( 'POST', '/admin/notices/handoffs-failed/dismiss' )->get_data() );
 		$this->assertArrayNotHasKey( 'handoffs-failed', self::by_id() );
@@ -127,13 +123,9 @@ final class Notices_Test extends Integration_Test_Case {
 				'email' => 'bo@example.test',
 				'text'  => 'Again',
 			),
-			array( 'X-DA-Token' => $token )
+			array( 'X-Flareo-Token' => $token )
 		);
 		$this->assertSame( '2 handoff emails were not sent.', self::by_id()['handoffs-failed']['text'] ?? '', 'back when the count changes' );
-
-		update_option( Plugin::NAME_NOTICE, 1 );
-		$this->assertSame( 200, $this->rest( 'POST', '/admin/notices/bot-renamed/dismiss' )->get_status() );
-		$this->assertFalse( get_option( Plugin::NAME_NOTICE ) );
 
 		$other = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		wp_set_current_user( $other );
@@ -151,19 +143,25 @@ final class Notices_Test extends Integration_Test_Case {
 	}
 
 	public function test_the_boot_data_carries_the_notices(): void {
-		if ( ! is_readable( P21_SIGMA_DIR . '/build/admin/admin.js' ) ) {
+		if ( ! is_readable( P21_FLAREO_DIR . '/build/admin/admin.js' ) ) {
 			$this->markTestSkipped( 'The admin app is not built here; enqueue() needs build/admin/admin.js.' );
 		}
-		update_option( Plugin::NAME_NOTICE, 1 );
+		update_option(
+			Transport::STATUS_OPTION,
+			array(
+				'consecutive_failures' => 3,
+				'last_error_at'        => '2026-11-24 10:00:00',
+			)
+		);
 		Admin_Page::menu();
 		$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- A fresh registry, as on a page load.
 		try {
 			wp_scripts();
 			Admin_Page::enqueue( 'toplevel_page_' . Admin_Page::SLUG );
-			$before = implode( "\n", (array) wp_scripts()->get_data( 'sigma-admin', 'before' ) );
+			$before = implode( "\n", (array) wp_scripts()->get_data( 'flareo-admin', 'before' ) );
 		} finally {
 			$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
-		$this->assertMatchesRegularExpression( '/"notices":\[\{"id":"bot-renamed","tone":"info","text":"Your bot is now called Sigma/', $before );
+		$this->assertMatchesRegularExpression( '/"notices":\[\{"id":"mail-failing","tone":"danger","text":"The last 3 emails failed to send/', $before );
 	}
 }

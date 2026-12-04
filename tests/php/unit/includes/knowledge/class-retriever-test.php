@@ -1,18 +1,18 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
-use TwentyOnePress\Sigma\Knowledge\Retriever;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\Knowledge\Retriever;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
- * @covers \TwentyOnePress\Sigma\Knowledge\Retriever
+ * @covers \P21\Flareo\Knowledge\Retriever
  */
 final class Retriever_Test extends Unit_Test_Case {
 

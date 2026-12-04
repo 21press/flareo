@@ -6,30 +6,30 @@ import { launcherCss } from './bubble-css';
 import { OPEN_KEY } from './keys';
 import { consentGuard, keepOnTop } from './stacking';
 import { teaserAndPulse } from './teaser';
-import { paintRemy } from './remy-icon';
+import { paintBotIcon } from './bot-icon';
 import type { Brand, BootData, MountContext, PanelApi } from './types';
 import { t } from './i18n';
 
 declare const __PANEL_FILE__: string;
 
 type PanelGlobal = { mount(ctx: MountContext): PanelApi };
-type Win = Window & { SigmaWidget?: BootData; SigmaPanel?: PanelGlobal; __daBooted?: 1 };
+type Win = Window & { FlareoWidget?: BootData; FlareoPanel?: PanelGlobal; __daBooted?: 1 };
 
 const SVG = (cls: string, d: string, w = '1.5') =>
 	`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-/** The launcher shows Remy's icon (plan §8.8): one span.i-chat painted by remy-icon.ts, like every other place. */
+/** The launcher shows the bot's icon (plan §8.8): one span.i-chat painted by bot-icon.ts, like every other place. */
 const launcherIcon = (boot: BootData, name?: string | null, url?: string | null) => {
 	const el = document.createElement('span');
 	el.className = 'i-chat';
-	paintRemy(el, name ?? boot.brand?.launcher_icon, url ?? boot.bot_avatar_url);
+	paintBotIcon(el, name ?? boot.brand?.launcher_icon, url ?? boot.bot_avatar_url);
 	return el;
 };
-const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="da-spin" aria-hidden="true"></span>';
+const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flareo-spin" aria-hidden="true"></span>';
 
 (() => {
 	const w = window as Win;
 	if (w.__daBooted) return;
-	const boot = w.SigmaWidget;
+	const boot = w.FlareoWidget;
 	if (!boot || typeof boot.root !== 'string' || !boot.root) return;
 	w.__daBooted = 1;
 	// Admin live preview (BootData.preview): never set on the site, see types.ts.
@@ -39,13 +39,13 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="da-sp
 	const scriptUrl = (self && self.src) || '';
 
 	const start = () => {
-		const host = document.createElement('sigma-chat');
+		const host = document.createElement('flareo-chat');
 		// Hard reset against theme rules that target any element (* {…}, body > * {…}).
 		// Fixed, max z-index, last child of <body> (PLAN v1.6 §8.1): above everything, ties won by DOM order.
 		host.setAttribute('style', 'all:initial!important;display:block!important;position:fixed!important;z-index:2147483647!important;top:0!important;left:0!important;width:0!important;height:0!important');
 		const shadow = host.attachShadow({ mode: 'open' });
 
-		// Light/dark (SPEC §3): brand.scheme forces it; "auto" follows <html data-theme> (Delta's toggle), else the OS.
+		// Light/dark (SPEC §3): brand.scheme forces it; "auto" follows <html data-theme> (a theme's own toggle), else the OS.
 		let pref: Brand['scheme'] = boot.brand?.scheme;
 		const mq = matchMedia('(prefers-color-scheme: light)');
 		const setScheme = (p?: Brand['scheme']) => {
@@ -71,7 +71,7 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="da-sp
 		// Static, trusted markup only (icons). No server data ever goes through innerHTML.
 		const launcher = document.createElement('button');
 		launcher.type = 'button';
-		launcher.className = 'da-launcher';
+		launcher.className = 'flareo-launcher';
 		const label = boot.brand?.name ? /* translators: %s: the chat box's name. */ t('Open %s', boot.brand.name) : t('Open help');
 		launcher.setAttribute('aria-label', label);
 		launcher.setAttribute('aria-haspopup', 'dialog');
@@ -80,12 +80,12 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="da-sp
 		launcher.prepend(launcherIcon(boot));
 		shadow.appendChild(launcher);
 		const probe = document.createElement('i');
-		probe.className = 'da-probe';
+		probe.className = 'flareo-probe';
 		probe.setAttribute('aria-hidden', 'true');
 		shadow.appendChild(probe);
-		// Admin preview: on the page like on the site (fixed, bottom corner), or inside #da-preview-stage when the
+		// Admin preview: on the page like on the site (fixed, bottom corner), or inside #flareo-preview-stage when the
 		// screen provides one. On the page it keeps the site's stacking and lifts above fixed bars (the save bar).
-		const stage = preview && document.getElementById('da-preview-stage');
+		const stage = preview && document.getElementById('flareo-preview-stage');
 		(stage || document.body).appendChild(host);
 		if (!stage) {
 			keepOnTop(host, shadow);
@@ -96,16 +96,16 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="da-sp
 
 		let panel: PanelApi | null = null;
 		let loading: Promise<PanelApi> | null = null;
-		const ctx: MountContext = { shadow, host, launcher, boot, paintRemy, setScheme };
+		const ctx: MountContext = { shadow, host, launcher, boot, paintBotIcon, setScheme };
 
 		const load = (): Promise<PanelApi> => {
 			if (loading) return loading;
 			loading = new Promise<PanelApi>((resolve, reject) => {
-				if (w.SigmaPanel) return resolve(w.SigmaPanel.mount(ctx));
+				if (w.FlareoPanel) return resolve(w.FlareoPanel.mount(ctx));
 				const s = document.createElement('script');
 				s.src = new URL(__PANEL_FILE__, scriptUrl || location.href).href;
 				s.async = true;
-				s.onload = () => (w.SigmaPanel ? resolve(w.SigmaPanel.mount(ctx)) : reject(new Error('panel')));
+				s.onload = () => (w.FlareoPanel ? resolve(w.FlareoPanel.mount(ctx)) : reject(new Error('panel')));
 				s.onerror = () => reject(new Error('panel'));
 				document.head.appendChild(s);
 			}).catch((e) => {
@@ -139,12 +139,12 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="da-sp
 
 		if (preview) {
 			// Brand and scheme follow the settings screen; the panel follows the same event for the rest.
-			addEventListener('sigma:preview', (e) => {
+			addEventListener('flareo:preview', (e) => {
 				const c = (e as CustomEvent<typeof preview>).detail;
 				if (!c || typeof c !== 'object') return;
 				applyBrand(host, shadow, c.brand);
 				setScheme(c.brand?.scheme || 'auto');
-				// Swap the launcher icon (Remy's icon, §8.8): bundled marks, or the uploaded image by src.
+				// Swap the launcher icon (the bot's icon, §8.8): bundled marks, or the uploaded image by src.
 				launcher.querySelector('.i-chat')?.replaceWith(launcherIcon(boot, c.brand?.launcher_icon || 'assistant', c.bot_avatar_url || ''));
 			});
 			// On a phone the open panel is full-screen and would cover the settings: there it opens from the launcher.
@@ -168,7 +168,7 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="da-sp
 })();
 
 /** The page's own tone from its background, for sites that are dark (or light) without a data-theme switch,
- *  such as deltatheme.com: following only the OS would put a dark launcher on a dark page. Null if transparent. */
+ *  such as acme.example: following only the OS would put a dark launcher on a dark page. Null if transparent. */
 function pageTone(): 'light' | 'dark' | null {
 	for (const el of [document.body, document.documentElement]) {
 		if (!el) continue;

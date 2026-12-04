@@ -1,27 +1,27 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Admin\Admin_Page;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Admin\Admin_Page;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * Loading (0.2.5, owner feedback): each screen's first requests are preloaded into the page (WordPress's
  * rest_preload_api_request + apiFetch's preloading middleware), and the frame is an Alpha skeleton with a
  * fallback when the app doesn't start, never a bare "Loading…".
  *
- * @covers \TwentyOnePress\Sigma\Admin\Admin_Page
+ * @covers \P21\Flareo\Admin\Admin_Page
  */
 final class Admin_Loading_Test extends Integration_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
-		if ( ! is_readable( P21_SIGMA_DIR . '/build/admin/admin.js' ) ) {
+		if ( ! is_readable( P21_FLAREO_DIR . '/build/admin/admin.js' ) ) {
 			$this->markTestSkipped( 'Needs the built admin app (npm run build:admin).' );
 		}
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -61,8 +61,8 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 
 	public function test_settings_preloads_admin_settings_with_its_real_answer(): void {
 		$data = $this->preloaded( 'settings' );
-		$this->assertArrayHasKey( '/sigma/v1/admin/settings', $data );
-		$body = $data['/sigma/v1/admin/settings']['body'];
+		$this->assertArrayHasKey( '/p21-flareo/v1/admin/settings', $data );
+		$body = $data['/p21-flareo/v1/admin/settings']['body'];
 		$this->assertArrayHasKey( 'settings', $body );
 		$this->assertArrayHasKey( 'instructions_default', $body );
 		$this->assertArrayNotHasKey( 'anthropic_key_enc', $body['settings'], 'never a secret in the page' );
@@ -70,16 +70,16 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 
 	public function test_knowledge_and_conversations_preload_their_first_list_page(): void {
 		$knowledge = $this->preloaded( 'knowledge' );
-		$this->assertArrayHasKey( '/sigma/v1/admin/knowledge?page=1&per_page=20&search=&status=all', $knowledge );
-		$this->assertArrayHasKey( 'items', $knowledge['/sigma/v1/admin/knowledge?page=1&per_page=20&search=&status=all']['body'] );
+		$this->assertArrayHasKey( '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all', $knowledge );
+		$this->assertArrayHasKey( 'items', $knowledge['/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all']['body'] );
 
 		$conversations = $this->preloaded( 'conversations' );
-		$this->assertArrayHasKey( '/sigma/v1/admin/conversations?page=1&per_page=20&search=&status=', $conversations );
-		$this->assertArrayHasKey( 'items', $conversations['/sigma/v1/admin/conversations?page=1&per_page=20&search=&status=']['body'] );
+		$this->assertArrayHasKey( '/p21-flareo/v1/admin/conversations?page=1&per_page=20&search=&status=', $conversations );
+		$this->assertArrayHasKey( 'items', $conversations['/p21-flareo/v1/admin/conversations?page=1&per_page=20&search=&status=']['body'] );
 	}
 
 	public function test_the_paths_match_what_the_app_asks_for(): void {
-		$this->assertSame( array( '/sigma/v1/admin/settings' ), Admin_Page::preload_paths( 'settings' ) );
+		$this->assertSame( array( '/p21-flareo/v1/admin/settings' ), Admin_Page::preload_paths( 'settings' ) );
 		$this->assertSame( array(), Admin_Page::preload_paths( 'unknown' ) );
 	}
 
@@ -91,21 +91,21 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 		unset( $_GET['page'] );
 
 		$this->assertStringNotContainsString( 'Loading…', $html );
-		$this->assertStringContainsString( 'class="sigma-admin"', $html );
+		$this->assertStringContainsString( 'class="flareo-admin"', $html );
 		$this->assertStringContainsString( 'class="plugin__topbar"', $html, 'the header with the icon and name' );
 		$this->assertStringContainsString( '<span class="tabs__tab">AI agent</span>', $html, 'the tab bar' );
 		$this->assertMatchesRegularExpression( '/<div class="skeleton" role="status" aria-label="Loading settings">(<span class="skeleton__line[^"]*"><\/span>){8}<\/div>/', $html );
-		$this->assertStringContainsString( 'id="sigma-admin-frame"', $html, 'the fallback script' );
+		$this->assertStringContainsString( 'id="flareo-admin-frame"', $html, 'the fallback script' );
 		$this->assertStringContainsString( ',' . Admin_Page::APP_START_TIMEOUT . ');', $html );
 		$this->assertStringContainsString( 'npm run build', $html );
 		$this->assertStringContainsString( 'r.dataset.mounted', $html, 'main.tsx marks the app as started' );
 		$this->assertStringContainsString( 'theme-toggle__icon--moon', $html, 'the switcher, as the app draws it' );
 		$this->assertStringContainsString( 'theme-toggle__icon--sun', $html );
-		$this->assertStringContainsString( 'localStorage.getItem("sigma-admin-theme")', $html, 'data-theme set before the first paint picks the icon' );
+		$this->assertStringContainsString( 'localStorage.getItem("flareo-admin-theme")', $html, 'data-theme set before the first paint picks the icon' );
 	}
 
 	public function test_a_stale_build_prints_its_notice_in_the_frame_outside_the_app_root(): void {
-		$stamp  = P21_SIGMA_DIR . '/build/version.txt';
+		$stamp  = P21_FLAREO_DIR . '/build/version.txt';
 		$before = is_readable( $stamp ) ? (string) file_get_contents( $stamp ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Test fixture.
 		file_put_contents( $stamp, "0.0.1 test\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
 		try {
@@ -117,14 +117,14 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 		} finally {
 			null === $before ? unlink( $stamp ) : file_put_contents( $stamp, $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPress.WP.AlternativeFunctions.unlink_unlink -- Test fixture.
 		}
-		$notice = strpos( $html, 'id="sigma-build-notice"' );
-		$root   = strpos( $html, 'id="sigma-admin"' );
+		$notice = strpos( $html, 'id="flareo-build-notice"' );
+		$root   = strpos( $html, 'id="flareo-admin"' );
 		$this->assertNotFalse( $notice, 'printed by PHP, whatever the app' );
 		$this->assertLessThan( $root, $notice, 'before the app root, so an old app cannot wipe it' );
-		$this->assertStringContainsString( 'notice notice--danger notice-error inline', $html, 'Alpha markup; wp-admin styling if Sigma\'s CSS is missing; common.js leaves it' );
+		$this->assertStringContainsString( 'notice notice--danger notice-error inline', $html, 'Alpha markup; wp-admin styling if Flareo AI\'s CSS is missing; common.js leaves it' );
 		$this->assertStringContainsString( 'built from 0.0.1 test', $html );
 		$this->assertStringContainsString( '<code>npm run build</code>', $html );
-		$this->assertStringContainsString( 'getElementById("sigma-build-notice")', $html, 'the frame script moves it into the content column' );
+		$this->assertStringContainsString( 'getElementById("flareo-build-notice")', $html, 'the frame script moves it into the content column' );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->assertSame( '', Admin_Page::build_notice(), 'admins only' );

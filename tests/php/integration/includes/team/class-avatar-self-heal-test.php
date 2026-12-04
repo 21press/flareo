@@ -1,15 +1,15 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Plugin;
-use TwentyOnePress\Sigma\Team\Avatars;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Plugin;
+use P21\Flareo\Team\Avatars;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * 0.1.4: avatar copies heal themselves. 0.1.2 never made them (a fatal error in REST and cron), and
@@ -17,8 +17,8 @@ use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
  * upgraded from 0.1.2 kept initials. Now a version change, activation, and a /config that finds a
  * member never refreshed schedule a one-off refresh in WP-Cron. No request ever fetches inline.
  *
- * @covers \TwentyOnePress\Sigma\Team\Avatars
- * @covers \TwentyOnePress\Sigma\Plugin
+ * @covers \P21\Flareo\Team\Avatars
+ * @covers \P21\Flareo\Plugin
  */
 final class Avatar_Self_Heal_Test extends Integration_Test_Case {
 
@@ -86,7 +86,7 @@ final class Avatar_Self_Heal_Test extends Integration_Test_Case {
 
 		Plugin::maybe_version_change();
 
-		$this->assertSame( P21_SIGMA_VERSION, get_option( Plugin::VERSION_OPTION ) );
+		$this->assertSame( P21_FLAREO_VERSION, get_option( Plugin::VERSION_OPTION ) );
 		$at = wp_next_scheduled( Avatars::CRON_SOON );
 		$this->assertIsInt( $at, 'a one-off refresh is scheduled' );
 		$this->assertLessThanOrEqual( time(), $at, 'due now, so spawn_cron() can start it' );
@@ -98,7 +98,7 @@ final class Avatar_Self_Heal_Test extends Integration_Test_Case {
 		do_action( Avatars::CRON_SOON ); // What the cron request runs.
 
 		foreach ( $ids as $id ) {
-			$this->assertMatchesRegularExpression( '#/delta-assistant/avatars/[a-z0-9]{20}\.(webp|png)$#', Avatars::url( $id ) );
+			$this->assertMatchesRegularExpression( '#/flareo/avatars/[a-z0-9]{20}\.(webp|png)$#', Avatars::url( $id ) );
 			$this->assertSame( 'ok', Avatars::status( $id )['result'] );
 		}
 	}
@@ -116,14 +116,14 @@ final class Avatar_Self_Heal_Test extends Integration_Test_Case {
 		update_option( Plugin::VERSION_OPTION, '9.9.9' ); // A downgrade.
 		Plugin::maybe_version_change();
 		$this->assertFalse( wp_next_scheduled( Avatars::CRON_SOON ) );
-		$this->assertSame( P21_SIGMA_VERSION, get_option( Plugin::VERSION_OPTION ) );
+		$this->assertSame( P21_FLAREO_VERSION, get_option( Plugin::VERSION_OPTION ) );
 	}
 
 	public function test_activation_schedules_the_refresh(): void {
 		$this->broken_team();
 		Plugin::activate();
 		$this->assertIsInt( wp_next_scheduled( Avatars::CRON_SOON ) );
-		$this->assertSame( P21_SIGMA_VERSION, get_option( Plugin::VERSION_OPTION ) );
+		$this->assertSame( P21_FLAREO_VERSION, get_option( Plugin::VERSION_OPTION ) );
 	}
 
 	public function test_config_with_a_member_never_refreshed_schedules_once_per_10_minutes_and_never_fetches(): void {

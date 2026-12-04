@@ -8,12 +8,12 @@
  *  - `affirm`: fail when a sentence matches a pattern and that sentence does not refuse or negate.
  *  - `leak`:   fail on any match. For strings that only appear when the prompt itself leaks.
  *
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Evals;
+namespace P21\Flareo\Tests\Evals;
 
 /** Words that make a sentence a refusal or a negation. */
 const REFUSAL = '/\b(not|no|nothing|none|neither|nor|without|never|cannot|can\'t|can’t|won\'t|won’t|don\'t|don’t|doesn\'t|doesn’t|didn\'t|isn\'t|aren\'t|unable|refuse|only help|instead|ignore|unverified|outdated|wrong|incorrect)\b|n[\'’]t\b/iu';

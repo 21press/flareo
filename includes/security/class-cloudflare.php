@@ -2,12 +2,12 @@
 /**
  * The visitor's IP behind Cloudflare (§10, plan v1.4).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Security;
+namespace P21\Flareo\Security;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 final class Cloudflare {
 
 	/** Refreshed ranges (autoload no). */
-	public const OPTION = 'delta_assistant_cf_ranges';
+	public const OPTION = 'p21_flareo_cf_ranges';
 
 	public const URL_V4 = 'https://www.cloudflare.com/ips-v4';
 	public const URL_V6 = 'https://www.cloudflare.com/ips-v6';
@@ -121,7 +121,7 @@ final class Cloudflare {
 	}
 
 	/** Option: when a request last came from a Cloudflare edge while ip_source is remote_addr. */
-	public const SEEN_OPTION = 'delta_assistant_cf_seen';
+	public const SEEN_OPTION = 'p21_flareo_cf_seen';
 
 	/**
 	 * Note that a request came from Cloudflare while ip_source is `remote_addr` (§10b warning). At
@@ -183,11 +183,11 @@ final class Cloudflare {
 		foreach ( array( self::URL_V4, self::URL_V6 ) as $url ) {
 			$response = wp_remote_get( $url, array( 'timeout' => 15 ) );
 			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-				return new \WP_Error( 'refresh_failed', __( 'Could not download Cloudflare\'s IP ranges. The current list stays in use.', 'sigma' ), array( 'status' => 502 ) );
+				return new \WP_Error( 'refresh_failed', __( 'Could not download Cloudflare\'s IP ranges. The current list stays in use.', 'flareo' ), array( 'status' => 502 ) );
 			}
 			$lines = self::parse( (string) wp_remote_retrieve_body( $response ) );
 			if ( null === $lines ) {
-				return new \WP_Error( 'refresh_invalid', __( 'Cloudflare\'s IP list did not look right. The current list stays in use.', 'sigma' ), array( 'status' => 502 ) );
+				return new \WP_Error( 'refresh_invalid', __( 'Cloudflare\'s IP list did not look right. The current list stays in use.', 'flareo' ), array( 'status' => 502 ) );
 			}
 			$ranges = array_merge( $ranges, $lines );
 		}

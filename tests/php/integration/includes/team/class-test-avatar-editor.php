@@ -2,12 +2,12 @@
 /**
  * GD with switchable WebP, for the avatar tests.
  *
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
 /**
  * Reports no WebP support (Team_Test::$no_webp), or reports it and then fails to save WebP

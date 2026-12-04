@@ -22,10 +22,10 @@ export interface ReadFile {
 
 /** What a problem means, in the screen's words. */
 export const PROBLEM_TEXT: Record< string, string > = {
-	extension: __( 'only .md and .txt files', 'sigma' ),
-	size: __( 'larger than 1 MB', 'sigma' ),
-	encoding: __( 'not UTF-8 text', 'sigma' ),
-	empty: __( 'the file is empty', 'sigma' ),
+	extension: __( 'only .md and .txt files', 'flareo' ),
+	size: __( 'larger than 1 MB', 'flareo' ),
+	encoding: __( 'not UTF-8 text', 'flareo' ),
+	empty: __( 'the file is empty', 'flareo' ),
 };
 
 export function countWords( text: string ): number {
@@ -34,7 +34,7 @@ export function countWords( text: string ): number {
 }
 
 /* translators: %s: number of words. */
-export const formatWords = ( n: number ) => sprintf( _n( '%s word', '%s words', n, 'sigma' ), n.toLocaleString() );
+export const formatWords = ( n: number ) => sprintf( _n( '%s word', '%s words', n, 'flareo' ), n.toLocaleString() );
 
 /** Control characters except tab and newline are removed (the server strips them too); CRLF becomes LF. */
 export function cleanText( text: string ): string {

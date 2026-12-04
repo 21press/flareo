@@ -2,20 +2,20 @@
 /**
  * Builds the prompt, calls the provider, filters links, records usage (§7).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\AI;
+namespace P21\Flareo\AI;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Knowledge\Knowledge_Base;
-use TwentyOnePress\Sigma\Knowledge\Retriever;
-use TwentyOnePress\Sigma\Pricing;
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Usage;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Knowledge_Base;
+use P21\Flareo\Knowledge\Retriever;
+use P21\Flareo\Pricing;
+use P21\Flareo\Settings;
+use P21\Flareo\Usage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -71,7 +71,7 @@ final class Answerer {
 		 * @param Provider|null $provider Null for the built-in one.
 		 * @param string        $id       Provider id from Settings.
 		 */
-		$custom = \TwentyOnePress\Sigma\Hooks::filter( 'provider', null, $id );
+		$custom = \P21\Flareo\Hooks::filter( 'provider', null, $id );
 		if ( $custom instanceof Provider ) {
 			return $custom;
 		}
@@ -237,7 +237,7 @@ final class Answerer {
 		$provider = $this->provider ?? self::provider_from_settings();
 		$model    = Settings::model( $provider->id() );
 		if ( ! $messages || 'user' !== $messages[ count( $messages ) - 1 ]['role'] ) {
-			return new \WP_Error( 'no_question', __( 'There is no question to answer.', 'sigma' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'no_question', __( 'There is no question to answer.', 'flareo' ), array( 'status' => 400 ) );
 		}
 		$prompt = self::prompt( $corpus, $messages, $page_url, $instructions );
 		return array(
@@ -265,7 +265,7 @@ final class Answerer {
 		$provider = $job['provider'];
 		$corpus   = $job['corpus'];
 		if ( is_wp_error( $result ) && 'ai_refused' === $result->get_error_code() ) {
-			$result = new Answer( __( "I can't help with that here. Would you like to talk to a human?", 'sigma' ) . "\n" . self::NOT_IN_DOCS, (string) $job['model'] );
+			$result = new Answer( __( "I can't help with that here. Would you like to talk to a human?", 'flareo' ) . "\n" . self::NOT_IN_DOCS, (string) $job['model'] );
 		}
 		if ( is_wp_error( $result ) ) {
 			$billed = (array) $result->get_error_data();
@@ -294,7 +294,7 @@ final class Answerer {
 		 *
 		 * @param list<string> $hosts Hosts.
 		 */
-		$hosts      = (array) \TwentyOnePress\Sigma\Hooks::filter( 'allowed_hosts', array_values( array_unique( array_filter( $hosts ) ) ) );
+		$hosts      = (array) \P21\Flareo\Hooks::filter( 'allowed_hosts', array_values( array_unique( array_filter( $hosts ) ) ) );
 		$base       = (string) preg_replace( '#^(https?://[^/]+).*$#', '$1', $home );
 		$marked     = self::strip_marker( $result->text );
 		$question   = (string) ( end( $job['messages'] )['content'] ?? '' );
@@ -505,14 +505,14 @@ final class Answerer {
 	/**
 	 * Whether the visitor's own words ask for a person (§8.7), the fallback for a reply that forgets
 	 * the marker. Narrow on purpose (the marker is the main signal): a first-person request ("can I
-	 * talk to…", "connect me to…") aimed at a person. Delta is a framework for AI agents, so "agent",
+	 * talk to…", "connect me to…") aimed at a person. Many sites write about AI agents, so "agent",
 	 * "team", "connect to" and "contact support" appear in ordinary doc questions. Filter:
-	 * `sigma_handoff_patterns`. Pure.
+	 * `p21_flareo_handoff_patterns`. Pure.
 	 *
 	 * @param string $text The visitor's message.
 	 */
 	public static function asks_for_human( string $text ): bool {
-		// Who: a person, never a bare "agent", "team" or "rep" (Delta's docs are full of AI agents and teams).
+		// Who: a person, never a bare "agent", "team" or "rep" (docs are often full of AI agents and teams).
 		$who      = '(?:a\s+|an\s+|the\s+|your\s+|some\s+|one\s+of\s+your\s+)?(?:real\s+|actual\s+|live\s+)?(?:human(?:\s+being)?|person|people|someone|somebody|member\s+of\s+(?:your\s+|the\s+)?(?:staff|team)|staff\s+member|support\s+(?:team|staff|person)|(?:your|the)\s+(?:support\s+)?team|(?:your|the)\s+support|support)\b';
 		$patterns = array(
 			// English, first person only: "connect/put/transfer/get me to …", "I'd like to / can I / let me / please talk to …".
@@ -535,7 +535,7 @@ final class Answerer {
 		 *
 		 * @param string[] $patterns PCRE patterns, with delimiters and flags.
 		 */
-		$patterns = (array) \TwentyOnePress\Sigma\Hooks::filter( 'handoff_patterns', $patterns );
+		$patterns = (array) \P21\Flareo\Hooks::filter( 'handoff_patterns', $patterns );
 		foreach ( $patterns as $pattern ) {
 			if ( is_string( $pattern ) && 1 === @preg_match( $pattern, $text ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A filtered pattern may be invalid; it then simply does not match.
 				return true;
@@ -579,7 +579,7 @@ final class Answerer {
 	 * The rules (cached block, before the corpus or doc map), §7.7: the editable instructions first,
 	 * then the protected system rules, which "always apply and override anything above". So the
 	 * owner's text can never switch off the markers or the injection guard. Developers keep the last
-	 * word with the `sigma_rules` filter on the whole.
+	 * word with the `p21_flareo_rules` filter on the whole.
 	 *
 	 * @param string      $mode         whole|retrieval.
 	 * @param string|null $instructions Unsaved instructions (the preview); null = the saved ones.
@@ -591,7 +591,7 @@ final class Answerer {
 		 *
 		 * @param string $rules Rules.
 		 */
-		return (string) \TwentyOnePress\Sigma\Hooks::filter( 'rules', $rules );
+		return (string) \P21\Flareo\Hooks::filter( 'rules', $rules );
 	}
 
 	/**
@@ -610,7 +610,7 @@ final class Answerer {
 		 *
 		 * @param string $instructions Instructions.
 		 */
-		return trim( (string) \TwentyOnePress\Sigma\Hooks::filter( 'instructions', Settings::fill_instructions( $raw ) ) );
+		return trim( (string) \P21\Flareo\Hooks::filter( 'instructions', Settings::fill_instructions( $raw ) ) );
 	}
 
 	/**
@@ -651,7 +651,7 @@ RULES;
 	private static function unavailable( string $reason ): \WP_Error {
 		return new \WP_Error(
 			'ai_unavailable',
-			__( 'The AI cannot answer right now. You can still reach the team.', 'sigma' ),
+			__( 'The AI cannot answer right now. You can still reach the team.', 'flareo' ),
 			array(
 				'status' => 503,
 				'reason' => $reason,

@@ -1,26 +1,26 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\AI\Answerer;
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Knowledge\Knowledge_Base;
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Knowledge_Base;
+use P21\Flareo\Settings;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * The knowledge base (§7.6): private by construction, raw text, always a source, the sources marker.
  *
- * @covers \TwentyOnePress\Sigma\Knowledge\Knowledge_Base
- * @covers \TwentyOnePress\Sigma\Rest\Knowledge_Controller
- * @covers \TwentyOnePress\Sigma\Knowledge\Corpus
- * @covers \TwentyOnePress\Sigma\AI\Answerer
+ * @covers \P21\Flareo\Knowledge\Knowledge_Base
+ * @covers \P21\Flareo\Rest\Knowledge_Controller
+ * @covers \P21\Flareo\Knowledge\Corpus
+ * @covers \P21\Flareo\AI\Answerer
  */
 final class Knowledge_Base_Test extends Integration_Test_Case {
 
@@ -100,13 +100,13 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 		$post = get_post( $id );
 		$urls = array(
 			'/?p=' . $id,
-			'/?post_type=da_knowledge',
-			'/?post_type=da_knowledge&p=' . $id,
-			'/?da_knowledge=' . $post->post_name,
+			'/?post_type=p21_flareo_entry',
+			'/?post_type=p21_flareo_entry&p=' . $id,
+			'/?p21_flareo_entry=' . $post->post_name,
 			'/?s=Zqxj',
-			'/?s=Zqxj&post_type=da_knowledge',
+			'/?s=Zqxj&post_type=p21_flareo_entry',
 			'/?feed=rss2',
-			'/?feed=rss2&post_type=da_knowledge',
+			'/?feed=rss2&post_type=p21_flareo_entry',
 			'/?page_id=' . $id,
 		);
 		wp_set_current_user( 0 );
@@ -121,8 +121,8 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 
 	public function test_core_rest_never_shows_an_entry_even_to_an_admin(): void {
 		$this->entry();
-		$this->assertSame( 404, rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/wp/v2/da_knowledge' ) )->get_status(), 'no core route' );
-		$type = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/wp/v2/types/da_knowledge' ) );
+		$this->assertSame( 404, rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/wp/v2/p21_flareo_entry' ) )->get_status(), 'no core route' );
+		$type = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/wp/v2/types/p21_flareo_entry' ) );
 		$this->assertContains( $type->get_status(), array( 403, 404 ), 'the type is not exposed' );
 		$this->assert_hidden( (string) wp_json_encode( rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/wp/v2/types' ) )->get_data() ), 'types list' );
 		foreach ( array( '/wp/v2/search', '/wp/v2/posts', '/wp/v2/pages' ) as $route ) {
@@ -156,14 +156,14 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 
 	public function test_shortcodes_scripts_and_blocks_are_stored_and_used_as_raw_text_never_run(): void {
 		add_shortcode(
-			'da_boom',
+			'flareo_boom',
 			static function (): string {
 				return 'SHORTCODE-RAN';
 			}
 		);
-		$text = "Call [da_boom] now.\n<script>alert('x')</script>\n<!-- wp:paragraph --><p>Block text</p><!-- /wp:paragraph -->\n\x01Tab\there";
+		$text = "Call [flareo_boom] now.\n<script>alert('x')</script>\n<!-- wp:paragraph --><p>Block text</p><!-- /wp:paragraph -->\n\x01Tab\there";
 		$id   = $this->entry( 'Raw text', $text );
-		$want = "Call [da_boom] now.\n<script>alert('x')</script>\n<!-- wp:paragraph --><p>Block text</p><!-- /wp:paragraph -->\nTab\there";
+		$want = "Call [flareo_boom] now.\n<script>alert('x')</script>\n<!-- wp:paragraph --><p>Block text</p><!-- /wp:paragraph -->\nTab\there";
 		$this->assertSame( $want, get_post( $id )->post_content, 'kept exactly, control characters stripped' );
 		$this->assertSame( $want, $this->rest( 'GET', "/admin/knowledge/{$id}" )->get_data()['content'], 'the admin gets the text as text' );
 		$corpus = Corpus::build();
@@ -199,7 +199,7 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 		$this->settings( array( 'sources' => array( 'post' ) ) );
 		Corpus::build();
 		[ $uuid, $token ] = $this->conversation( false );
-		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How much does the Agency licence cost per year?' ), array( 'X-DA-Token' => $token ) );
+		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How much does the Agency licence cost per year?' ), array( 'X-Flareo-Token' => $token ) );
 		$this->assertSame( 200, $response->get_status() );
 		$data = $response->get_data();
 		$this->assertTrue( $data['answered'], 'knowledge only, no link: still answered' );
@@ -476,25 +476,25 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 		$id = $this->entry();
 		$this->settings( array( 'delete_on_uninstall' => false ) );
 		try {
-			if ( ! function_exists( 'sigma_uninstall_site' ) ) {
+			if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) {
 				if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-					define( 'WP_UNINSTALL_PLUGIN', 'sigma/sigma.php' );
+					define( 'WP_UNINSTALL_PLUGIN', 'flareo/flareo.php' );
 				}
 				require dirname( __DIR__, 5 ) . '/uninstall.php';
 			} else {
-				sigma_uninstall_site();
+				p21_flareo_uninstall_site();
 			}
 			$this->assertNotNull( get_post( $id ), 'kept with the data' );
 		} finally {
-			get_role( 'administrator' )->add_cap( \TwentyOnePress\Sigma\Plugin::CAP_VIEW );
+			get_role( 'administrator' )->add_cap( \P21\Flareo\Plugin::CAP_VIEW );
 		}
 	}
 
 	public function test_privacy_tools_leave_knowledge_alone(): void {
 		$id     = $this->entry( 'Contact', 'Write to ann@example.test about invoices.' );
-		$export = \TwentyOnePress\Sigma\Privacy\Privacy::export( 'ann@example.test' );
+		$export = \P21\Flareo\Privacy\Privacy::export( 'ann@example.test' );
 		$this->assertSame( array(), $export['data'], 'knowledge is not personal data' );
-		\TwentyOnePress\Sigma\Privacy\Privacy::erase( 'ann@example.test' );
+		\P21\Flareo\Privacy\Privacy::erase( 'ann@example.test' );
 		$this->assertNotNull( get_post( $id ) );
 		$this->assertSame( array(), ( new Repository() )->find_by_email( 'ann@example.test' ) );
 		$this->assertSame( array(), Settings::get( 'sources' ) );

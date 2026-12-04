@@ -2,7 +2,7 @@
 /**
  * A stand-in for WP_Error in the unit layer.
  *
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
@@ -14,7 +14,7 @@ if ( class_exists( 'WP_Error', false ) ) {
 // phpcs:disable Generic.Files.OneObjectStructurePerFile, WordPress.Files.FileName -- The class name is WordPress's own.
 
 /**
- * The parts of WP_Error that Sigma reads: codes, messages and data. Loaded only when
+ * The parts of WP_Error that Flareo AI reads: codes, messages and data. Loaded only when
  * WordPress is not (the integration layer uses the real class).
  */
 class WP_Error {

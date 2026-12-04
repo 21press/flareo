@@ -2,12 +2,12 @@
 /**
  * The outcome of a team avatar refresh, and its message for Settings → Team.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Team;
+namespace P21\Flareo\Team;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -50,30 +50,30 @@ final class Avatar_Status {
 	 */
 	public static function message( ?array $status ): string {
 		if ( null === $status ) {
-			return __( 'Not refreshed yet. Save the team or use Refresh avatars.', 'sigma' );
+			return __( 'Not refreshed yet. Save the team or use Refresh avatars.', 'flareo' );
 		}
 		$from = array(
-			'chat'     => __( 'the chat avatar', 'sigma' ),
-			'media'    => __( 'the chosen image', 'sigma' ),
-			'gravatar' => __( 'Gravatar', 'sigma' ),
-		)[ $status['source'] ] ?? __( 'Gravatar', 'sigma' );
+			'chat'     => __( 'the chat avatar', 'flareo' ),
+			'media'    => __( 'the chosen image', 'flareo' ),
+			'gravatar' => __( 'Gravatar', 'flareo' ),
+		)[ $status['source'] ] ?? __( 'Gravatar', 'flareo' );
 		switch ( $status['result'] ) {
 			case 'ok':
 				/* translators: 1: the picture source ("Gravatar" or "the chat avatar"), 2: a file type such as WEBP. */
-				return sprintf( __( 'Copy made from %1$s (%2$s).', 'sigma' ), $from, '' !== $status['detail'] ? $status['detail'] : 'image' );
+				return sprintf( __( 'Copy made from %1$s (%2$s).', 'flareo' ), $from, '' !== $status['detail'] ? $status['detail'] : 'image' );
 			case 'unchanged':
 				/* translators: %s: the picture source. */
-				return sprintf( __( 'Up to date: %s has not changed.', 'sigma' ), $from );
+				return sprintf( __( 'Up to date: %s has not changed.', 'flareo' ), $from );
 			case 'no_picture':
 				return 'http_404' === $status['reason']
-					? __( 'No Gravatar (404): the widget shows initials.', 'sigma' )
-					: __( 'No picture: the widget shows initials.', 'sigma' );
+					? __( 'No Gravatar (404): the widget shows initials.', 'flareo' )
+					: __( 'No picture: the widget shows initials.', 'flareo' );
 			case 'kept':
 				/* translators: %s: why the refresh failed. */
-				return sprintf( __( 'Refresh failed: %s. The previous copy is still used.', 'sigma' ), self::reason( $status ) );
+				return sprintf( __( 'Refresh failed: %s. The previous copy is still used.', 'flareo' ), self::reason( $status ) );
 			default:
 				/* translators: %s: why the refresh failed. */
-				return sprintf( __( 'No copy: %s. The widget shows initials.', 'sigma' ), self::reason( $status ) );
+				return sprintf( __( 'No copy: %s. The widget shows initials.', 'flareo' ), self::reason( $status ) );
 		}
 	}
 
@@ -87,36 +87,36 @@ final class Avatar_Status {
 		switch ( $status['reason'] ) {
 			case 'http_status':
 				/* translators: %s: an HTTP status code. */
-				return sprintf( __( 'Gravatar answered HTTP %s', 'sigma' ), $detail );
+				return sprintf( __( 'Gravatar answered HTTP %s', 'flareo' ), $detail );
 			case 'http_error':
 				/* translators: %s: the connection error. */
-				return sprintf( __( 'Gravatar could not be reached (%s)', 'sigma' ), $detail );
+				return sprintf( __( 'Gravatar could not be reached (%s)', 'flareo' ), $detail );
 			case 'not_image':
 				/* translators: %s: a content type. */
-				return sprintf( __( 'Gravatar did not send an image (%s)', 'sigma' ), $detail );
+				return sprintf( __( 'Gravatar did not send an image (%s)', 'flareo' ), $detail );
 			case 'empty':
-				return __( 'Gravatar sent an empty image', 'sigma' );
+				return __( 'Gravatar sent an empty image', 'flareo' );
 			case 'too_large':
-				return __( 'the image is over 2 MB', 'sigma' );
+				return __( 'the image is over 2 MB', 'flareo' );
 			case 'chat_missing':
-				return __( 'the chat avatar file is missing from the Media Library', 'sigma' );
+				return __( 'the chat avatar file is missing from the Media Library', 'flareo' );
 			case 'chat_unreadable':
-				return __( 'the chat avatar file could not be read', 'sigma' );
+				return __( 'the chat avatar file could not be read', 'flareo' );
 			case 'folder':
-				return __( 'the uploads/delta-assistant/avatars folder is not writable', 'sigma' );
+				return __( 'the uploads/flareo/avatars folder is not writable', 'flareo' );
 			case 'temp':
-				return __( 'a temporary file could not be written in the avatars folder', 'sigma' );
+				return __( 'a temporary file could not be written in the avatars folder', 'flareo' );
 			case 'editor':
 				/* translators: %s: an image editor error code. */
-				return sprintf( __( 'the image editor could not open the picture (%s)', 'sigma' ), $detail );
+				return sprintf( __( 'the image editor could not open the picture (%s)', 'flareo' ), $detail );
 			case 'save':
 				/* translators: %s: an image editor error code. */
-				return sprintf( __( 'the resized picture could not be saved as WebP or PNG (%s)', 'sigma' ), $detail );
+				return sprintf( __( 'the resized picture could not be saved as WebP or PNG (%s)', 'flareo' ), $detail );
 			case 'exception':
 				/* translators: %s: a PHP error class. */
-				return sprintf( __( 'an error stopped the refresh (%s)', 'sigma' ), $detail );
+				return sprintf( __( 'an error stopped the refresh (%s)', 'flareo' ), $detail );
 			default:
-				return __( 'unknown error', 'sigma' );
+				return __( 'unknown error', 'flareo' );
 		}
 	}
 }

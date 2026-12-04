@@ -2,12 +2,12 @@
 /**
  * Prints the visitor widget (apps/widget, built to build/widget/).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma;
+namespace P21\Flareo;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Widget {
 
-	public const HANDLE = 'sigma-widget';
+	public const HANDLE = 'flareo-widget';
 
 	/**
 	 * Path of the built bubble script, relative to the plugin folder.
@@ -43,21 +43,21 @@ final class Widget {
 		 *
 		 * @param bool $load Load it.
 		 */
-		return (bool) \TwentyOnePress\Sigma\Hooks::filter( 'show_widget', true );
+		return (bool) \P21\Flareo\Hooks::filter( 'show_widget', true );
 	}
 
 	/**
 	 * Enqueue on wp_enqueue_scripts.
 	 */
 	public static function enqueue(): void {
-		if ( ! self::should_load() || ! is_readable( P21_SIGMA_DIR . '/' . self::script_path() ) ) {
+		if ( ! self::should_load() || ! is_readable( P21_FLAREO_DIR . '/' . self::script_path() ) ) {
 			return;
 		}
 		wp_enqueue_script(
 			self::HANDLE,
-			plugins_url( self::script_path(), P21_SIGMA_FILE ),
+			plugins_url( self::script_path(), P21_FLAREO_FILE ),
 			array(),
-			(string) filemtime( P21_SIGMA_DIR . '/' . self::script_path() ),
+			(string) filemtime( P21_FLAREO_DIR . '/' . self::script_path() ),
 			array(
 				'strategy'  => 'defer',
 				'in_footer' => true,
@@ -66,7 +66,7 @@ final class Widget {
 		// The look, so the launcher has its colour and side before /config loads. Settings only:
 		// the same for every visitor, so cached pages stay correct.
 		$data = array(
-			'root'           => esc_url_raw( rest_url( 'sigma/v1/' ) ),
+			'root'           => esc_url_raw( rest_url( 'p21-flareo/v1/' ) ),
 			// §8.5: the teaser and pulse run before the chat opens, so they travel here, not in /config.
 			'bot_name'       => Settings::bot_name(),
 			'bot_avatar_url' => Team\Avatars::bot_url(), // The teaser shows it before any REST call.
@@ -81,7 +81,7 @@ final class Widget {
 				'font'          => (string) Settings::get( 'font' ),
 				'color_light'   => (string) Settings::get( 'color_light' ),
 				'color_dark'    => (string) Settings::get( 'color_dark' ),
-				// Panel palette and launcher icon (#41); empty colours = Delta's own.
+				// Panel palette and launcher icon (#41); empty colours = the defaults.
 				'bg_light'      => (string) Settings::get( 'color_bg_light' ),
 				'bg_dark'       => (string) Settings::get( 'color_bg_dark' ),
 				'text_light'    => (string) Settings::get( 'color_text_light' ),
@@ -101,6 +101,6 @@ final class Widget {
 		if ( $i18n ) {
 			$data['i18n'] = $i18n;
 		}
-		wp_add_inline_script( self::HANDLE, 'window.SigmaWidget=' . wp_json_encode( $data ) . ';', 'before' );
+		wp_add_inline_script( self::HANDLE, 'window.FlareoWidget=' . wp_json_encode( $data ) . ';', 'before' );
 	}
 }

@@ -1,24 +1,24 @@
-// Opt-in, read-only (DA_LIVE=1 DA_LIVE_URL=<site>): Remy's one icon (§8.8) on the live page, in the test browser only. Nothing
+// Opt-in, read-only (FLAREO_LIVE=1 FLAREO_LIVE_URL=<site>): Rio's one icon (§8.8) on the live page, in the test browser only. Nothing
 // is installed: the page is fetched, and the local widget build is injected with inline data built from the site's
 // own /config. For `image` the test browser also rewrites /config to use one of the site's existing team avatar
 // copies as bot_avatar_url. The site may have the chat box switched off; the served copy switches it on so the UI
-// renders. No question is sent (the shots stop at the local intro). Shots: <DA_SHOTS>/icon-live-<kind>-<project>-<step>-<scheme>.png
+// renders. No question is sent (the shots stop at the local intro). Shots: <FLAREO_SHOTS>/icon-live-<kind>-<project>-<step>-<scheme>.png
 import { expect, test, type Page } from '@playwright/test';
 
-const SITE = process.env.DA_LIVE_URL || ''; // a live site running the plugin, e.g. https://example.com/
-const shots = process.env.DA_SHOTS;
-test.skip(!process.env.DA_LIVE || !SITE, 'DA_LIVE and DA_LIVE_URL not set');
+const SITE = process.env.FLAREO_LIVE_URL || ''; // a live site running the plugin, e.g. https://example.com/
+const shots = process.env.FLAREO_SHOTS;
+test.skip(!process.env.FLAREO_LIVE || !SITE, 'FLAREO_LIVE and FLAREO_LIVE_URL not set');
 
 async function inject(page: Page, baseURL: string, kind: 'assistant' | 'image') {
-	const cfgRes = await page.request.get(SITE + 'wp-json/sigma/v1/config');
+	const cfgRes = await page.request.get(SITE + 'wp-json/p21-flareo/v1/config');
 	const cfg = await cfgRes.json();
 	const avatar = kind === 'image' ? String(cfg.team?.[0]?.avatar_url || '') : '';
 	const brand = { ...cfg.brand, launcher_icon: kind };
 	// Serve the site's own /config (fetched once above) with the icon set; no second network round trip.
-	await page.route('**/wp-json/sigma/v1/config', (r) =>
+	await page.route('**/wp-json/p21-flareo/v1/config', (r) =>
 		r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, json: { ...cfg, enabled: true, ai_enabled: true, human_enabled: true, brand: { ...cfg.brand, launcher_icon: kind }, bot_avatar_url: avatar } }),
 	);
-	await page.route('**/__da-local/*.js', async (route) => {
+	await page.route('**/__flareo-local/*.js', async (route) => {
 		const file = new URL(route.request().url()).pathname.split('/').pop()!;
 		const res = await route.fetch({ url: `${baseURL}/build/widget/${file}` });
 		await route.fulfill({ response: res });
@@ -26,9 +26,9 @@ async function inject(page: Page, baseURL: string, kind: 'assistant' | 'image') 
 	await page.route(SITE, async (route) => {
 		const res = await route.fetch();
 		let html = await res.text();
-		html = html.replace(/<script[^>]*sigma[^>]*widget\.js[^>]*><\/script>/g, ''); // in case it is printed
-		const boot = { root: SITE + 'wp-json/sigma/v1/', bot_name: cfg.bot_name || 'Remy', bot_avatar_url: avatar, teaser: { enabled: true, text: "👋 Hi, this is Remy. How can I help you?" }, pulse: false, brand };
-		html = html.replace('</body>', `<script>window.SigmaWidget=${JSON.stringify(boot)};</script><script defer src="/__da-local/widget.js"></script></body>`);
+		html = html.replace(/<script[^>]*flareo[^>]*widget\.js[^>]*><\/script>/g, ''); // in case it is printed
+		const boot = { root: SITE + 'wp-json/p21-flareo/v1/', bot_name: cfg.bot_name || 'Rio', bot_avatar_url: avatar, teaser: { enabled: true, text: "👋 Hi, this is Rio. How can I help you?" }, pulse: false, brand };
+		html = html.replace('</body>', `<script>window.FlareoWidget=${JSON.stringify(boot)};</script><script defer src="/__flareo-local/widget.js"></script></body>`);
 		await route.fulfill({ response: res, body: html, headers: { ...res.headers(), 'content-type': 'text/html; charset=utf-8' } });
 	});
 	return avatar;
@@ -42,9 +42,9 @@ for (const kind of ['assistant', 'image'] as const) {
 		await page.goto(SITE, { waitUntil: 'load' });
 		const consent = page.locator('.consent');
 		if (await consent.isVisible().catch(() => false)) await consent.getByRole('button', { name: 'Decline' }).click();
-		const host = page.locator('sigma-chat');
-		await expect(host.locator('.da-launcher')).toBeVisible({ timeout: 10000 });
-		await expect(host.locator('.da-teaser')).toBeVisible({ timeout: 8000 });
+		const host = page.locator('flareo-chat');
+		await expect(host.locator('.flareo-launcher')).toBeVisible({ timeout: 10000 });
+		await expect(host.locator('.flareo-teaser')).toBeVisible({ timeout: 8000 });
 		await page.mouse.move(0, 0);
 		const snap = async (step: string) => {
 			for (const scheme of ['dark', 'light']) {
@@ -63,9 +63,9 @@ for (const kind of ['assistant', 'image'] as const) {
 					const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 					return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 				};
-				const sr = document.querySelector('sigma-chat')!.shadowRoot!;
-				const av = getComputedStyle(sr.querySelector('.da-teaser__av')!).backgroundColor;
-				const lb = getComputedStyle(sr.querySelector('.da-launcher')!).backgroundColor;
+				const sr = document.querySelector('flareo-chat')!.shadowRoot!;
+				const av = getComputedStyle(sr.querySelector('.flareo-teaser__av')!).backgroundColor;
+				const lb = getComputedStyle(sr.querySelector('.flareo-launcher')!).backgroundColor;
 				let pageBg = '';
 				for (const e of [document.body, document.documentElement]) {
 					const c = getComputedStyle(e).backgroundColor;
@@ -84,17 +84,17 @@ for (const kind of ['assistant', 'image'] as const) {
 			}
 		}
 		await snap('teaser');
-		const kindClass = 'da-remy--' + kind;
-		await expect(host.locator(`.da-launcher .i-chat.${kindClass}`)).toBeAttached();
-		await expect(host.locator(`.da-teaser__av.${kindClass}`)).toBeVisible();
-		await host.locator('.da-launcher').click();
-		await expect(page.locator(`.da-option--bot .${kindClass}`)).toBeVisible();
+		const kindClass = 'flareo-bot--' + kind;
+		await expect(host.locator(`.flareo-launcher .i-chat.${kindClass}`)).toBeAttached();
+		await expect(host.locator(`.flareo-teaser__av.${kindClass}`)).toBeVisible();
+		await host.locator('.flareo-launcher').click();
+		await expect(page.locator(`.flareo-option--bot .${kindClass}`)).toBeVisible();
 		await page.mouse.move(0, 0);
 		await snap('home');
-		await page.locator('.da-option--bot').click();
-		await expect(page.locator(`.da-header__id .${kindClass}`)).toBeVisible();
-		await expect(page.locator(`.da-log .da-msg__head .${kindClass}`)).toBeVisible();
+		await page.locator('.flareo-option--bot').click();
+		await expect(page.locator(`.flareo-header__id .${kindClass}`)).toBeVisible();
+		await expect(page.locator(`.flareo-log .flareo-msg__head .${kindClass}`)).toBeVisible();
 		await snap('chat');
-		if (kind === 'image') expect(await page.locator('.da-header__id img').getAttribute('src')).toBe(avatar);
+		if (kind === 'image') expect(await page.locator('.flareo-header__id img').getAttribute('src')).toBe(avatar);
 	});
 }

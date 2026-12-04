@@ -2,12 +2,12 @@
 /**
  * The system prompt in two blocks (§7.1).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\AI;
+namespace P21\Flareo\AI;
 
 defined( 'ABSPATH' ) || exit;
 

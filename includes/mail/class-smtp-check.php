@@ -2,12 +2,12 @@
 /**
  * "Test connection": a step-by-step SMTP report (§10a check 2).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Mail;
+namespace P21\Flareo\Mail;
 
 use PHPMailer\PHPMailer\SMTP;
 
@@ -25,9 +25,9 @@ final class Smtp_Check {
 
 	/**
 	 * Why a target may not be tested, or null (§10b). Private, reserved and link-local addresses are
-	 * refused unless the site is local or development or the `sigma_smtp_allow_private`
+	 * refused unless the site is local or development or the `p21_flareo_smtp_allow_private`
 	 * filter allows them; ports are 25, 465, 587, 2525 (and 1025 on local sites), filter
-	 * `sigma_smtp_ports`; AUTH without encryption only to this machine.
+	 * `p21_flareo_smtp_ports`; AUTH without encryption only to this machine.
 	 *
 	 * @param string   $host       Host.
 	 * @param string[] $ips        Its addresses.
@@ -46,25 +46,25 @@ final class Smtp_Check {
 		 *
 		 * @param int[] $ports Ports.
 		 */
-		$ports = array_map( 'intval', (array) \TwentyOnePress\Sigma\Hooks::filter( 'smtp_ports', $ports ) );
+		$ports = array_map( 'intval', (array) \P21\Flareo\Hooks::filter( 'smtp_ports', $ports ) );
 		if ( ! in_array( $port, $ports, true ) ) {
 			/* translators: 1: port, 2: allowed ports. */
-			return sprintf( __( 'Port %1$d is not an SMTP port this test uses (%2$s).', 'sigma' ), $port, implode( ', ', $ports ) );
+			return sprintf( __( 'Port %1$d is not an SMTP port this test uses (%2$s).', 'flareo' ), $port, implode( ', ', $ports ) );
 		}
 		/**
 		 * Filters whether the SMTP test may reach private, reserved or link-local addresses (§10b).
 		 *
 		 * @param bool $allow Default: true on local and development sites.
 		 */
-		$private_ok = (bool) \TwentyOnePress\Sigma\Hooks::filter( 'smtp_allow_private', $local );
+		$private_ok = (bool) \P21\Flareo\Hooks::filter( 'smtp_allow_private', $local );
 		foreach ( $ips as $ip ) {
 			if ( ! $private_ok && false === filter_var( (string) $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
 				/* translators: %s: an IP address. */
-				return sprintf( __( '%s is a private or reserved address. The test only connects to public mail servers.', 'sigma' ), (string) $ip );
+				return sprintf( __( '%s is a private or reserved address. The test only connects to public mail servers.', 'flareo' ), (string) $ip );
 			}
 		}
-		if ( $auth && 'none' === $encryption && ! \TwentyOnePress\Sigma\Settings::is_loopback( $host ) ) {
-			return __( 'A password is never sent without encryption. Choose STARTTLS or SSL.', 'sigma' );
+		if ( $auth && 'none' === $encryption && ! \P21\Flareo\Settings::is_loopback( $host ) ) {
+			return __( 'A password is never sent without encryption. Choose STARTTLS or SSL.', 'flareo' );
 		}
 		return null;
 	}
@@ -96,7 +96,7 @@ final class Smtp_Check {
 		};
 		$skip_all = static function ( array $names ) use ( $add ): void {
 			foreach ( $names as $name ) {
-				$add( $name, null, __( 'Not run: an earlier step failed.', 'sigma' ) );
+				$add( $name, null, __( 'Not run: an earlier step failed.', 'flareo' ) );
 			}
 		};
 
@@ -106,7 +106,7 @@ final class Smtp_Check {
 			$add( 'dns', true, sprintf( 'IP address %s, no lookup needed.', $host ) );
 		} else {
 			$ips = self::resolve( $host );
-			if ( ! $add( 'dns', (bool) $ips, $ips ? implode( ', ', array_slice( $ips, 0, 4 ) ) : sprintf( 'No address for %s.', $host ), $ips ? '' : __( 'The host name does not resolve. Check it for typos, for example smtp.example.com.', 'sigma' ) ) ) {
+			if ( ! $add( 'dns', (bool) $ips, $ips ? implode( ', ', array_slice( $ips, 0, 4 ) ) : sprintf( 'No address for %s.', $host ), $ips ? '' : __( 'The host name does not resolve. Check it for typos, for example smtp.example.com.', 'flareo' ) ) ) {
 				$skip_all( array( 'tcp', 'greeting', 'tls', 'auth' ) );
 				return $steps;
 			}
@@ -114,7 +114,7 @@ final class Smtp_Check {
 		// §10b: never a probe of the internal network, odd ports, or a password sent in the clear.
 		$refused = self::refused_target( $host, $ips, $port, $enc, (bool) $cfg['auth'] );
 		if ( null !== $refused ) {
-			$add( 'tcp', false, $refused, __( 'Use your mail provider\'s SMTP host on port 587 with STARTTLS, or 465 with SSL.', 'sigma' ) );
+			$add( 'tcp', false, $refused, __( 'Use your mail provider\'s SMTP host on port 587 with STARTTLS, or 465 with SSL.', 'flareo' ) );
 			$skip_all( array( 'greeting', 'tls', 'auth' ) );
 			return $steps;
 		}
@@ -146,8 +146,8 @@ final class Smtp_Check {
 				false,
 				trim( $error['error'] . ' ' . $error['detail'] . ' ' . $smtp->getLastReply() ),
 				'ssl' === $enc
-					? __( 'The TLS handshake or the greeting failed. If the certificate is the problem, use the host name the certificate is issued for. If the server expects STARTTLS, use port 587 with STARTTLS.', 'sigma' )
-					: __( 'The server did not greet like an SMTP server. Port 465 needs SSL; 587 needs STARTTLS.', 'sigma' )
+					? __( 'The TLS handshake or the greeting failed. If the certificate is the problem, use the host name the certificate is issued for. If the server expects STARTTLS, use port 587 with STARTTLS.', 'flareo' )
+					: __( 'The server did not greet like an SMTP server. Port 465 needs SSL; 587 needs STARTTLS.', 'flareo' )
 			);
 			$skip_all( array( 'tls', 'auth' ) );
 			return $steps;
@@ -156,7 +156,7 @@ final class Smtp_Check {
 
 		$helo = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 		if ( ! $smtp->hello( '' !== $helo ? $helo : 'localhost' ) ) {
-			$add( 'tls', false, 'EHLO refused: ' . $smtp->getLastReply(), __( 'The server refused EHLO; check the host and port.', 'sigma' ) );
+			$add( 'tls', false, 'EHLO refused: ' . $smtp->getLastReply(), __( 'The server refused EHLO; check the host and port.', 'flareo' ) );
 			$skip_all( array( 'auth' ) );
 			$smtp->close();
 			return $steps;
@@ -164,35 +164,35 @@ final class Smtp_Check {
 
 		// 4. TLS.
 		if ( 'ssl' === $enc ) {
-			$add( 'tls', true, __( 'Implicit TLS on connect; the certificate was verified.', 'sigma' ) );
+			$add( 'tls', true, __( 'Implicit TLS on connect; the certificate was verified.', 'flareo' ) );
 		} elseif ( 'starttls' === $enc ) {
 			if ( ! $smtp->getServerExt( 'STARTTLS' ) ) {
-				$add( 'tls', false, __( 'The server does not offer STARTTLS.', 'sigma' ), __( 'Use the port that offers STARTTLS (usually 587), or SSL on 465. Sending without encryption exposes the password.', 'sigma' ) );
+				$add( 'tls', false, __( 'The server does not offer STARTTLS.', 'flareo' ), __( 'Use the port that offers STARTTLS (usually 587), or SSL on 465. Sending without encryption exposes the password.', 'flareo' ) );
 				$skip_all( array( 'auth' ) );
 				$smtp->close();
 				return $steps;
 			}
 			if ( ! $smtp->startTLS() ) {
 				$error = $smtp->getError();
-				$add( 'tls', false, trim( $error['error'] . ' ' . $error['detail'] . ' ' . self::last_php_error() ), __( 'The TLS handshake failed. Usually the certificate does not match the host name or is not trusted: use the host name on the certificate.', 'sigma' ) );
+				$add( 'tls', false, trim( $error['error'] . ' ' . $error['detail'] . ' ' . self::last_php_error() ), __( 'The TLS handshake failed. Usually the certificate does not match the host name or is not trusted: use the host name on the certificate.', 'flareo' ) );
 				$skip_all( array( 'auth' ) );
 				$smtp->close();
 				return $steps;
 			}
 			$smtp->hello( '' !== $helo ? $helo : 'localhost' );
-			$add( 'tls', true, __( 'STARTTLS accepted; the certificate was verified.', 'sigma' ) );
+			$add( 'tls', true, __( 'STARTTLS accepted; the certificate was verified.', 'flareo' ) );
 		} else {
-			$add( 'tls', null, __( 'Skipped: no encryption chosen.', 'sigma' ), $cfg['auth'] ? __( 'The password would cross the network in the clear. Use STARTTLS (587) or SSL (465).', 'sigma' ) : '' );
+			$add( 'tls', null, __( 'Skipped: no encryption chosen.', 'flareo' ), $cfg['auth'] ? __( 'The password would cross the network in the clear. Use STARTTLS (587) or SSL (465).', 'flareo' ) : '' );
 		}
 
 		// 5. AUTH.
 		if ( ! $cfg['auth'] ) {
-			$add( 'auth', null, __( 'Skipped: authentication is off.', 'sigma' ) );
+			$add( 'auth', null, __( 'Skipped: authentication is off.', 'flareo' ) );
 		} elseif ( $smtp->authenticate( (string) $cfg['username'], (string) $cfg['password'] ) ) {
 			$add( 'auth', true, $smtp->getLastReply() );
 		} else {
 			$error = $smtp->getError();
-			$add( 'auth', false, trim( $error['error'] . ' ' . $smtp->getLastReply() ), __( 'The server refused the login. Check the username and password; many providers need an SMTP key or app password, not the account password.', 'sigma' ) );
+			$add( 'auth', false, trim( $error['error'] . ' ' . $smtp->getLastReply() ), __( 'The server refused the login. Check the username and password; many providers need an SMTP key or app password, not the account password.', 'flareo' ) );
 		}
 		$smtp->quit();
 		$smtp->close();
@@ -239,14 +239,14 @@ final class Smtp_Check {
 	public static function tcp_hint( string $host, int $port, bool $timed_out ): string {
 		if ( $timed_out && in_array( $port, array( 25, 465 ), true ) ) {
 			/* translators: %d: port. */
-			return sprintf( __( 'Port %d timed out. Many hosts block it (Hetzner, for example, blocks 25 and 465 by default); try 587 with STARTTLS.', 'sigma' ), $port );
+			return sprintf( __( 'Port %d timed out. Many hosts block it (Hetzner, for example, blocks 25 and 465 by default); try 587 with STARTTLS.', 'flareo' ), $port );
 		}
 		if ( $timed_out ) {
 			/* translators: 1: host, 2: port. */
-			return sprintf( __( 'No answer from %1$s:%2$d within 10 seconds. A firewall may block the port, or the host name is wrong.', 'sigma' ), $host, $port );
+			return sprintf( __( 'No answer from %1$s:%2$d within 10 seconds. A firewall may block the port, or the host name is wrong.', 'flareo' ), $host, $port );
 		}
 		/* translators: 1: host, 2: port. */
-		return sprintf( __( 'Nothing accepts connections on %1$s:%2$d. Check the port: 587 for STARTTLS, 465 for SSL.', 'sigma' ), $host, $port );
+		return sprintf( __( 'Nothing accepts connections on %1$s:%2$d. Check the port: 587 for STARTTLS, 465 for SSL.', 'flareo' ), $host, $port );
 	}
 
 	/**

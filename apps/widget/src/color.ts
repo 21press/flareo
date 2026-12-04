@@ -85,7 +85,7 @@ function readable(text: Rgb, bg: Rgb, t: number, min: number): Rgb {
 const STATUS = { light: { danger: [0xa8, 0x42, 0x16], warning: [0x8a, 0x65, 0x10] }, dark: { danger: [0xe8, 0x77, 0x4a], warning: [0xe0, 0xb4, 0x4a] } };
 const INK = { light: [0x1d, 0x1d, 0x1f], dark: [0xf5, 0xf5, 0xf7] };
 
-/** Panel colours for one scheme from its Background (and Text, else the Delta ink that reads best on it). */
+/** Panel colours for one scheme from its Background (and Text, else the default ink that reads best on it). */
 export function panelPalette(bgRgb: Rgb, textRgb: Rgb | null, scheme: 'light' | 'dark'): Record<string, string> {
 	const text = textRgb || (ratio(INK.light, bgRgb) >= ratio(INK.dark, bgRgb) ? INK.light : INK.dark);
 	const lightBg = luminance(bgRgb) > luminance(text);
@@ -118,24 +118,24 @@ export function applyBrand(host: HTMLElement, shadow: ShadowRoot, brand: Brand |
 		if (!c) continue;
 		const on = onBrand(shadow, c);
 		if (!on) continue;
-		set(`--da-brand-${scheme}`, c);
-		set(`--da-on-brand-${scheme}`, on);
+		set(`--flareo-brand-${scheme}`, c);
+		set(`--flareo-on-brand-${scheme}`, on);
 	}
 	const off = (v: unknown) => (typeof v === 'number' && v >= 0 && v <= 200 ? Math.round(v) + 'px' : null);
 	const x = off(brand.offset_x);
 	const y = off(brand.offset_y);
-	if (x) set('--da-launcher-offset-x', x);
-	if (y) set('--da-launcher-offset-y', y);
+	if (x) set('--flareo-launcher-offset-x', x);
+	if (y) set('--flareo-launcher-offset-y', y);
 	if (brand.position === 'left' || brand.position === 'right') host.setAttribute('data-side', brand.position);
 	// font: "inherit" uses the page's body font (already loaded, nothing downloaded); "system" the OS UI font.
-	if (brand.font === 'system') set('--da-font', 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif');
+	if (brand.font === 'system') set('--flareo-font', 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif');
 	else if (brand.font === 'inherit') {
 		const f = getComputedStyle(document.body).fontFamily;
-		if (f && f.length < 300 && !/[;{}<>]/.test(f)) set('--da-font', f);
+		if (f && f.length < 300 && !/[;{}<>]/.test(f)) set('--flareo-font', f);
 	}
 }
 
-/** Panel palette (#39 follow-up): only for a scheme the owner set, so sites without it keep the exact Delta
+/** Panel palette (#39 follow-up): only for a scheme the owner set, so sites without it keep the exact default
  *  values. Called by the panel chunk only (the launcher doesn't use these colours), to keep widget.js small. */
 export function applyPalette(host: HTMLElement, shadow: ShadowRoot, brand: Brand | null | undefined): void {
 	if (!brand || typeof brand !== 'object') return;
@@ -145,11 +145,11 @@ export function applyPalette(host: HTMLElement, shadow: ShadowRoot, brand: Brand
 		const tx = brand[`text_${scheme}`];
 		const bgRgb = okColor(bg) ? rgbOf(shadow, bg) : null;
 		if (!bgRgb) {
-			for (const k of PALETTE_KEYS) host.style.removeProperty(`--da-${k}-${scheme}`);
+			for (const k of PALETTE_KEYS) host.style.removeProperty(`--flareo-${k}-${scheme}`);
 			continue;
 		}
 		const txRgb = okColor(tx) ? rgbOf(shadow, tx) : null;
 		const pal = panelPalette(bgRgb, txRgb, scheme);
-		for (const k of PALETTE_KEYS) set(`--da-${k}-${scheme}`, pal[k]);
+		for (const k of PALETTE_KEYS) set(`--flareo-${k}-${scheme}`, pal[k]);
 	}
 }

@@ -1,4 +1,4 @@
-// Lazy panel chunk. widget.js loads it on first use and calls window.SigmaPanel.mount().
+// Lazy panel chunk. widget.js loads it on first use and calls window.FlareoPanel.mount().
 import { render } from 'preact';
 import type { MountContext, PanelApi } from '../types';
 import { App, type Bridge } from './App';
@@ -29,4 +29,4 @@ function mount(ctx: MountContext): PanelApi {
 	};
 }
 
-(window as Window & { SigmaPanel?: { mount: typeof mount } }).SigmaPanel = { mount };
+(window as Window & { FlareoPanel?: { mount: typeof mount } }).FlareoPanel = { mount };

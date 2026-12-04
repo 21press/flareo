@@ -2,34 +2,34 @@
 /**
  * Admin endpoints (§8): settings, transcripts, corpus status. Cookie auth + X-WP-Nonce.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Rest;
+namespace P21\Flareo\Rest;
 
-use TwentyOnePress\Sigma\AI\Answerer;
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Knowledge\Knowledge_Base;
-use TwentyOnePress\Sigma\Mail\Mailer;
-use TwentyOnePress\Sigma\Mail\Smtp_Check;
-use TwentyOnePress\Sigma\Mail\Transport;
-use TwentyOnePress\Sigma\Plugin;
-use TwentyOnePress\Sigma\Security\Cloudflare;
-use TwentyOnePress\Sigma\Security\Rate_Limiter;
-use TwentyOnePress\Sigma\Security\Turnstile;
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Team\Avatar_Status;
-use TwentyOnePress\Sigma\Team\Avatars;
-use TwentyOnePress\Sigma\Team\Team;
-use TwentyOnePress\Sigma\Usage;
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Knowledge_Base;
+use P21\Flareo\Mail\Mailer;
+use P21\Flareo\Mail\Smtp_Check;
+use P21\Flareo\Mail\Transport;
+use P21\Flareo\Plugin;
+use P21\Flareo\Security\Cloudflare;
+use P21\Flareo\Security\Rate_Limiter;
+use P21\Flareo\Security\Turnstile;
+use P21\Flareo\Settings;
+use P21\Flareo\Team\Avatar_Status;
+use P21\Flareo\Team\Avatars;
+use P21\Flareo\Team\Team;
+use P21\Flareo\Usage;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Settings and the corpus need manage_options; transcripts need delta_assistant_view.
+ * Settings and the corpus need manage_options; transcripts need p21_flareo_view_logs.
  */
 final class Admin_Controller {
 
@@ -238,7 +238,7 @@ final class Admin_Controller {
 				'cloudflare'           => Cloudflare::status(),
 				'team'                 => array_map( array( Team::class, 'describe' ), Team::ids() ),
 				'bot_avatar'           => self::bot_avatar(),
-				'remy_icons'           => \TwentyOnePress\Sigma\Admin\Remy_Icon::choices(),
+				'bot_icons'            => \P21\Flareo\Admin\Bot_Icon::choices(),
 				// §7.6: the knowledge base is always a source; Settings shows it checked and disabled.
 				'knowledge'            => self::knowledge_summary(),
 				// §7.7: the editable default (placeholders unfilled) and the protected rules, read-only.
@@ -268,7 +268,7 @@ final class Admin_Controller {
 		if ( $enabling && ( $rekeying || ! Turnstile::tested( (string) Settings::get( 'turnstile_site_key' ), Settings::turnstile_secret() ) ) ) {
 			return new \WP_Error(
 				'invalid_setting',
-				__( 'Save the Turnstile keys and test them first: "Test keys" must accept the secret before the protection can be switched on.', 'sigma' ),
+				__( 'Save the Turnstile keys and test them first: "Test keys" must accept the secret before the protection can be switched on.', 'flareo' ),
 				array(
 					'status' => 400,
 					'field'  => 'turnstile_enabled',
@@ -285,11 +285,11 @@ final class Admin_Controller {
 			Corpus::schedule_now();
 		}
 		if ( array_key_exists( 'team', $input ) ) {
-			Team::sync_caps(); // Grant delta_assistant_reply to the team, remove it from everyone else.
+			Team::sync_caps(); // Grant p21_flareo_reply to the team, remove it from everyone else.
 			Avatars::refresh_team();
 		} elseif ( array_key_exists( 'bot_avatar', $input ) ) {
 			try {
-				Avatars::refresh( Avatars::BOT ); // A new Remy image: copy it now (§8.6).
+				Avatars::refresh( Avatars::BOT ); // A new the bot image: copy it now (§8.6).
 			} catch ( \Throwable $e ) {
 				Avatars::refresh_soon(); // Try again in WP-Cron; the save itself stands.
 			}
@@ -333,7 +333,7 @@ final class Admin_Controller {
 		$repo         = new Repository();
 		$conversation = $repo->find_by_uuid( (string) $request['uuid'] );
 		if ( ! $conversation ) {
-			return new \WP_Error( 'not_found', __( 'This conversation does not exist.', 'sigma' ), array( 'status' => 404 ) );
+			return new \WP_Error( 'not_found', __( 'This conversation does not exist.', 'flareo' ), array( 'status' => 404 ) );
 		}
 		return new \WP_REST_Response(
 			array(
@@ -383,7 +383,7 @@ final class Admin_Controller {
 		if ( '' === $question || mb_strlen( $question ) > 2000 ) {
 			return new \WP_Error(
 				'invalid_setting',
-				__( 'Ask a question of up to 2,000 characters.', 'sigma' ),
+				__( 'Ask a question of up to 2,000 characters.', 'flareo' ),
 				array(
 					'status' => 400,
 					'field'  => 'question',
@@ -426,7 +426,7 @@ final class Admin_Controller {
 		if ( $wait > 0 ) {
 			return new \WP_Error(
 				'rate_limited',
-				__( 'That is 20 previews this hour. Try again later.', 'sigma' ),
+				__( 'That is 20 previews this hour. Try again later.', 'flareo' ),
 				array(
 					'status'      => 429,
 					'retry_after' => $wait,
@@ -488,13 +488,13 @@ final class Admin_Controller {
 		 *
 		 * @param int $pause Microseconds.
 		 */
-		$pause = (int) \TwentyOnePress\Sigma\Hooks::filter( 'stream_test_pause', 500000 );
+		$pause = (int) \P21\Flareo\Hooks::filter( 'stream_test_pause', 500000 );
 		for ( $i = 1; $i <= 10; $i++ ) {
 			if ( $pause > 0 ) {
 				usleep( $pause );
 			}
 			/* translators: 1: part, 2: parts. */
-			$sse->event( 'delta', array( 'text' => sprintf( __( 'Part %1$d of %2$d. ', 'sigma' ), $i, 10 ) ) );
+			$sse->event( 'delta', array( 'text' => sprintf( __( 'Part %1$d of %2$d. ', 'flareo' ), $i, 10 ) ) );
 		}
 		$sse->event( 'done', array( 'server_seconds' => round( microtime( true ) - $started, 2 ) ) );
 		$sse->close();
@@ -548,7 +548,7 @@ final class Admin_Controller {
 		$repo         = new Repository();
 		$conversation = $repo->find_by_uuid( (string) $request['uuid'] );
 		if ( ! $conversation || empty( $conversation['visitor_email'] ) ) {
-			return new \WP_Error( 'not_found', __( 'This conversation has no handoff to send.', 'sigma' ), array( 'status' => 404 ) );
+			return new \WP_Error( 'not_found', __( 'This conversation has no handoff to send.', 'flareo' ), array( 'status' => 404 ) );
 		}
 		$messages = $repo->messages( (int) $conversation['id'] );
 		$handoffs = array_values( array_filter( $messages, static fn( array $m ): bool => ! empty( $m['meta']['handoff'] ) ) );
@@ -580,7 +580,7 @@ final class Admin_Controller {
 	}
 
 	/**
-	 * The bot avatar for Settings → Remy: what the widget shows, the chosen image and the last refresh.
+	 * The bot avatar for Settings → the bot: what the widget shows, the chosen image and the last refresh.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -593,7 +593,7 @@ final class Admin_Controller {
 			'default_url' => Avatars::bot_default_url(),
 			'preview'     => $attachment ? (string) wp_get_attachment_image_url( $attachment, 'thumbnail' ) : '',
 			'status'      => $status,
-			'message'     => $attachment ? Avatar_Status::message( $status ) : __( 'No image chosen: the widget uses the default bot icon.', 'sigma' ),
+			'message'     => $attachment ? Avatar_Status::message( $status ) : __( 'No image chosen: the widget uses the default bot icon.', 'flareo' ),
 		);
 	}
 
@@ -605,7 +605,7 @@ final class Admin_Controller {
 	 */
 	public function refresh_avatars() {
 		if ( ! Avatars::refresh_team() ) {
-			return new \WP_Error( 'refresh_running', __( 'A refresh is already running. Try again in a minute.', 'sigma' ), array( 'status' => 409 ) );
+			return new \WP_Error( 'refresh_running', __( 'A refresh is already running. Try again in a minute.', 'flareo' ), array( 'status' => 409 ) );
 		}
 		return new \WP_REST_Response( array_map( array( Team::class, 'describe' ), Team::ids() ) );
 	}

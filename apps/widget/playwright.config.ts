@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = Number(process.env.DA_MOCK_PORT || 5178);
+const PORT = Number(process.env.FLAREO_MOCK_PORT || 5178);
 
 export default defineConfig({
 	testDir: 'tests',

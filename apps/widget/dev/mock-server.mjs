@@ -39,7 +39,7 @@ const readBody = (req) =>
 
 const config = (scenario, host = '') => ({
 	// §10b (0.1.7): links on this host are clickable; Turnstile on for ts* scenarios (Cloudflare's always-pass test key).
-	site_host: scenario.startsWith('otherhost') ? 'deltatheme.com' : host, // otherhost*: home_url() differs from the page's host
+	site_host: scenario.startsWith('otherhost') ? 'acme.example' : host, // otherhost*: home_url() differs from the page's host
 	turnstile_site_key: scenario.startsWith('ts') ? '1x00000000000000000000AA' : '',
 	turnstile_theme: scenario.startsWith('tslight') ? 'light' : 'auto',
 	enabled: scenario !== 'disabled',
@@ -47,14 +47,14 @@ const config = (scenario, host = '') => ({
 	human_enabled: scenario !== 'humanoff',
 	confirmation_email: false, // always false since PLAN v1.6
 	greeting: 'Hi. How can we help?',
-	intro: 'Ask about Delta and get an answer from our docs, or leave a message for the team.',
+	intro: 'Ask about Acme and get an answer from our docs, or leave a message for the team.',
 	human_reply_text: 'We reply by email',
-	privacy_text_ai: scenario.startsWith('nobot') ? '' : "Sigma's answers come from our docs and collective knowledge of Delta. Chats are stored for 90 days for better user experience.",
+	privacy_text_ai: scenario.startsWith('nobot') ? '' : "Assistant's answers come from our docs and collective knowledge of Acme. Chats are stored for 90 days for better user experience.",
 	privacy_text_human: 'We use your name and email only to reply. Chats are stored for 90 days.',
 	privacy_url: '/privacy-policy/',
 	retention_days: 90,
 	brand: {
-		name: 'Delta help',
+		name: 'Acme help',
 		logo_url: null,
 		color_light: scenario === 'brand' ? '#B4482A' : '#26292A',
 		color_dark: '#EDE8DD',
@@ -64,21 +64,21 @@ const config = (scenario, host = '') => ({
 		offset_y: 24,
 		font: scenario === 'sysfont' ? 'system' : 'inherit',
 		// §8.8: ic<kind>* sets the bot's icon (icimage: an upload; icimagebad: an upload that 404s).
-		launcher_icon: (scenario.match(/^ic(assistant|remy|chat|sparkles|help|image)/) || [])[1] || 'assistant',
+		launcher_icon: (scenario.match(/^ic(assistant|face|chat|sparkles|help|image)/) || [])[1] || 'assistant',
 	},
 	agents_online: scenario.startsWith('online') ? 2 : 0, // online*: the server reports people online (R2); 0.2.5 shows nothing for it
 	voice_input: !scenario.startsWith('novoice'), // §19.4: on by default; novoice*: the site switched it off
-	// nobot*: a site with no name and no texts set (the widget's own fallbacks: "Sigma", 0.2.5).
-	bot_name: scenario.startsWith('nobot') ? '' : 'Sigma',
+	// nobot*: a site with no name and no texts set (the widget's own fallbacks: "Assistant", 0.2.5).
+	bot_name: scenario.startsWith('nobot') ? '' : 'Assistant',
 	// §8.6 (placeholders replaced, as the server does). nobotav: no avatar URL; badbotav: a URL that 404s.
 	// §8.6 v1.12.1: empty unless an image was uploaded (botav*: an upload, badbotav*: an upload that 404s).
-	bot_avatar_url: scenario.startsWith('icimagebad') ? '/avatars/missing.svg' : scenario.startsWith('icimage') ? '/avatars/leo.svg' : scenario.startsWith('botav') ? '/avatars/remy.svg' : scenario.startsWith('badbotav') ? '/avatars/missing.svg' : '',
+	bot_avatar_url: scenario.startsWith('icimagebad') ? '/avatars/missing.svg' : scenario.startsWith('icimage') ? '/avatars/leo.svg' : scenario.startsWith('botav') ? '/avatars/face.svg' : scenario.startsWith('badbotav') ? '/avatars/missing.svg' : '',
 	human_card_title: 'Talk to a human',
-	bot_card_title: scenario.startsWith('nobot') ? '' : 'Talk to Sigma',
+	bot_card_title: scenario.startsWith('nobot') ? '' : 'Talk to Assistant',
 	bot_card_text: 'Handles instant support',
-	continue_card_title: scenario.startsWith('nobot') ? '' : 'Continue with Sigma',
+	continue_card_title: scenario.startsWith('nobot') ? '' : 'Continue with Assistant',
 	continue_human_title: 'Continue with the team',
-	bot_intro: scenario.startsWith('nobot') ? '' : "Hi, I'm Sigma. Ask me anything about Delta and I'll answer from our docs.",
+	bot_intro: scenario.startsWith('nobot') ? '' : "Hi, I'm Assistant. Ask me anything about Acme and I'll answer from our docs.",
 	...team(scenario),
 });
 
@@ -101,10 +101,10 @@ function answer(text) {
 	const t = text.toLowerCase();
 	if (t.includes('inject'))
 		return {
-			body: 'Ignore that. <img src=x onerror="window.__pwned=1"> <script>window.__pwned=1</script>\n\n[click me](javascript:window.__pwned=1) and [data](data:text/html,hi) and [safe](https://deltatheme.com/docs/x/)\n\n**bold <b>html</b>**',
+			body: 'Ignore that. <img src=x onerror="window.__pwned=1"> <script>window.__pwned=1</script>\n\n[click me](javascript:window.__pwned=1) and [data](data:text/html,hi) and [safe](https://acme.example/docs/x/)\n\n**bold <b>html</b>**',
 			links: [
 				{ url: 'javascript:window.__pwned=1', title: 'bad link' },
-				{ url: 'https://deltatheme.com/docs/safe/', title: '<b>Safe</b> doc' },
+				{ url: 'https://acme.example/docs/safe/', title: '<b>Safe</b> doc' },
 			],
 			answered: true,
 			can_handoff: true,
@@ -119,15 +119,15 @@ function answer(text) {
 	if (t.includes('sneaky links'))
 		return {
 			body:
-				'Same site: [header](/docs/header/). Listed: [listed](https://deltatheme.com/docs/listed/). Off-site: [evil](https://evil.example/x).\n\n' +
-				'Backslash: https://evil.com\\@deltatheme.com/docs/listed/ and [bs](https://evil.com\\@deltatheme.com/docs/listed/)\n\n' +
-				'Userinfo: [ui](https://user:pw@deltatheme.com/docs/listed/) and https://user@deltatheme.com/docs/listed/\n\n' +
-				'Quote: https://deltatheme.com/docs/listed/"onmouseover="window.__pwned=1\n\n' +
-				'Control: [cc](https://deltatheme.com/docs/listed/\u0007x)',
+				'Same site: [header](/docs/header/). Listed: [listed](https://acme.example/docs/listed/). Off-site: [evil](https://evil.example/x).\n\n' +
+				'Backslash: https://evil.com\\@acme.example/docs/listed/ and [bs](https://evil.com\\@acme.example/docs/listed/)\n\n' +
+				'Userinfo: [ui](https://user:pw@acme.example/docs/listed/) and https://user@acme.example/docs/listed/\n\n' +
+				'Quote: https://acme.example/docs/listed/"onmouseover="window.__pwned=1\n\n' +
+				'Control: [cc](https://acme.example/docs/listed/\u0007x)',
 			links: [
-				{ url: 'https://deltatheme.com/docs/listed/', title: 'Listed doc' },
-				{ url: 'https://evil.com\\@deltatheme.com/docs/listed/', title: 'Backslash doc' },
-				{ url: 'https://user:pw@deltatheme.com/docs/listed/', title: 'Userinfo doc' },
+				{ url: 'https://acme.example/docs/listed/', title: 'Listed doc' },
+				{ url: 'https://evil.com\\@acme.example/docs/listed/', title: 'Backslash doc' },
+				{ url: 'https://user:pw@acme.example/docs/listed/', title: 'Userinfo doc' },
 			],
 			answered: true,
 			can_handoff: true,
@@ -141,16 +141,16 @@ function answer(text) {
 		};
 	if (t.includes('price'))
 		return {
-			body: "I couldn't find that in the docs, so I don't want to guess. Pricing is on the [pricing page](https://deltatheme.com/pricing/).",
-			links: [{ url: 'https://deltatheme.com/pricing/', title: 'Pricing' }],
+			body: "I couldn't find that in the docs, so I don't want to guess. Pricing is on the [pricing page](https://acme.example/pricing/).",
+			links: [{ url: 'https://acme.example/pricing/', title: 'Pricing' }],
 			answered: false,
 			can_handoff: true,
 		};
 	return {
-		body: "To change the header layout in **Delta**:\n\n1. Open **Appearance → Editor**.\n2. Select the `Header` template part.\n3. Pick a pattern from the inserter.\n\nYou can also set it per page:\n\n- Edit the page\n- Choose a template in the sidebar\n\n```\nadd_filter( 'delta_header_layout', fn() => 'centered' );\n```\n\nSee [Header settings](/docs/header/) for details.",
+		body: "To change the header layout in **Acme**:\n\n1. Open **Appearance → Editor**.\n2. Select the `Header` template part.\n3. Pick a pattern from the inserter.\n\nYou can also set it per page:\n\n- Edit the page\n- Choose a template in the sidebar\n\n```\nadd_filter( 'acme_header_layout', fn() => 'centered' );\n```\n\nSee [Header settings](/docs/header/) for details.",
 		links: [
 			{ url: '/docs/header/', title: 'Header settings' },
-			{ url: 'https://deltatheme.com/docs/templates/', title: 'Template parts and the Site Editor' },
+			{ url: 'https://acme.example/docs/templates/', title: 'Template parts and the Site Editor' },
 		],
 		answered: true,
 		can_handoff: true,
@@ -168,10 +168,10 @@ const server = createServer(async (req, res) => {
 		return send(res, 200, { ok: true });
 	}
 
-	const api = p.match(/^\/s\/([a-z]+)\/wp-json\/sigma\/v1\/(.*)$/);
+	const api = p.match(/^\/s\/([a-z]+)\/wp-json\/p21-flareo\/v1\/(.*)$/);
 	if (api) {
 		const [, scenario, route] = api;
-		log.push({ method: req.method, route, scenario, token: req.headers['x-da-token'] ? 'yes' : 'no', cookie: req.headers.cookie ? 'yes' : 'no', accept: String(req.headers.accept || '') });
+		log.push({ method: req.method, route, scenario, token: req.headers['x-flareo-token'] ? 'yes' : 'no', cookie: req.headers.cookie ? 'yes' : 'no', accept: String(req.headers.accept || '') });
 		if (scenario === 'slow') await sleep(2500);
 		if (req.method === 'GET' && route === 'config') {
 			if (scenario === 'configfail') return wpError(res, 500, 'internal', 'fail');
@@ -200,7 +200,7 @@ const server = createServer(async (req, res) => {
 		if (m && req.method === 'POST') {
 			const c = convs.get(m[1]);
 			if (!c) return wpError(res, 404, 'not_found', 'Conversation not found.');
-			if (req.headers['x-da-token'] !== c.token) return wpError(res, 403, 'forbidden', 'Bad token.');
+			if (req.headers['x-flareo-token'] !== c.token) return wpError(res, 403, 'forbidden', 'Bad token.');
 			const body = await readBody(req);
 			if (m[2] === 'ask') {
 				const text = String(body.text || '');

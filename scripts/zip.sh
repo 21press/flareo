@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
-# Build dist/sigma.zip: the plugin as it is installed, in a folder named sigma.
+# Build dist/flareo.zip: the plugin as it is installed, in a folder named flareo.
 # The zip holds what is committed at HEAD, minus what .gitattributes marks export-ignore, plus the
 # built apps in build/ (not committed): build/admin and build/widget. npm run package builds them
-# first. No vendor/: the plugin has no runtime Composer dependencies.
+# first. vendor/ holds the runtime Composer dependencies (the Freemius SDK): a fresh `composer install
+# --no-dev` into the stage, so dev tools never ship.
 #
 # Usage: npm run package
 #
@@ -18,28 +19,31 @@ if [[ ! -f build/admin/admin.js ]]; then
 	echo "Error: build/admin/admin.js is missing. Run npm run build." >&2
 	exit 1
 fi
-VERSION="$(sed -n 's/^ \* Version: *//p' sigma.php | tr -d '[:space:]')"
+VERSION="$(sed -n 's/^ \* Version: *//p' flareo.php | tr -d '[:space:]')"
 if [[ "$(cut -d' ' -f1 build/version.txt 2>/dev/null)" != "$VERSION" ]]; then
 	echo "Error: build/version.txt does not match version $VERSION. Run npm run build." >&2
 	exit 1
 fi
 mkdir -p dist
-rm -f dist/sigma.zip
+rm -f dist/flareo.zip
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-git archive --format=tar --prefix=sigma/ HEAD | tar -x -C "$STAGE"
-mkdir -p "$STAGE/sigma/build"
-cp -R build/admin "$STAGE/sigma/build/admin"
-cp build/version.txt "$STAGE/sigma/build/version.txt"
+git archive --format=tar --prefix=flareo/ HEAD | tar -x -C "$STAGE"
+cp composer.json composer.lock "$STAGE/flareo/"
+composer install --no-dev --no-interaction --no-progress --optimize-autoloader --quiet --working-dir="$STAGE/flareo"
+rm -f "$STAGE/flareo/composer.json" "$STAGE/flareo/composer.lock"
+mkdir -p "$STAGE/flareo/build"
+cp -R build/admin "$STAGE/flareo/build/admin"
+cp build/version.txt "$STAGE/flareo/build/version.txt"
 if [[ -f build/widget/widget.js ]]; then
-	cp -R build/widget "$STAGE/sigma/build/widget"
-	rm -f "$STAGE/sigma/build/widget/sizes.json"
+	cp -R build/widget "$STAGE/flareo/build/widget"
+	rm -f "$STAGE/flareo/build/widget/sizes.json"
 	WIDGET="included"
 else
 	WIDGET="MISSING (apps/widget not built): the zip has no bubble"
 fi
-(cd "$STAGE" && zip -qrX "$OLDPWD/dist/sigma.zip" sigma)
-echo "dist/sigma.zip"
-echo "version: $(sed -n 's/^ \* Version: *//p' sigma.php | tr -d '[:space:]')"
+(cd "$STAGE" && zip -qrX "$OLDPWD/dist/flareo.zip" flareo)
+echo "dist/flareo.zip"
+echo "version: $(sed -n 's/^ \* Version: *//p' flareo.php | tr -d '[:space:]')"
 echo "widget:  $WIDGET"
-echo "sha256:  $(shasum -a 256 dist/sigma.zip | cut -d' ' -f1)"
+echo "sha256:  $(shasum -a 256 dist/flareo.zip | cut -d' ' -f1)"

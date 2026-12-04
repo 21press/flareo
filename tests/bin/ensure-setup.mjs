@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Install the test dependencies when they are missing or tests/composer.lock changed since the
- * last install, so a fresh clone runs `npm test` with no setup step. The same as the Delta theme's.
+ * last install, so a fresh clone runs `npm test` with no setup step.
  *
  * The lock's hash is kept beside the install (tests/vendor/.composer-lock.sha256).
  */

@@ -3,7 +3,7 @@
  *
  * Loads the site's own widget.js once, in preview mode (BootData.preview, apps/widget/src/types.ts): it opens
  * its panel, sends nothing and stores nothing. Every change on the screen is
- * sent to it as the window event "sigma:preview" with the /config shape the widget expects, built here
+ * sent to it as the window event "flareo:preview" with the /config shape the widget expects, built here
  * from the unsaved settings (placeholders filled in the way the server fills them).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -12,18 +12,18 @@ import type { Settings, SettingsResponse } from './types';
 import { __ } from '@wordpress/i18n';
 
 type PreviewConfig = Record< string, any >; // eslint-disable-line @typescript-eslint/no-explicit-any -- the widget's /config shape, built here
-type Win = Window & { SigmaWidget?: Record< string, unknown >; __daBooted?: 1 };
+type Win = Window & { FlareoWidget?: Record< string, unknown >; __daBooted?: 1 };
 
 /**
  * Media Library thumbnails of images picked on this screen and not saved yet, by attachment id. The live
- * preview shows a newly picked Remy image at once with it (admin only; visitors only ever get the saved
+ * preview shows a newly picked the bot image at once with it (admin only; visitors only ever get the saved
  * local copy, §8.8).
  */
 export const pickedThumbs = new Map< number, string >();
 
 /** Whether the preview chat box has drawn its launcher. */
 function launcherDrawn(): boolean {
-	return !! document.querySelector( 'body > sigma-chat' )?.shadowRoot?.querySelector( '.da-launcher' );
+	return !! document.querySelector( 'body > flareo-chat' )?.shadowRoot?.querySelector( '.flareo-launcher' );
 }
 
 /** The site title, from the admin page title ("… ‹ Site name — WordPress"). */
@@ -35,7 +35,7 @@ function siteTitle(): string {
 /** The /config the widget would get from the server, from the settings as they are on screen. */
 export function previewConfig( s: Settings, data: SettingsResponse ): PreviewConfig {
 	const d = data.settings.text_defaults;
-	const bot = s.bot_name.trim() || 'Sigma'; // The default name (0.2.5), a name: not translated.
+	const bot = s.bot_name.trim() || 'Assistant'; // The default name, a name: not translated.
 	const product = s.brand_name.trim() || siteTitle();
 	const fill = ( value: string, key: string ) =>
 		( value.trim() || d[ key ] || '' ).replace( /\{bot_name\}/g, bot ).replace( /\{product\}/g, product ).replace( /\{name\}/g, product ).replace( /\{days\}/g, String( s.retention_days ) );
@@ -53,7 +53,7 @@ export function previewConfig( s: Settings, data: SettingsResponse ): PreviewCon
 			logo_url: s.logo_url || null,
 			color_light: s.color_light,
 			color_dark: s.color_dark,
-			// Panel palette (#39 follow-up): empty = Delta's colours, so the widget generates nothing.
+			// Panel palette (#39 follow-up): empty = the default colours, so the widget generates nothing.
 			bg_light: s.color_bg_light || '',
 			bg_dark: s.color_bg_dark || '',
 			text_light: s.color_text_light || '',
@@ -115,18 +115,18 @@ export function LivePreview( { s, data, visible, realAi = false, instructions = 
 	// Installed only while the switch is on, at once: the widget asks the real AI exactly when the hook exists.
 	// A layout effect: installed in the same commit as the switch, before the browser handles the next key press.
 	useLayoutEffect( () => {
-		const w = window as unknown as { SigmaPreviewAsk?: ( q: string ) => Promise< PreviewReply > };
+		const w = window as unknown as { FlareoPreviewAsk?: ( q: string ) => Promise< PreviewReply > };
 		if ( ! realAi ) {
-			delete w.SigmaPreviewAsk;
+			delete w.FlareoPreviewAsk;
 			return;
 		}
-		w.SigmaPreviewAsk = async ( question: string ) => {
+		w.FlareoPreviewAsk = async ( question: string ) => {
 			const reply = await post< PreviewReply >( '/admin/preview/ask', { question, instructions: latest.current, history: history.current.slice( -6 ) } );
 			history.current = [ ...history.current, { role: 'user' as const, content: question }, { role: 'assistant' as const, content: reply.body } ].slice( -6 );
 			return reply;
 		};
 		return () => {
-			delete w.SigmaPreviewAsk;
+			delete w.FlareoPreviewAsk;
 		};
 	}, [ realAi ] );
 	const json = JSON.stringify( config );
@@ -153,20 +153,20 @@ export function LivePreview( { s, data, visible, realAi = false, instructions = 
 			setStatus( 'failed' );
 			return;
 		}
-		w.SigmaWidget = {
-			root: window.SigmaAdmin.restRoot,
+		w.FlareoWidget = {
+			root: window.FlareoAdmin.restRoot,
 			bot_name: config.bot_name,
 			bot_avatar_url: config.bot_avatar_url,
 			brand: config.brand,
 			pulse: false,
 			teaser: { enabled: false },
-			i18n: window.SigmaAdmin.widgetI18n ?? {}, // The chat box's strings in the site's language (§19.3).
+			i18n: window.FlareoAdmin.widgetI18n ?? {}, // The chat box's strings in the site's language (§19.3).
 			preview: config,
 		};
-		// The open panel stops below Sigma's header (wp-admin bar + top bar), so on a short screen it never covers the
+		// The open panel stops below Flareo AI's header (wp-admin bar + top bar), so on a short screen it never covers the
 		// header's controls (the light/dark switcher). Set before the widget loads; it inherits into its shadow root.
 		const header = document.querySelector( '.plugin__topbar' );
-		if ( header ) document.documentElement.style.setProperty( '--da-panel-reserve', `${ Math.ceil( header.getBoundingClientRect().bottom + window.scrollY ) }px` );
+		if ( header ) document.documentElement.style.setProperty( '--flareo-panel-reserve', `${ Math.ceil( header.getBoundingClientRect().bottom + window.scrollY ) }px` );
 		const script = document.createElement( 'script' );
 		script.src = src;
 		script.async = true;
@@ -178,15 +178,15 @@ export function LivePreview( { s, data, visible, realAi = false, instructions = 
 	useEffect( () => {
 		const w = window as Win;
 		const t = window.setTimeout( () => {
-			if ( w.SigmaWidget ) w.SigmaWidget.preview = config;
-			window.dispatchEvent( new CustomEvent( 'sigma:preview', { detail: config } ) );
+			if ( w.FlareoWidget ) w.FlareoWidget.preview = config;
+			window.dispatchEvent( new CustomEvent( 'flareo:preview', { detail: config } ) );
 		}, 120 );
 		return () => window.clearTimeout( t );
 	}, [ json ] );
 
 	// Keep the save bar's buttons out of the launcher's corner: launcher 56 px + its offset + 16 px space.
 	useEffect( () => {
-		const wrap = document.querySelector< HTMLElement >( '.sigma-admin' );
+		const wrap = document.querySelector< HTMLElement >( '.flareo-admin' );
 		if ( ! wrap ) return;
 		const clear = visible ? `${ Math.max( 0, s.offset_x ) + 56 + 16 }px` : '0px';
 		wrap.style.setProperty( '--preview-clear-right', s.position === 'left' ? '0px' : clear );
@@ -197,7 +197,7 @@ export function LivePreview( { s, data, visible, realAi = false, instructions = 
 	// (the Media Library adds body.modal-open): the chat box sits at the top z-index, as on the site.
 	useEffect( () => {
 		const apply = () => {
-			const host = document.querySelector< HTMLElement >( 'body > sigma-chat' );
+			const host = document.querySelector< HTMLElement >( 'body > flareo-chat' );
 			if ( ! host ) return false;
 			const show = visible && ! document.body.classList.contains( 'modal-open' );
 			host.style.setProperty( 'display', show ? 'block' : 'none', 'important' );
@@ -221,10 +221,10 @@ export function LivePreview( { s, data, visible, realAi = false, instructions = 
 			{ status === 'loading' ? (
 				<>
 					<span className="spinner spinner--sm" aria-hidden="true" />
-					{ __( 'Loading preview…', 'sigma' ) }
+					{ __( 'Loading preview…', 'flareo' ) }
 				</>
 			) : (
-				__( 'The chat box preview couldn\'t load. The settings still work; reload the page to try again.', 'sigma' )
+				__( 'The chat box preview couldn\'t load. The settings still work; reload the page to try again.', 'flareo' )
 			) }
 		</div>
 	);

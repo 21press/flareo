@@ -2,12 +2,12 @@
 /**
  * The plugin's tables (§6, §10b), created and upgraded with dbDelta.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma;
+namespace P21\Flareo;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,15 +20,18 @@ final class Schema {
 	/** Bump when the CREATE TABLE statements change. */
 	public const VERSION = 4;
 
-	/** Option holding the installed schema version. */
-	public const OPTION = 'delta_assistant_db_version';
+	/**
+	 * Option holding the installed schema version. Not `p21_flareo_db_version`: Flareo 0.5.0, the confetti
+	 * plugin this one replaced, kept its own version string there.
+	 */
+	public const OPTION = 'p21_flareo_schema_version';
 
 	/**
 	 * Conversations table name.
 	 */
 	public static function conversations(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'da_conversations';
+		return $wpdb->prefix . 'p21_flareo_conversations';
 	}
 
 	/**
@@ -36,7 +39,7 @@ final class Schema {
 	 */
 	public static function messages(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'da_messages';
+		return $wpdb->prefix . 'p21_flareo_messages';
 	}
 
 	/**
@@ -44,7 +47,7 @@ final class Schema {
 	 */
 	public static function counters(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'da_counters';
+		return $wpdb->prefix . 'p21_flareo_counters';
 	}
 
 	/**

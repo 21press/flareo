@@ -6,7 +6,7 @@
  *   node scripts/update-alpha.mjs ../alpha
  *
  * Copies tokens.css and the licence into apps/admin/alpha/, records the version, and generates
- * apps/admin/src/alpha.css with Alpha's own scope script (wrapper .sigma-admin).
+ * apps/admin/src/alpha.css with Alpha's own scope script (wrapper .flareo-admin).
  * Never edit the generated file; the plugin's own styles live in apps/admin/src/styles.css.
  */
 import { copyFileSync, writeFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ const version = execFileSync( 'git', [ '-C', kit, 'describe', '--tags', '--alway
 writeFileSync( path.join( dir, 'VERSION' ), version + '\n' );
 execFileSync(
 	'node',
-	[ path.join( kit, 'scripts/scope.mjs' ), '--in', path.join( dir, 'tokens.css' ), '--wrapper', '.sigma-admin', '--prefix', 'sigma', '--out', path.join( root, 'apps/admin/src/alpha.css' ) ],
+	[ path.join( kit, 'scripts/scope.mjs' ), '--in', path.join( dir, 'tokens.css' ), '--wrapper', '.flareo-admin', '--prefix', 'flareo', '--out', path.join( root, 'apps/admin/src/alpha.css' ) ],
 	{ stdio: 'inherit' }
 );
 console.log( `Alpha ${ version }` );

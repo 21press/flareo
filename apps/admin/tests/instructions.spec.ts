@@ -1,10 +1,10 @@
 // Settings → AI agent → Instructions (plan v1.20 §7.7): the editable text with its badge, counter and reset, the
 // read-only system rules, and the live preview's "Try with real AI" switch. The built admin.js and widget.js run
-// against the in-memory mock (dev/mock-api.ts). DA_SHOTS=<dir> also saves screenshots.
+// against the in-memory mock (dev/mock-api.ts). FLAREO_SHOTS=<dir> also saves screenshots.
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
-const shots = process.env.DA_SHOTS;
+const shots = process.env.FLAREO_SHOTS;
 if ( shots ) mkdirSync( shots, { recursive: true } );
 const shot = async ( p: Page, name: string, el?: string ) => {
 	if ( ! shots ) return;
@@ -17,7 +17,7 @@ const open = async ( p: Page, query = '' ) => {
 	await p.goto( `/?screen=settings${ query }#agent` );
 	await expect( p.getByRole( 'heading', { name: 'Instructions' } ) ).toBeVisible();
 };
-const box = ( p: Page ) => p.locator( '#da-instructions' );
+const box = ( p: Page ) => p.locator( '#flareo-instructions' );
 const group = ( p: Page ) => p.locator( '.instructions' );
 const badge = ( p: Page ) => group( p ).locator( '.instructions__head .badge' );
 const calls = ( p: Page ) => p.evaluate( () => ( window as any ).__kbCalls as { method: string; path: string; data?: any }[] );
@@ -26,14 +26,14 @@ const saveBtn = ( p: Page ) => p.getByRole( 'button', { name: 'Save changes' } )
  *  meanwhile would close it again); on phones it opens from the launcher. */
 const openPreview = async ( p: Page ) => {
 	if ( ! test.info().project.use.isMobile ) {
-		await expect( p.locator( '#da-panel' ) ).toBeVisible( { timeout: 15000 } );
+		await expect( p.locator( '#flareo-panel' ) ).toBeVisible( { timeout: 15000 } );
 		return;
 	}
 	// Under a full parallel run, mobile WebKit sometimes leaves the first tap without an open panel (seen 1 in 3 runs,
 	// never alone). Tap again once; the cause is followed up on a real iPhone in the accessibility pass.
 	await expect( async () => {
-		if ( ! ( await p.locator( '#da-panel' ).isVisible() ) ) await p.locator( 'sigma-chat .da-launcher' ).click();
-		await expect( p.locator( '#da-panel' ) ).toBeVisible( { timeout: 5000 } );
+		if ( ! ( await p.locator( '#flareo-panel' ).isVisible() ) ) await p.locator( 'flareo-chat .flareo-launcher' ).click();
+		await expect( p.locator( '#flareo-panel' ) ).toBeVisible( { timeout: 5000 } );
 	} ).toPass( { timeout: 20000 } );
 };
 
@@ -45,20 +45,20 @@ test( 'shows the default text, a "Default" badge, placeholder help and the count
 	await expect( group( page ) ).toContainText( '{bot_name}' );
 	await expect( group( page ) ).toContainText( '{pricing_url}' );
 	const len = ( await box( page ).inputValue() ).length;
-	await expect( page.locator( '#da-instructions-count' ) ).toHaveText( `${ len.toLocaleString( 'en' ) } / 4,000 characters` );
+	await expect( page.locator( '#flareo-instructions-count' ) ).toHaveText( `${ len.toLocaleString( 'en' ) } / 4,000 characters` );
 	await expect( group( page ).getByRole( 'button', { name: 'Reset to default' } ) ).toBeDisabled();
 	await shot( page, 'section', '.instructions' );
 } );
 
 test( 'editing shows "Customised"; saving sends the text; Reset to default brings the default back and saves it as ""', async ( { page } ) => {
 	await open( page );
-	await box( page ).fill( 'Answer warmly and sign off with "— Remy".' );
+	await box( page ).fill( 'Answer warmly and sign off with "— Rio".' );
 	await expect( badge( page ) ).toHaveText( 'Customised' );
-	await expect( page.locator( '#da-instructions-count' ) ).toHaveText( '41 / 4,000 characters' );
+	await expect( page.locator( '#flareo-instructions-count' ) ).toHaveText( '40 / 4,000 characters' );
 	await saveBtn( page ).click();
 	await expect.poll( async () => ( await calls( page ) ).filter( ( c ) => c.method === 'POST' && c.path.endsWith( '/admin/settings' ) ).length ).toBe( 1 );
 	const sent = ( await calls( page ) ).find( ( c ) => c.method === 'POST' && c.path.endsWith( '/admin/settings' ) )!;
-	expect( sent.data.instructions ).toBe( 'Answer warmly and sign off with "— Remy".' );
+	expect( sent.data.instructions ).toBe( 'Answer warmly and sign off with "— Rio".' );
 	await expect( badge( page ) ).toHaveText( 'Customised' ); // saved and still custom
 	// Reset to default.
 	await group( page ).getByRole( 'button', { name: 'Reset to default' } ).click();
@@ -75,17 +75,17 @@ test( 'editing shows "Customised"; saving sends the text; Reset to default bring
 
 test( 'a saved custom text loads as Customised; clearing the box says the default is used', async ( { page } ) => {
 	await open( page, '&instructions=custom' );
-	await expect( box( page ) ).toHaveValue( 'Answer warmly and sign off with "— Remy".' );
+	await expect( box( page ) ).toHaveValue( 'Answer warmly and sign off with "— Rio".' );
 	await expect( badge( page ) ).toHaveText( 'Customised' );
 	await box( page ).fill( '' );
-	await expect( page.locator( '#da-instructions-count' ) ).toHaveText( 'Empty: the default is used. 0 / 4,000 characters' );
+	await expect( page.locator( '#flareo-instructions-count' ) ).toHaveText( 'Empty: the default is used. 0 / 4,000 characters' );
 	await expect( badge( page ) ).toHaveText( 'Default' );
 } );
 
 test( 'the 4,000-character cap: typing stops at the cap, the counter warns near it', async ( { page } ) => {
 	await open( page );
 	await box( page ).fill( 'x'.repeat( 3850 ) );
-	await expect( page.locator( '#da-instructions-count' ) ).toHaveClass( /instructions__count--near/ );
+	await expect( page.locator( '#flareo-instructions-count' ) ).toHaveClass( /instructions__count--near/ );
 	// Typing stops at the cap (maxlength): start 5 under it and type 9 more.
 	await box( page ).evaluate( ( el: HTMLTextAreaElement ) => {
 		el.value = 'a'.repeat( 3995 );
@@ -94,7 +94,7 @@ test( 'the 4,000-character cap: typing stops at the cap, the counter warns near 
 	await box( page ).press( 'End' );
 	await box( page ).pressSequentially( 'bcdefghij' );
 	expect( ( await box( page ).inputValue() ).length ).toBe( 4000 );
-	await expect( page.locator( '#da-instructions-count' ) ).toHaveText( '4,000 / 4,000 characters' );
+	await expect( page.locator( '#flareo-instructions-count' ) ).toHaveText( '4,000 / 4,000 characters' );
 	expect( await box( page ).getAttribute( 'maxlength' ) ).toBe( '4000' );
 } );
 
@@ -123,56 +123,56 @@ test( '"Try with real AI" is off by default: the preview answers locally and sen
 	await open( page );
 	await expect( group( page ).getByRole( 'checkbox', { name: /Try with real AI/ } ) ).not.toBeChecked();
 	await expect( group( page ) ).toContainText( 'costs like a normal question' );
-	const host = page.locator( 'sigma-chat' );
-	await expect( host.locator( '.da-launcher' ) ).toBeAttached();
+	const host = page.locator( 'flareo-chat' );
+	await expect( host.locator( '.flareo-launcher' ) ).toBeAttached();
 	await openPreview( page );
-	await page.locator( '.da-option--bot' ).click();
-	await page.locator( '#da-q' ).fill( 'How much is the Agency licence?' );
-	await page.locator( '#da-q' ).press( 'Enter' );
-	await expect( page.locator( '.da-log .da-msg--ai:not(.da-msg--intro)' ) ).toContainText( 'This is a preview, so nothing was sent.' );
+	await page.locator( '.flareo-option--bot' ).click();
+	await page.locator( '#flareo-q' ).fill( 'How much is the Agency licence?' );
+	await page.locator( '#flareo-q' ).press( 'Enter' );
+	await expect( page.locator( '.flareo-log .flareo-msg--ai:not(.flareo-msg--intro)' ) ).toContainText( 'This is a preview, so nothing was sent.' );
 	expect( ( await calls( page ) ).filter( ( c ) => c.path.endsWith( '/admin/preview/ask' ) ) ).toHaveLength( 0 );
-	expect( await page.evaluate( () => typeof ( window as any ).SigmaPreviewAsk ) ).toBe( 'undefined' );
+	expect( await page.evaluate( () => typeof ( window as any ).FlareoPreviewAsk ) ).toBe( 'undefined' );
 } );
 
 test( '"Try with real AI": asking right after switching on uses the real AI (no wait for the preview to update)', async ( { page } ) => {
 	await open( page );
-	const host = page.locator( 'sigma-chat' );
+	const host = page.locator( 'flareo-chat' );
 	await openPreview( page );
-	await page.locator( '.da-option--bot' ).click();
-	await page.locator( '#da-q' ).fill( 'How much is the Agency licence?' );
+	await page.locator( '.flareo-option--bot' ).click();
+	await page.locator( '#flareo-q' ).fill( 'How much is the Agency licence?' );
 	await group( page ).getByText( 'Try with real AI in the live preview' ).click();
-	await page.locator( '#da-q' ).press( 'Enter' ); // at once
-	await expect( page.locator( '.da-log .da-msg--ai:not(.da-msg--intro)' ) ).toContainText( 'The Agency licence is 399 dollars a year.' );
+	await page.locator( '#flareo-q' ).press( 'Enter' ); // at once
+	await expect( page.locator( '.flareo-log .flareo-msg--ai:not(.flareo-msg--intro)' ) ).toContainText( 'The Agency licence is 399 dollars a year.' );
 	// Off again: back to the local placeholder, nothing sent.
 	await group( page ).getByText( 'Try with real AI in the live preview' ).click();
-	await page.locator( '#da-q' ).fill( 'And now?' );
-	await page.locator( '#da-q' ).press( 'Enter' );
-	await expect( page.locator( '.da-log .da-msg--ai:not(.da-msg--intro)' ).last() ).toContainText( 'This is a preview, so nothing was sent.' );
+	await page.locator( '#flareo-q' ).fill( 'And now?' );
+	await page.locator( '#flareo-q' ).press( 'Enter' );
+	await expect( page.locator( '.flareo-log .flareo-msg--ai:not(.flareo-msg--intro)' ).last() ).toContainText( 'This is a preview, so nothing was sent.' );
 	expect( ( await calls( page ) ).filter( ( c ) => c.path.endsWith( '/admin/preview/ask' ) ) ).toHaveLength( 1 );
 } );
 
 test( '"Try with real AI" on: the preview sends the unsaved instructions and renders the reply safely, like an answer @mobile', async ( { page } ) => {
 	await open( page );
-	await box( page ).fill( 'Answer warmly and sign off with "— Remy".' ); // not saved
+	await box( page ).fill( 'Answer warmly and sign off with "— Rio".' ); // not saved
 	await group( page ).getByText( 'Try with real AI in the live preview' ).click();
-	const host = page.locator( 'sigma-chat' );
+	const host = page.locator( 'flareo-chat' );
 	await openPreview( page );
-	await page.locator( '.da-option--bot' ).click();
-	await page.locator( '#da-q' ).fill( 'How much is the Agency licence?' );
-	await page.locator( '#da-q' ).press( 'Enter' );
-	const ans = page.locator( '.da-log .da-msg--ai:not(.da-msg--intro)' );
+	await page.locator( '.flareo-option--bot' ).click();
+	await page.locator( '#flareo-q' ).fill( 'How much is the Agency licence?' );
+	await page.locator( '#flareo-q' ).press( 'Enter' );
+	const ans = page.locator( '.flareo-log .flareo-msg--ai:not(.flareo-msg--intro)' );
 	await expect( ans ).toContainText( 'Happy to help!' );
-	await expect( ans ).toContainText( '— Remy' );
+	await expect( ans ).toContainText( '— Rio' );
 	await expect( ans.locator( 'strong' ) ).toHaveText( 'Agency' ); // Markdown, through the widget's safe renderer
-	await expect( ans.locator( '.da-chip' ) ).toHaveAttribute( 'href', 'https://example.com/pricing/' );
+	await expect( ans.locator( '.flareo-chip' ) ).toHaveAttribute( 'href', 'https://example.com/pricing/' );
 	const ask = ( await calls( page ) ).filter( ( c ) => c.path.endsWith( '/admin/preview/ask' ) );
 	expect( ask ).toHaveLength( 1 );
 	expect( ask[ 0 ].data.question ).toBe( 'How much is the Agency licence?' );
-	expect( ask[ 0 ].data.instructions ).toBe( 'Answer warmly and sign off with "— Remy".' );
+	expect( ask[ 0 ].data.instructions ).toBe( 'Answer warmly and sign off with "— Rio".' );
 	expect( ( await calls( page ) ).filter( ( c ) => c.method === 'POST' && c.path.endsWith( '/admin/settings' ) ) ).toHaveLength( 0 ); // unsaved
 	// A follow-up carries the first turn as history.
-	await page.locator( '#da-q' ).fill( 'And the Pro one?' );
-	await page.locator( '#da-q' ).press( 'Enter' );
+	await page.locator( '#flareo-q' ).fill( 'And the Pro one?' );
+	await page.locator( '#flareo-q' ).press( 'Enter' );
 	await expect.poll( async () => ( await calls( page ) ).filter( ( c ) => c.path.endsWith( '/admin/preview/ask' ) ).length ).toBe( 2 );
 	const second = ( await calls( page ) ).filter( ( c ) => c.path.endsWith( '/admin/preview/ask' ) )[ 1 ];
 	expect( second.data.history.map( ( h: any ) => h.role ) ).toEqual( [ 'user', 'assistant' ] );
@@ -184,14 +184,14 @@ test( '"Try with real AI": the 20-per-hour limit shows the widget\'s limit card,
 	await open( page );
 	await group( page ).getByText( 'Try with real AI in the live preview' ).click();
 	await page.evaluate( async () => {
-		for ( let i = 0; i < 20; i++ ) await ( window as any ).SigmaPreviewAsk( 'warm-up ' + i );
+		for ( let i = 0; i < 20; i++ ) await ( window as any ).FlareoPreviewAsk( 'warm-up ' + i );
 	} );
-	const host = page.locator( 'sigma-chat' );
+	const host = page.locator( 'flareo-chat' );
 	await openPreview( page );
-	await page.locator( '.da-option--bot' ).click();
-	await page.locator( '#da-q' ).fill( 'One more?' );
-	await page.locator( '#da-q' ).press( 'Enter' );
-	await expect( page.locator( '.da-log' ) ).toContainText( 'You can ask again in about an hour' );
+	await page.locator( '.flareo-option--bot' ).click();
+	await page.locator( '#flareo-q' ).fill( 'One more?' );
+	await page.locator( '#flareo-q' ).press( 'Enter' );
+	await expect( page.locator( '.flareo-log' ) ).toContainText( 'You can ask again in about an hour' );
 } );
 
 test( 'phone width: the section fits, the counter and Reset stay visible @mobile', async ( { page, isMobile } ) => {
@@ -209,15 +209,15 @@ test( 'phone width: the section fits, the counter and Reset stay visible @mobile
 
 test( 'the live preview opens by itself on desktop, but not on phones, where it would cover the settings @mobile', async ( { page, isMobile } ) => {
 	await open( page );
-	await expect( page.locator( 'sigma-chat .da-launcher' ) ).toBeAttached();
+	await expect( page.locator( 'flareo-chat .flareo-launcher' ) ).toBeAttached();
 	await page.waitForTimeout( 800 );
 	if ( isMobile ) {
-		await expect( page.locator( '#da-panel' ) ).toBeHidden();
-		await expect( page.locator( 'sigma-chat .da-launcher' ) ).toBeVisible();
+		await expect( page.locator( '#flareo-panel' ) ).toBeHidden();
+		await expect( page.locator( 'flareo-chat .flareo-launcher' ) ).toBeVisible();
 		await box( page ).click(); // the settings are reachable
-		await page.locator( 'sigma-chat .da-launcher' ).click();
-		await expect( page.locator( '#da-panel' ) ).toBeVisible();
+		await page.locator( 'flareo-chat .flareo-launcher' ).click();
+		await expect( page.locator( '#flareo-panel' ) ).toBeVisible();
 	} else {
-		await expect( page.locator( '#da-panel' ) ).toBeVisible();
+		await expect( page.locator( '#flareo-panel' ) ).toBeVisible();
 	}
 } );

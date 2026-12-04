@@ -2,21 +2,21 @@
 /**
  * Loads plugin source files by their path in the repository.
  *
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Support;
+namespace P21\Flareo\Tests\Support;
 
 /**
- * The plugin has no autoloader: sigma.php requires every file. A unit test loads the file it
+ * The plugin has no autoloader: flareo.php requires every file. A unit test loads the file it
  * tests, and the files that file calls, by their path from the plugin root.
  */
 final class Source {
 
 	/**
-	 * Plugin root (the folder holding sigma.php).
+	 * Plugin root (the folder holding flareo.php).
 	 */
 	public static function root(): string {
 		return dirname( __DIR__, 3 );

@@ -1,32 +1,31 @@
 <?php
 /**
- * Remy's icon in wp-admin (§8.8): the menu icon and the Settings header icon.
+ * The bot's icon in wp-admin (§8.8): the Settings header icon and the icon choices. The menu shows the Flareo AI mark.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Admin;
+namespace P21\Flareo\Admin;
 
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Team\Avatars;
+use P21\Flareo\Settings;
+use P21\Flareo\Team\Avatars;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * One icon is Remy's identity (`launcher_icon`). The path data comes from the same files the widget
- * build imports (assets/icons/*.svg, and assets/remy-avatar.svg for `remy`), so the menu, the admin
- * header and the widget cannot drift apart.
+ * One icon is the bot's identity (`launcher_icon`). The path data comes from the same files the widget
+ * build imports (assets/icons/*.svg, and assets/bot-face.svg for `face`), so the admin header and the
+ * widget cannot drift apart.
  *
- * The menu icon is a one-colour disc with the icon cut out, drawn with fills only: wp-admin's
- * svg-painter tints menu icons by rewriting `fill` (not `stroke`), so line icons are cut out through a
- * mask whose own shapes carry no `fill` attribute. `image` uses the local avatar copy, shown round.
+ * The wp-admin menu shows the Flareo AI mark (assets/menu-icon.svg), whatever the bot's icon: one
+ * fill colour, so wp-admin's svg-painter tints it for every admin colour scheme.
  */
-final class Remy_Icon {
+final class Bot_Icon {
 
 	/** The built-in icons. */
-	public const BUILTINS = array( 'assistant', 'remy', 'chat', 'sparkles', 'help' );
+	public const BUILTINS = array( 'assistant', 'face', 'chat', 'sparkles', 'help' );
 
 	/** Text colours on the brand disc (the widget's own). */
 	private const ON_BRAND = array( '#15171b', '#ffffff' );
@@ -49,15 +48,16 @@ final class Remy_Icon {
 		return in_array( $icon, self::BUILTINS, true ) ? $icon : 'assistant';
 	}
 
+	/** The Flareo AI mark for the wp-admin menu (one fill colour, tinted by wp-admin). */
+	public const MENU_ICON = 'assets/menu-icon.svg';
+
 	/**
-	 * The add_menu_page() icon: a data URI for a built-in, the avatar copy URL for `image`.
+	 * The add_menu_page() icon: the Flareo AI mark as a base64 SVG data URI ('' if the file is missing).
 	 */
 	public static function menu_icon(): string {
-		$icon = self::current();
-		if ( 'image' === $icon ) {
-			return Avatars::bot_url();
-		}
-		return 'data:image/svg+xml;base64,' . base64_encode( self::menu_svg( $icon ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- wp-admin wants a base64 SVG data URI.
+		$file = P21_FLAREO_DIR . '/' . self::MENU_ICON;
+		$svg  = is_readable( $file ) ? (string) file_get_contents( $file ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A bundled asset.
+		return '' === $svg ? '' : 'data:image/svg+xml;base64,' . base64_encode( trim( $svg ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- wp-admin wants a base64 SVG data URI.
 	}
 
 	/**
@@ -90,29 +90,6 @@ final class Remy_Icon {
 			$out[ $icon ] = self::data_uri( self::disc_svg( $icon ) );
 		}
 		return $out;
-	}
-
-	/**
-	 * Admin CSS for the round `image` menu icon (printed only then, on every admin screen: the menu is).
-	 */
-	public static function menu_css(): void {
-		if ( 'image' !== self::current() ) {
-			return;
-		}
-		$ids = '#toplevel_page_' . Admin_Page::SLUG . ' .wp-menu-image img, #toplevel_page_' . Admin_Page::CONVERSATIONS . ' .wp-menu-image img';
-		printf( '<style id="sigma-menu-icon">%s{width:20px;height:20px;padding:7px 0 0;border-radius:50%%;object-fit:cover;opacity:1}</style>', esc_html( $ids ) );
-	}
-
-	/**
-	 * The one-colour menu SVG of a built-in (24×24, black, tinted by wp-admin).
-	 *
-	 * @param string $icon Built-in icon.
-	 */
-	public static function menu_svg( string $icon ): string {
-		// Inside the mask: white shows the disc, black cuts it. The disc is a wide white stroke and the
-		// shapes use stroke or the default (black) fill, so svg-painter's fill rewrite never reaches them.
-		$mask = '<circle cx="12" cy="12" r="6" stroke="white" stroke-width="12"/>' . self::mark( $icon, 'black', 'white', true );
-		return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><mask id="da-remy-m">' . $mask . '</mask></defs><rect width="24" height="24" fill="black" mask="url(#da-remy-m)"/></svg>';
 	}
 
 	/**
@@ -168,7 +145,7 @@ final class Remy_Icon {
 	 *
 	 * @param string $icon  Built-in icon.
 	 * @param string $ink   Colour of the mark.
-	 * @param string $back  Colour of details drawn back on the mark (Remy's eyes).
+	 * @param string $back  Colour of details drawn back on the mark (the bot's eyes).
 	 * @param bool   $plain No fill attributes at all (the menu mask).
 	 */
 	private static function mark( string $icon, string $ink, string $back, bool $plain ): string {
@@ -177,7 +154,7 @@ final class Remy_Icon {
 			return '';
 		}
 		$fill = $plain ? '' : ' fill="' . $ink . '"';
-		if ( 'remy' === $shape['type'] ) {
+		if ( 'face' === $shape['type'] ) {
 			// The 96-unit avatar scaled to the disc: the bubble in ink, the eyes drawn back as round lines.
 			$eyes = '';
 			foreach ( $shape['eyes'] as [ $x, $y, $w, $h ] ) {
@@ -188,8 +165,14 @@ final class Remy_Icon {
 		}
 		$box = (float) $shape['size'];
 		if ( 'fill' === $shape['type'] ) {
-			// Fill marks (the plugin mark) are drawn for a disc of their own viewBox: scale to fit.
-			return '<g transform="scale(' . self::num( 24 / $box ) . ')"><path d="' . esc_attr( $shape['d'] ) . '"' . ( $plain ? '' : ' fill="' . $ink . '"' ) . ( $plain ? '' : ' fill-rule="evenodd"' ) . '/></g>';
+			// Fill marks (the plugin mark) are drawn for a disc of their own viewBox: scale to fit. The mark's
+			// own placement (a transform on its group) and every path of it come along.
+			$paths = '';
+			foreach ( (array) ( $shape['paths'] ?? array( $shape['d'] ) ) as $d ) {
+				$paths .= '<path d="' . esc_attr( (string) $d ) . '"/>';
+			}
+			$inner = '' !== (string) ( $shape['transform'] ?? '' ) ? '<g transform="' . esc_attr( (string) $shape['transform'] ) . '">' . $paths . '</g>' : $paths;
+			return '<g transform="scale(' . self::num( 24 / $box ) . ')"' . ( $plain ? '' : ' fill="' . $ink . '"' ) . '>' . $inner . '</g>';
 		}
 		// Line icons: 15 units wide in the middle of the disc, the stroke 1.7 units after scaling (about
 		// 1.4 px in the 20 px menu).
@@ -213,7 +196,7 @@ final class Remy_Icon {
 		if ( array_key_exists( $icon, self::$shapes ) ) {
 			return self::$shapes[ $icon ];
 		}
-		$file                  = 'remy' === $icon ? P21_SIGMA_DIR . '/' . Avatars::BOT_DEFAULT : P21_SIGMA_DIR . '/assets/icons/' . $icon . '.svg';
+		$file                  = 'face' === $icon ? P21_FLAREO_DIR . '/assets/bot-face.svg' : P21_FLAREO_DIR . '/assets/icons/' . $icon . '.svg';
 		$svg                   = in_array( $icon, self::BUILTINS, true ) && is_readable( $file ) ? (string) file_get_contents( $file ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A bundled asset.
 		self::$shapes[ $icon ] = '' === $svg ? null : self::parse( $icon, $svg );
 		return self::$shapes[ $icon ];
@@ -234,13 +217,13 @@ final class Remy_Icon {
 	 * @return array<string, mixed>|null
 	 */
 	private static function parse( string $icon, string $svg ): ?array {
-		if ( 'remy' === $icon ) {
+		if ( 'face' === $icon ) {
 			if ( ! preg_match( '/<g[^>]*\stransform="([^"]+)"/', $svg, $t ) || ! preg_match( '/<path[^>]*\sd="([^"]+)"/', $svg, $p ) ) {
 				return null;
 			}
 			preg_match_all( '/<rect[^>]*\sx="([\d.]+)"[^>]*\sy="([\d.]+)"[^>]*\swidth="([\d.]+)"[^>]*\sheight="([\d.]+)"/', $svg, $r, PREG_SET_ORDER );
 			return array(
-				'type'      => 'remy',
+				'type'      => 'face',
 				'transform' => $t[1],
 				'd'         => $p[1],
 				'eyes'      => array_map( static fn( array $m ): array => array( (float) $m[1], (float) $m[2], (float) $m[3], (float) $m[4] ), $r ),
@@ -249,10 +232,13 @@ final class Remy_Icon {
 		if ( ! preg_match( '/viewBox="0 0 ([\d.]+) [\d.]+"/', $svg, $v ) || ! preg_match( '/<path[^>]*\sd="([^"]+)"/', $svg, $p ) ) {
 			return null;
 		}
+		preg_match_all( '/<path[^>]*\sd="([^"]+)"/', $svg, $all );
 		return array(
-			'type' => 1 === preg_match( '/<path[^>]*\sstroke="currentColor"/', $svg ) ? 'stroke' : 'fill',
-			'size' => (float) $v[1],
-			'd'    => $p[1],
+			'type'      => 1 === preg_match( '/<path[^>]*\sstroke="currentColor"/', $svg ) ? 'stroke' : 'fill',
+			'size'      => (float) $v[1],
+			'd'         => $p[1],
+			'paths'     => $all[1],
+			'transform' => 1 === preg_match( '/<g[^>]*\stransform="([^"]+)"/', $svg, $t ) ? $t[1] : '',
 		);
 	}
 

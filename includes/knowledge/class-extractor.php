@@ -2,12 +2,12 @@
 /**
  * Post → clean text for the AI (§7.3).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Knowledge;
+namespace P21\Flareo\Knowledge;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -15,8 +15,8 @@ defined( 'ABSPATH' ) || exit;
  * Renders a post's content the way visitors see it (the_content), then keeps what helps an answer:
  * headings as Markdown (`##` for h1 and h2, `###` for h3, …), list items, code blocks, paragraphs. Everything else is stripped.
  *
- * Strategies: a post type whose text is not in post_content (Delta's recipes and releases, R2)
- * supplies it through the `sigma_extract_text` filter.
+ * Strategies: a post type whose text is not in post_content (for example recipes or release notes kept in meta, R2)
+ * supplies it through the `p21_flareo_extract_text` filter.
  */
 final class Extractor {
 
@@ -32,7 +32,7 @@ final class Extractor {
 		 * @param string|null $text Null to use post_content.
 		 * @param \WP_Post    $item Post.
 		 */
-		$custom = \TwentyOnePress\Sigma\Hooks::filter( 'extract_text', null, $item );
+		$custom = \P21\Flareo\Hooks::filter( 'extract_text', null, $item );
 		if ( is_string( $custom ) ) {
 			return self::from_html( $custom );
 		}

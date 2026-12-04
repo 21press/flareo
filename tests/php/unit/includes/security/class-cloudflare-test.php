@@ -1,20 +1,20 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
-use TwentyOnePress\Sigma\Security\Cloudflare;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\Security\Cloudflare;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
  * Which IP the rate limits see behind Cloudflare (§10, plan v1.4).
  *
- * @covers \TwentyOnePress\Sigma\Security\Cloudflare
+ * @covers \P21\Flareo\Security\Cloudflare
  */
 final class Cloudflare_Test extends Unit_Test_Case {
 

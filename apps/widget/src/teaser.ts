@@ -9,7 +9,7 @@
 //   Paused while the tab is hidden or the launcher has hover or focus; none with reduced motion. CSS
 //   transform/opacity only; between bursts only one timer is pending.
 import { VISIT_KEY } from './keys';
-import { paintRemy } from './remy-icon';
+import { paintBotIcon } from './bot-icon';
 import type { BootData } from './types';
 import { t } from './i18n';
 
@@ -31,7 +31,7 @@ const save = (v: Visit) => {
 
 export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: ShadowRoot, launcher: HTMLElement, open: () => void): void {
 	const tz = boot.teaser || {};
-	const bot = (boot.bot_name || 'Sigma').trim();
+	const bot = (boot.bot_name || 'Assistant').trim();
 	const text = (typeof tz.text === 'string' && tz.text.trim() ? tz.text : /* translators: %s: the bot's name. */ t('👋 Hi, this is %s. How can I help you?', bot)).slice(0, 120);
 	const finished = () => {
 		const v = visit();
@@ -73,19 +73,19 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 	};
 	if (eligible) {
 		teaser = document.createElement('div');
-		teaser.className = 'da-teaser';
+		teaser.className = 'flareo-teaser';
 		teaser.hidden = true;
-		// §8.6: a chat line, the Remy avatar then the message bubble; no ×. One button, "Open chat: {text}".
+		// §8.6: a chat line, the bot avatar then the message bubble; no ×. One button, "Open chat: {text}".
 		const go = document.createElement('button');
 		go.type = 'button';
-		go.className = 'da-teaser__open';
+		go.className = 'flareo-teaser__open';
 		go.setAttribute('aria-label', /* translators: %s: the teaser text. */ t('Open chat: %s', text));
-		// §8.8: Remy's icon, the same as the launcher's (bundled marks, or the uploaded image; a failed image → assistant).
+		// §8.8: the bot's icon, the same as the launcher's (bundled marks, or the uploaded image; a failed image → assistant).
 		const av = document.createElement('span');
-		av.className = 'da-teaser__av';
-		paintRemy(av, boot.brand?.launcher_icon, boot.bot_avatar_url);
+		av.className = 'flareo-teaser__av';
+		paintBotIcon(av, boot.brand?.launcher_icon, boot.bot_avatar_url);
 		const msg = document.createElement('span');
-		msg.className = 'da-teaser__msg';
+		msg.className = 'flareo-teaser__msg';
 		msg.textContent = text;
 		go.append(av, msg);
 		teaser.append(go);
@@ -125,10 +125,10 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 
 	// Above the launcher, unless that would leave the viewport (short screens, a launcher lifted over a card):
 	// then beside it. Measured from the launcher's target position (probe minus lift), not mid-transition.
-	const probe = shadow.querySelector<HTMLElement>('.da-probe');
+	const probe = shadow.querySelector<HTMLElement>('.flareo-probe');
 	function place() {
 		if (!teaser || teaser.hidden || !probe) return;
-		const lift = parseFloat(host.style.getPropertyValue('--da-lift')) || 0;
+		const lift = parseFloat(host.style.getPropertyValue('--flareo-lift')) || 0;
 		const top = probe.getBoundingClientRect().top - lift;
 		host.removeAttribute('data-teaser-at');
 		teaser.style.maxWidth = '';
@@ -143,7 +143,7 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 	// ----- pulse -----
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 	const ring = document.createElement('span');
-	ring.className = 'da-ring';
+	ring.className = 'flareo-ring';
 	ring.setAttribute('aria-hidden', 'true');
 	launcher.appendChild(ring);
 	let next = 0;

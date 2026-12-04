@@ -2,12 +2,12 @@
 /**
  * OpenAI Chat Completions over wp_remote_post (§7.1).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\AI;
+namespace P21\Flareo\AI;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -27,7 +27,7 @@ final class OpenAI_Provider implements Streaming_Provider {
 
 	/**
 	 * The lowest `reasoning_effort` each offered model accepts (the 6.2 models reject `none`). Other
-	 * models (added with the `sigma_models` filter) get none sent; `sigma_openai_request` can add it.
+	 * models (added with the `p21_flareo_models` filter) get none sent; `p21_flareo_openai_request` can add it.
 	 */
 	public const REASONING = array(
 		'gpt-6-luna'    => 'none',
@@ -85,7 +85,7 @@ final class OpenAI_Provider implements Streaming_Provider {
 		 *
 		 * @param array $body Body.
 		 */
-		return (array) \TwentyOnePress\Sigma\Hooks::filter( 'openai_request', $body );
+		return (array) \P21\Flareo\Hooks::filter( 'openai_request', $body );
 	}
 
 	/**
@@ -100,7 +100,7 @@ final class OpenAI_Provider implements Streaming_Provider {
 		if ( '' === $this->api_key ) {
 			return new \WP_Error(
 				'ai_unavailable',
-				__( 'No OpenAI API key is set.', 'sigma' ),
+				__( 'No OpenAI API key is set.', 'flareo' ),
 				array(
 					'status' => 503,
 					'reason' => 'no_key',
@@ -168,7 +168,7 @@ final class OpenAI_Provider implements Streaming_Provider {
 		if ( '' === $this->api_key ) {
 			return new \WP_Error(
 				'ai_unavailable',
-				__( 'No OpenAI API key is set.', 'sigma' ),
+				__( 'No OpenAI API key is set.', 'flareo' ),
 				array(
 					'status' => 503,
 					'reason' => 'no_key',
@@ -284,11 +284,11 @@ final class OpenAI_Provider implements Streaming_Provider {
 	 */
 	private static function fail( string $reason, string $detail ): \WP_Error {
 		if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-			error_log( sprintf( 'sigma: openai call failed (%s %s)', $reason, $detail ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Status only, never the key or the chat.
+			error_log( sprintf( 'flareo: openai call failed (%s %s)', $reason, $detail ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Status only, never the key or the chat.
 		}
 		return new \WP_Error(
 			'ai_unavailable',
-			__( 'The AI is not available right now.', 'sigma' ),
+			__( 'The AI is not available right now.', 'flareo' ),
 			array(
 				'status' => 503,
 				'reason' => $reason,

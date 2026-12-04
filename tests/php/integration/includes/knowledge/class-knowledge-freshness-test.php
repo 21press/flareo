@@ -1,23 +1,23 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\AI\Answerer;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Knowledge\Knowledge_Base;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Knowledge\Knowledge_Base;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * Security re-review (0.2.5, low): a deleted, drafted or edited knowledge entry stops being used at once, as the delete
  * dialog says, without waiting for WP-Cron to rebuild the corpus. WP-Cron never runs in these tests.
  *
- * @covers \TwentyOnePress\Sigma\Knowledge\Corpus::with_current_knowledge
- * @covers \TwentyOnePress\Sigma\Knowledge\Knowledge_Base::schedule_rebuild
+ * @covers \P21\Flareo\Knowledge\Corpus::with_current_knowledge
+ * @covers \P21\Flareo\Knowledge\Knowledge_Base::schedule_rebuild
  */
 final class Knowledge_Freshness_Test extends Integration_Test_Case {
 

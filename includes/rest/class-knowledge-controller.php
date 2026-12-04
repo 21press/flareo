@@ -2,14 +2,14 @@
 /**
  * Admin REST for the knowledge base (§7.6). There are no visitor routes.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Rest;
+namespace P21\Flareo\Rest;
 
-use TwentyOnePress\Sigma\Knowledge\Knowledge_Base;
+use P21\Flareo\Knowledge\Knowledge_Base;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -211,11 +211,11 @@ final class Knowledge_Controller {
 		$body   = (array) $request->get_json_params();
 		$action = (string) ( $body['action'] ?? '' );
 		if ( ! in_array( $action, array( 'activate', 'draft', 'delete' ), true ) ) {
-			return self::invalid( 'action', __( 'Choose Make active, Move to draft or Delete.', 'sigma' ) );
+			return self::invalid( 'action', __( 'Choose Make active, Move to draft or Delete.', 'flareo' ) );
 		}
 		$ids = array_values( array_unique( array_filter( array_map( 'absint', (array) ( $body['ids'] ?? array() ) ) ) ) );
 		if ( ! $ids || count( $ids ) > 500 ) {
-			return self::invalid( 'ids', __( 'Select between 1 and 500 entries.', 'sigma' ) );
+			return self::invalid( 'ids', __( 'Select between 1 and 500 entries.', 'flareo' ) );
 		}
 		$done   = array();
 		$failed = array();
@@ -249,7 +249,7 @@ final class Knowledge_Controller {
 		$files = $body['files'] ?? null;
 		if ( ! is_array( $files ) || ! $files || count( $files ) > Knowledge_Base::MAX_FILES ) {
 			/* translators: %d: files. */
-			return self::invalid( 'files', sprintf( __( 'Import between 1 and %d files at a time.', 'sigma' ), Knowledge_Base::MAX_FILES ) );
+			return self::invalid( 'files', sprintf( __( 'Import between 1 and %d files at a time.', 'flareo' ), Knowledge_Base::MAX_FILES ) );
 		}
 		return self::response( array( 'results' => Knowledge_Base::import( array_values( $files ), ! empty( $body['active'] ) ) ) + Knowledge_Base::summary() );
 	}
@@ -299,6 +299,6 @@ final class Knowledge_Controller {
 	 * A 404.
 	 */
 	private static function missing(): \WP_Error {
-		return new \WP_Error( 'not_found', __( 'There is no such entry.', 'sigma' ), array( 'status' => 404 ) );
+		return new \WP_Error( 'not_found', __( 'There is no such entry.', 'flareo' ), array( 'status' => 404 ) );
 	}
 }

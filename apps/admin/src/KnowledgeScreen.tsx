@@ -1,6 +1,6 @@
 /**
- * Sigma → Knowledge (built to the design mockups): notes
- * Remy reads before it answers. A Alpha list-table with views, search and bulk actions; Edit, Add and Import in
+ * Flareo AI → Knowledge (built to the design mockups): notes
+ * The bot reads before it answers. A Alpha list-table with views, search and bulk actions; Edit, Add and Import in
  * side drawers; Delete in a confirm modal. Entries are plain Markdown, always shown as text (a textarea), never
  * rendered. Files are read in the browser; only their text is sent.
  */
@@ -27,15 +27,15 @@ type Bulk = '' | 'activate' | 'draft' | 'delete';
 type Panel = { kind: 'edit'; id: number } | { kind: 'new' } | { kind: 'import' } | null;
 
 const VIEWS: { value: Status; label: string }[] = [
-	{ value: 'all', label: __( 'All', 'sigma' ) },
-	{ value: 'active', label: __( 'Active', 'sigma' ) },
-	{ value: 'draft', label: __( 'Draft', 'sigma' ) },
+	{ value: 'all', label: __( 'All', 'flareo' ) },
+	{ value: 'active', label: __( 'Active', 'flareo' ) },
+	{ value: 'draft', label: __( 'Draft', 'flareo' ) },
 ];
 
 const minute = ( t: string | null ) => ( t ? t.slice( 0, 16 ) : '' );
 const day = ( t: string | null ) => ( t ? t.slice( 0, 10 ) : '' );
 /* translators: %s: number of entries. */
-const entries = ( n: number ) => sprintf( _n( '%s entry', '%s entries', n, 'sigma' ), n.toLocaleString() );
+const entries = ( n: number ) => sprintf( _n( '%s entry', '%s entries', n, 'flareo' ), n.toLocaleString() );
 
 /** ?edit={id}: the deep link Conversations "Used:" opens. */
 function editParam(): number {
@@ -86,7 +86,7 @@ export function KnowledgeScreen() {
 		setBusy( true );
 		try {
 			await put( `/admin/knowledge/${ e.id }`, { status: next } );
-			setToast( next === 'active' ? /* translators: %s: entry title. */ sprintf( __( '“%s” is active.', 'sigma' ), e.title ) : /* translators: %s: entry title. */ sprintf( __( '“%s” moved to draft.', 'sigma' ), e.title ) );
+			setToast( next === 'active' ? /* translators: %s: entry title. */ sprintf( __( '“%s” is active.', 'flareo' ), e.title ) : /* translators: %s: entry title. */ sprintf( __( '“%s” moved to draft.', 'flareo' ), e.title ) );
 			reload();
 		} catch ( err ) {
 			setError( errorText( err ) );
@@ -104,7 +104,7 @@ export function KnowledgeScreen() {
 		setBusy( true );
 		try {
 			const r = await post< { done: number[]; failed: { id: number }[] } >( '/admin/knowledge/bulk', { action, ids } );
-			setToast( action === 'activate' ? /* translators: %s: number of entries. */ sprintf( _n( '%s entry made active.', '%s entries made active.', r.done.length, 'sigma' ), r.done.length.toLocaleString() ) : /* translators: %s: number of entries. */ sprintf( _n( '%s entry moved to draft.', '%s entries moved to draft.', r.done.length, 'sigma' ), r.done.length.toLocaleString() ) );
+			setToast( action === 'activate' ? /* translators: %s: number of entries. */ sprintf( _n( '%s entry made active.', '%s entries made active.', r.done.length, 'flareo' ), r.done.length.toLocaleString() ) : /* translators: %s: number of entries. */ sprintf( _n( '%s entry moved to draft.', '%s entries moved to draft.', r.done.length, 'flareo' ), r.done.length.toLocaleString() ) );
 			setSelected( [] );
 			setBulk( '' );
 			reload();
@@ -121,10 +121,10 @@ export function KnowledgeScreen() {
 		try {
 			if ( deleting.ids.length === 1 && deleting.title !== undefined ) {
 				await del( `/admin/knowledge/${ deleting.ids[ 0 ] }` );
-				setToast( /* translators: %s: entry title. */ sprintf( __( '“%s” deleted.', 'sigma' ), deleting.title ) );
+				setToast( /* translators: %s: entry title. */ sprintf( __( '“%s” deleted.', 'flareo' ), deleting.title ) );
 			} else {
 				const r = await post< { done: number[] } >( '/admin/knowledge/bulk', { action: 'delete', ids: deleting.ids } );
-				setToast( /* translators: %s: number of entries. */ sprintf( _n( '%s entry deleted.', '%s entries deleted.', r.done.length, 'sigma' ), r.done.length.toLocaleString() ) );
+				setToast( /* translators: %s: number of entries. */ sprintf( _n( '%s entry deleted.', '%s entries deleted.', r.done.length, 'flareo' ), r.done.length.toLocaleString() ) );
 			}
 			setSelected( ( s ) => s.filter( ( id ) => ! deleting.ids.includes( id ) ) );
 			setBulk( '' );
@@ -151,8 +151,8 @@ export function KnowledgeScreen() {
 				<section className="card card--flush">
 					<div className="card__header">
 						<header className="page-header">
-							<h2 className="page-header__title">{ __( 'Knowledge', 'sigma' ) }</h2>
-							<p className="page-header__lead">{ __( 'Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files.', 'sigma' ) }</p>
+							<h2 className="page-header__title">{ __( 'Knowledge', 'flareo' ) }</h2>
+							<p className="page-header__lead">{ __( 'Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files.', 'flareo' ) }</p>
 						</header>
 						{ ! empty && (
 							<div className="card__header-actions">
@@ -160,19 +160,19 @@ export function KnowledgeScreen() {
 									focusOpener( e );
 									setPanel( { kind: 'import' } );
 								} }>
-									{ __( 'Import files', 'sigma' ) }
+									{ __( 'Import files', 'flareo' ) }
 								</button>
 								<button className="button button--primary" type="button" onClick={ ( e ) => {
 									focusOpener( e );
 									setPanel( { kind: 'new' } );
 								} }>
-									{ __( 'Add entry', 'sigma' ) }
+									{ __( 'Add entry', 'flareo' ) }
 								</button>
 							</div>
 						) }
 					</div>
 					<div className="knowledge__notice">
-						<Notice kind="warning">{ __( 'Active entries are sent to your AI provider with every question, and the bot can share anything in them with any visitor. Don\'t put passwords, internal contacts or anything private here.', 'sigma' ) }</Notice>
+						<Notice kind="warning">{ __( 'Active entries are sent to your AI provider with every question, and the bot can share anything in them with any visitor. Don\'t put passwords, internal contacts or anything private here.', 'flareo' ) }</Notice>
 					</div>
 					{ error && (
 						<div className="knowledge__notice">
@@ -187,7 +187,7 @@ export function KnowledgeScreen() {
 					) }
 					{ ! data && ! error && (
 						<div className="knowledge__notice">
-							<SkeletonRows rows={ 6 } label={ __( 'Loading entries', 'sigma' ) } />
+							<SkeletonRows rows={ 6 } label={ __( 'Loading entries', 'flareo' ) } />
 						</div>
 					) }
 					{ empty ? (
@@ -195,27 +195,27 @@ export function KnowledgeScreen() {
 							<div className="empty-state__icon" aria-hidden="true">
 								<Icon name="book" size="lg" />
 							</div>
-							<h3 className="empty-state__title">{ __( 'No knowledge yet', 'sigma' ) }</h3>
-							<p className="empty-state__description">{ __( 'Add what the agent should know that your site pages do not say: prices, policies, opening hours. Write an entry, or import the .md files you already have.', 'sigma' ) }</p>
+							<h3 className="empty-state__title">{ __( 'No knowledge yet', 'flareo' ) }</h3>
+							<p className="empty-state__description">{ __( 'Add what the agent should know that your site pages do not say: prices, policies, opening hours. Write an entry, or import the .md files you already have.', 'flareo' ) }</p>
 							<div className="empty-state__actions">
 								<button className="button" type="button" onClick={ ( e ) => {
 									focusOpener( e );
 									setPanel( { kind: 'import' } );
 								} }>
-									{ __( 'Import files', 'sigma' ) }
+									{ __( 'Import files', 'flareo' ) }
 								</button>
 								<button className="button button--primary" type="button" onClick={ ( e ) => {
 									focusOpener( e );
 									setPanel( { kind: 'new' } );
 								} }>
-									{ __( 'Add entry', 'sigma' ) }
+									{ __( 'Add entry', 'flareo' ) }
 								</button>
 							</div>
 						</div>
 					) : (
 						data && (
 							<>
-								<ul className="views" aria-label={ __( 'Filter by status', 'sigma' ) }>
+								<ul className="views" aria-label={ __( 'Filter by status', 'flareo' ) }>
 									{ VIEWS.map( ( v ) => (
 										<li key={ v.value } className="views__item">
 											<a
@@ -243,14 +243,14 @@ export function KnowledgeScreen() {
 												void applyBulk( bulk, selected );
 											} }
 										>
-											<select className="field__select" aria-label={ __( 'Bulk actions', 'sigma' ) } value={ bulk } onChange={ ( e ) => setBulk( e.target.value as Bulk ) }>
-												<option value="">{ __( 'Bulk actions', 'sigma' ) }</option>
-												<option value="activate">{ __( 'Make active', 'sigma' ) }</option>
-												<option value="draft">{ __( 'Move to draft', 'sigma' ) }</option>
-												<option value="delete">{ __( 'Delete', 'sigma' ) }</option>
+											<select className="field__select" aria-label={ __( 'Bulk actions', 'flareo' ) } value={ bulk } onChange={ ( e ) => setBulk( e.target.value as Bulk ) }>
+												<option value="">{ __( 'Bulk actions', 'flareo' ) }</option>
+												<option value="activate">{ __( 'Make active', 'flareo' ) }</option>
+												<option value="draft">{ __( 'Move to draft', 'flareo' ) }</option>
+												<option value="delete">{ __( 'Delete', 'flareo' ) }</option>
 											</select>
 											<button className="button" type="submit" disabled={ busy || ! bulk || ! selected.length }>
-												{ __( 'Apply', 'sigma' ) }
+												{ __( 'Apply', 'flareo' ) }
 											</button>
 										</form>
 										<form
@@ -263,9 +263,9 @@ export function KnowledgeScreen() {
 												setSelected( [] );
 											} }
 										>
-											<input className="field__input field__input--search" type="search" value={ search } onChange={ ( e ) => setSearch( e.target.value ) } placeholder={ __( 'Search knowledge', 'sigma' ) } aria-label={ __( 'Search titles and text', 'sigma' ) } />
+											<input className="field__input field__input--search" type="search" value={ search } onChange={ ( e ) => setSearch( e.target.value ) } placeholder={ __( 'Search knowledge', 'flareo' ) } aria-label={ __( 'Search titles and text', 'flareo' ) } />
 											<button className="button" type="submit">
-												{ __( 'Search', 'sigma' ) }
+												{ __( 'Search', 'flareo' ) }
 											</button>
 										</form>
 										<span className="list-table__count">{ entries( data.total ) }</span>
@@ -278,23 +278,23 @@ export function KnowledgeScreen() {
 													<input
 														className="checkbox__input"
 														type="checkbox"
-														aria-label={ __( 'Select all', 'sigma' ) }
+														aria-label={ __( 'Select all', 'flareo' ) }
 														checked={ allChecked }
 														onChange={ ( e ) => setSelected( e.target.checked ? items.map( ( i ) => i.id ) : [] ) }
 													/>
 												</td>
-												<th className="list-table__head-cell">{ __( 'Title', 'sigma' ) }</th>
-												<th className="list-table__head-cell">{ __( 'Source', 'sigma' ) }</th>
-												<th className="list-table__head-cell">{ __( 'Length', 'sigma' ) }</th>
-												<th className="list-table__head-cell">{ __( 'Status', 'sigma' ) }</th>
-												<th className="list-table__head-cell">{ __( 'Updated (UTC)', 'sigma' ) }</th>
+												<th className="list-table__head-cell">{ __( 'Title', 'flareo' ) }</th>
+												<th className="list-table__head-cell">{ __( 'Source', 'flareo' ) }</th>
+												<th className="list-table__head-cell">{ __( 'Length', 'flareo' ) }</th>
+												<th className="list-table__head-cell">{ __( 'Status', 'flareo' ) }</th>
+												<th className="list-table__head-cell">{ __( 'Updated (UTC)', 'flareo' ) }</th>
 											</tr>
 										</thead>
 										<tbody>
 											{ items.length === 0 && (
 												<tr className="list-table__row">
 													<td className="list-table__cell" colSpan={ 6 }>
-														{ query ? /* translators: %s: search text. */ sprintf( __( 'No entries match “%s”.', 'sigma' ), query ) : status === 'active' ? __( 'No active entries.', 'sigma' ) : __( 'No drafts.', 'sigma' ) }
+														{ query ? /* translators: %s: search text. */ sprintf( __( 'No entries match “%s”.', 'flareo' ), query ) : status === 'active' ? __( 'No active entries.', 'flareo' ) : __( 'No drafts.', 'flareo' ) }
 													</td>
 												</tr>
 											) }
@@ -304,7 +304,7 @@ export function KnowledgeScreen() {
 														<input
 															className="checkbox__input"
 															type="checkbox"
-															aria-label={ /* translators: %s: entry title. */ sprintf( __( 'Select %s', 'sigma' ), e.title ) }
+															aria-label={ /* translators: %s: entry title. */ sprintf( __( 'Select %s', 'flareo' ), e.title ) }
 															checked={ selected.includes( e.id ) }
 															onChange={ ( ev ) => setSelected( ( s ) => ( ev.target.checked ? [ ...s, e.id ] : s.filter( ( id ) => id !== e.id ) ) ) }
 														/>
@@ -312,7 +312,7 @@ export function KnowledgeScreen() {
 													<td className="list-table__cell">
 														<a
 															className="list-table__primary"
-															href={ `?page=sigma-knowledge&edit=${ e.id }` }
+															href={ `?page=flareo-knowledge&edit=${ e.id }` }
 															onClick={ ( ev ) => {
 																ev.preventDefault();
 																focusOpener( ev );
@@ -325,45 +325,45 @@ export function KnowledgeScreen() {
 															<a
 																className="list-table__action"
 																href="#"
-																aria-label={ /* translators: %s: entry title. */ sprintf( __( 'Edit %s', 'sigma' ), e.title ) }
+																aria-label={ /* translators: %s: entry title. */ sprintf( __( 'Edit %s', 'flareo' ), e.title ) }
 																onClick={ ( ev ) => {
 																	ev.preventDefault();
 																	focusOpener( ev );
 																	setPanel( { kind: 'edit', id: e.id } );
 																} }
 															>
-																{ __( 'Edit', 'sigma' ) }
+																{ __( 'Edit', 'flareo' ) }
 															</a>
 															<span className="list-table__actions-sep">|</span>
 															<a
 																className="list-table__action"
 																href="#"
-																aria-label={ e.status === 'active' ? /* translators: %s: entry title. */ sprintf( __( 'Move to draft: %s', 'sigma' ), e.title ) : /* translators: %s: entry title. */ sprintf( __( 'Make active: %s', 'sigma' ), e.title ) }
+																aria-label={ e.status === 'active' ? /* translators: %s: entry title. */ sprintf( __( 'Move to draft: %s', 'flareo' ), e.title ) : /* translators: %s: entry title. */ sprintf( __( 'Make active: %s', 'flareo' ), e.title ) }
 																onClick={ ( ev ) => {
 																	ev.preventDefault();
 																	if ( ! busy ) void setEntryStatus( e, e.status === 'active' ? 'draft' : 'active' );
 																} }
 															>
-																{ e.status === 'active' ? __( 'Move to draft', 'sigma' ) : __( 'Make active', 'sigma' ) }
+																{ e.status === 'active' ? __( 'Move to draft', 'flareo' ) : __( 'Make active', 'flareo' ) }
 															</a>
 															<span className="list-table__actions-sep">|</span>
 															<a
 																className="list-table__action list-table__action--danger"
 																href="#"
-																aria-label={ /* translators: %s: entry title. */ sprintf( __( 'Delete %s', 'sigma' ), e.title ) }
+																aria-label={ /* translators: %s: entry title. */ sprintf( __( 'Delete %s', 'flareo' ), e.title ) }
 																onClick={ ( ev ) => {
 																	ev.preventDefault();
 																	focusOpener( ev );
 																	setDeleting( { ids: [ e.id ], title: e.title } );
 																} }
 															>
-																{ __( 'Delete', 'sigma' ) }
+																{ __( 'Delete', 'flareo' ) }
 															</a>
 														</div>
 													</td>
-													<td className="list-table__cell list-table__cell--muted">{ e.source || __( 'Written here', 'sigma' ) }</td>
+													<td className="list-table__cell list-table__cell--muted">{ e.source || __( 'Written here', 'flareo' ) }</td>
 													<td className="list-table__cell">{ formatWords( e.words ) }</td>
-													<td className="list-table__cell">{ e.status === 'active' ? <span className="badge badge--success">{ __( 'Active', 'sigma' ) }</span> : <span className="badge">{ __( 'Draft', 'sigma' ) }</span> }</td>
+													<td className="list-table__cell">{ e.status === 'active' ? <span className="badge badge--success">{ __( 'Active', 'flareo' ) }</span> : <span className="badge">{ __( 'Draft', 'flareo' ) }</span> }</td>
 													<td className="list-table__cell list-table__cell--muted">{ minute( e.updated_at ) }</td>
 												</tr>
 											) ) }
@@ -373,19 +373,19 @@ export function KnowledgeScreen() {
 									<div className="list-table__toolbar list-table__toolbar--bottom">
 										<span className="list-table__count knowledge__footer">
 											{ data.counts.active > 0
-												? /* translators: 1: number of active entries, 2: their word count, e.g. "1,200 words". */ sprintf( _n( 'The agent uses the %1$s active entry · %2$s', 'The agent uses the %1$s active entries · %2$s', data.counts.active, 'sigma' ), data.counts.active.toLocaleString(), formatWords( data.active_words ) )
-												: __( 'The agent uses no entries yet. Make one active to use it.', 'sigma' ) }
+												? /* translators: 1: number of active entries, 2: their word count, e.g. "1,200 words". */ sprintf( _n( 'The agent uses the %1$s active entry · %2$s', 'The agent uses the %1$s active entries · %2$s', data.counts.active, 'flareo' ), data.counts.active.toLocaleString(), formatWords( data.active_words ) )
+												: __( 'The agent uses no entries yet. Make one active to use it.', 'flareo' ) }
 										</span>
 										{ data.pages > 1 && (
 											<div className="list-table__pagination">
 												<button className="button button--small" type="button" disabled={ page <= 1 } onClick={ () => setPage( page - 1 ) }>
-													{ __( 'Previous', 'sigma' ) }
+													{ __( 'Previous', 'flareo' ) }
 												</button>
 												<span className="list-table__count">
-													{ /* translators: 1: current page, 2: number of pages. */ sprintf( __( '%1$d of %2$d', 'sigma' ), page, data.pages ) }
+													{ /* translators: 1: current page, 2: number of pages. */ sprintf( __( '%1$d of %2$d', 'flareo' ), page, data.pages ) }
 												</span>
 												<button className="button button--small" type="button" disabled={ page >= data.pages } onClick={ () => setPage( page + 1 ) }>
-													{ __( 'Next', 'sigma' ) }
+													{ __( 'Next', 'flareo' ) }
 												</button>
 											</div>
 										) }
@@ -437,21 +437,21 @@ export function KnowledgeScreen() {
 			) }
 			{ deleting && (
 				<Modal
-					title={ deleting.title !== undefined ? __( 'Delete this entry?', 'sigma' ) : /* translators: %s: number of entries. */ sprintf( _n( 'Delete %s entry?', 'Delete %s entries?', deleting.ids.length, 'sigma' ), deleting.ids.length.toLocaleString() ) }
+					title={ deleting.title !== undefined ? __( 'Delete this entry?', 'flareo' ) : /* translators: %s: number of entries. */ sprintf( _n( 'Delete %s entry?', 'Delete %s entries?', deleting.ids.length, 'flareo' ), deleting.ids.length.toLocaleString() ) }
 					onClose={ () => setDeleting( null ) }
 					footer={
 						<>
 							<button className="button" type="button" onClick={ () => setDeleting( null ) }>
-								{ __( 'Cancel', 'sigma' ) }
+								{ __( 'Cancel', 'flareo' ) }
 							</button>
 							<button className="button button--danger" type="button" disabled={ busy } onClick={ () => void confirmDelete() }>
-								{ __( 'Delete', 'sigma' ) }
+								{ __( 'Delete', 'flareo' ) }
 							</button>
 						</>
 					}
 				>
 					{ deleting.title !== undefined && <p className="knowledge__modal-name">“{ deleting.title }”</p> }
-					{ _n( 'The agent stops using it at once. You cannot undo this. To keep it without using it, move it to draft.', 'The agent stops using them at once. You cannot undo this. To keep them without using them, move them to draft.', deleting.ids.length, 'sigma' ) }
+					{ _n( 'The agent stops using it at once. You cannot undo this. To keep it without using it, move it to draft.', 'The agent stops using them at once. You cannot undo this. To keep them without using them, move them to draft.', deleting.ids.length, 'flareo' ) }
 				</Modal>
 			) }
 		</Shell>
@@ -469,13 +469,13 @@ function FilePick( { label, hint, onRead }: { label: string; hint: string; onRea
 					className="upload__input"
 					type="file"
 					accept={ ACCEPT }
-					aria-label={ /* translators: %s: field label. */ sprintf( __( '%s: choose an .md or .txt file', 'sigma' ), label ) }
+					aria-label={ /* translators: %s: field label. */ sprintf( __( '%s: choose an .md or .txt file', 'flareo' ), label ) }
 					onChange={ async ( e ) => {
 						const file = e.target.files?.[ 0 ];
 						e.target.value = '';
 						if ( ! file ) return;
 						const r = await readKnowledgeFile( file );
-						setProblem( r.ok ? '' : /* translators: 1: file name, 2: the problem. */ sprintf( __( '%1$s: %2$s.', 'sigma' ), file.name, PROBLEM_TEXT[ r.problem ?? 'empty' ] ) );
+						setProblem( r.ok ? '' : /* translators: 1: file name, 2: the problem. */ sprintf( __( '%1$s: %2$s.', 'flareo' ), file.name, PROBLEM_TEXT[ r.problem ?? 'empty' ] ) );
 						if ( r.ok ) onRead( r );
 					} }
 				/>
@@ -513,7 +513,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 				setContent( e.content ?? '' );
 				setActive( e.status === 'active' );
 			} )
-			.catch( ( e ) => setFailed( ( e as { code?: string } )?.code === 'not_found' ? __( 'This entry no longer exists.', 'sigma' ) : errorText( e ) ) );
+			.catch( ( e ) => setFailed( ( e as { code?: string } )?.code === 'not_found' ? __( 'This entry no longer exists.', 'flareo' ) : errorText( e ) ) );
 	}, [ editing, id ] );
 
 	// The title field renders once the entry has loaded: move focus there then (the drawer focused Close first).
@@ -523,13 +523,13 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 
 	function check(): boolean {
 		const next: typeof errors = {};
-		if ( ! title.trim() ) next.title = __( 'Enter a title.', 'sigma' );
-		else if ( title.trim().length > 200 ) next.title = __( 'Keep the title under 200 characters.', 'sigma' );
-		if ( ! content.trim() ) next.content = __( 'Write what the agent should know.', 'sigma' );
-		else if ( byteLength( content ) > MAX_BYTES ) next.content = __( 'Keep the content under 1 MB.', 'sigma' );
+		if ( ! title.trim() ) next.title = __( 'Enter a title.', 'flareo' );
+		else if ( title.trim().length > 200 ) next.title = __( 'Keep the title under 200 characters.', 'flareo' );
+		if ( ! content.trim() ) next.content = __( 'Write what the agent should know.', 'flareo' );
+		else if ( byteLength( content ) > MAX_BYTES ) next.content = __( 'Keep the content under 1 MB.', 'flareo' );
 		setErrors( next );
 		if ( next.title ) titleRef.current?.focus();
-		else if ( next.content ) document.getElementById( editing ? 'da-kb-edit-content' : 'da-kb-new-content' )?.focus();
+		else if ( next.content ) document.getElementById( editing ? 'flareo-kb-edit-content' : 'flareo-kb-new-content' )?.focus();
 		return ! next.title && ! next.content;
 	}
 
@@ -542,10 +542,10 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 		try {
 			if ( editing ) {
 				await put( `/admin/knowledge/${ id }`, body );
-				onSaved( /* translators: %s: entry title. */ sprintf( __( '“%s” saved.', 'sigma' ), title.trim() ) );
+				onSaved( /* translators: %s: entry title. */ sprintf( __( '“%s” saved.', 'flareo' ), title.trim() ) );
 			} else {
 				await post( '/admin/knowledge', body );
-				onSaved( active ? /* translators: %s: entry title. */ sprintf( __( '“%s” added.', 'sigma' ), title.trim() ) : /* translators: %s: entry title. */ sprintf( __( '“%s” added as a draft.', 'sigma' ), title.trim() ) );
+				onSaved( active ? /* translators: %s: entry title. */ sprintf( __( '“%s” added.', 'flareo' ), title.trim() ) : /* translators: %s: entry title. */ sprintf( __( '“%s” added as a draft.', 'flareo' ), title.trim() ) );
 			}
 		} catch ( e ) {
 			const f = errorField( e );
@@ -555,27 +555,27 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 		}
 	}
 
-	const prefix = editing ? 'da-kb-edit' : 'da-kb-new';
+	const prefix = editing ? 'flareo-kb-edit' : 'flareo-kb-new';
 	const loading = editing && ! entry && ! failed;
 	const words = countWords( content );
 
 	return (
 		<Drawer
-			title={ editing ? __( 'Edit entry', 'sigma' ) : __( 'Add entry', 'sigma' ) }
+			title={ editing ? __( 'Edit entry', 'flareo' ) : __( 'Add entry', 'flareo' ) }
 			wide
 			onClose={ onClose }
 			footer={
 				<>
 					{ editing && entry && onDelete && (
 						<button className="button button--link knowledge__delete" type="button" onClick={ () => onDelete( entry ) }>
-							{ __( 'Delete', 'sigma' ) }
+							{ __( 'Delete', 'flareo' ) }
 						</button>
 					) }
 					<button className="button" type="button" onClick={ onClose }>
-						{ __( 'Cancel', 'sigma' ) }
+						{ __( 'Cancel', 'flareo' ) }
 					</button>
 					<button className="button button--primary" type="button" disabled={ saving || loading || ( editing && ! entry ) } onClick={ () => void save() }>
-						{ saving ? __( 'Saving…', 'sigma' ) : editing ? __( 'Save', 'sigma' ) : __( 'Add entry', 'sigma' ) }
+						{ saving ? __( 'Saving…', 'flareo' ) : editing ? __( 'Save', 'flareo' ) : __( 'Add entry', 'flareo' ) }
 					</button>
 				</>
 			}
@@ -589,8 +589,8 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 						<div className="stack">
 							{ ! editing && (
 								<FilePick
-									label={ __( 'Start from a file (optional)', 'sigma' ) }
-									hint={ __( 'Fills the title and content from an .md file.', 'sigma' ) }
+									label={ __( 'Start from a file (optional)', 'flareo' ) }
+									hint={ __( 'Fills the title and content from an .md file.', 'flareo' ) }
 									onRead={ ( f ) => {
 										setTitle( f.title );
 										setContent( f.content );
@@ -601,7 +601,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 							) }
 							<div className={ errors.title ? 'field field--error' : 'field' }>
 								<label className="field__label" htmlFor={ `${ prefix }-title` }>
-									{ __( 'Title', 'sigma' ) }
+									{ __( 'Title', 'flareo' ) }
 								</label>
 								<input
 									ref={ titleRef }
@@ -610,7 +610,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 									type="text"
 									value={ title }
 									maxLength={ 200 }
-									placeholder={ editing ? undefined : __( 'For example: Opening hours', 'sigma' ) }
+									placeholder={ editing ? undefined : __( 'For example: Opening hours', 'flareo' ) }
 									aria-invalid={ errors.title ? 'true' : undefined }
 									aria-describedby={ errors.title ? `${ prefix }-title-error` : undefined }
 									data-autofocus
@@ -624,7 +624,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 							</div>
 							<div className={ errors.content ? 'field field--error' : 'field' }>
 								<label className="field__label" htmlFor={ `${ prefix }-content` }>
-									{ __( 'Content', 'sigma' ) }
+									{ __( 'Content', 'flareo' ) }
 								</label>
 								<textarea
 									className="field__textarea field__textarea--code"
@@ -632,7 +632,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 									rows={ 14 }
 									value={ content }
 									spellCheck={ false }
-									placeholder={ editing ? undefined : __( 'Write what the agent should know. Markdown works: # headings, lists, **bold**.', 'sigma' ) }
+									placeholder={ editing ? undefined : __( 'Write what the agent should know. Markdown works: # headings, lists, **bold**.', 'flareo' ) }
 									aria-invalid={ errors.content ? 'true' : undefined }
 									aria-describedby={ `${ prefix }-content-hint` }
 									onChange={ ( e ) => setContent( e.target.value ) }
@@ -643,14 +643,14 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 									</span>
 								) : (
 									<span className="field__hint" id={ `${ prefix }-content-hint` }>
-										{ editing ? __( 'Markdown. The agent reads it as written.', 'sigma' ) : __( 'Short, clear facts work best. One topic per entry.', 'sigma' ) } { formatWords( words ) }.
+										{ editing ? __( 'Markdown. The agent reads it as written.', 'flareo' ) : __( 'Short, clear facts work best. One topic per entry.', 'flareo' ) } { formatWords( words ) }.
 									</span>
 								) }
 							</div>
 							{ editing && (
 								<FilePick
-									label={ __( 'Replace from a file', 'sigma' ) }
-									hint={ __( 'The file\'s text replaces the content above. Check it, then save.', 'sigma' ) }
+									label={ __( 'Replace from a file', 'flareo' ) }
+									hint={ __( 'The file\'s text replaces the content above. Check it, then save.', 'flareo' ) }
 									onRead={ ( f ) => {
 										setContent( f.content );
 										setSource( f.name );
@@ -661,18 +661,18 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 						</div>
 					</div>
 					<div className="drawer__section">
-						<h4 className="drawer__section-title">{ __( 'Status', 'sigma' ) }</h4>
-						<Toggle label={ __( 'The agent uses this entry', 'sigma' ) } hint={ __( 'Turn off to keep it as a draft.', 'sigma' ) } checked={ active } onChange={ setActive } />
+						<h4 className="drawer__section-title">{ __( 'Status', 'flareo' ) }</h4>
+						<Toggle label={ __( 'The agent uses this entry', 'flareo' ) } hint={ __( 'Turn off to keep it as a draft.', 'flareo' ) } checked={ active } onChange={ setActive } />
 					</div>
 					{ ( editing || source ) && (
 						<div className="drawer__section">
-							<h4 className="drawer__section-title">{ __( 'Source', 'sigma' ) }</h4>
+							<h4 className="drawer__section-title">{ __( 'Source', 'flareo' ) }</h4>
 							<p className="drawer__text">
 								{ source
-									? /* translators: %s: file name. */ sprintf( __( 'From %s. Save to keep it. Edits here do not change the file.', 'sigma' ), source )
+									? /* translators: %s: file name. */ sprintf( __( 'From %s. Save to keep it. Edits here do not change the file.', 'flareo' ), source )
 									: entry && entry.source
-										? entry.imported_at ? /* translators: 1: file name, 2: date. */ sprintf( __( 'Imported from %1$s on %2$s. Edits here do not change the file.', 'sigma' ), entry.source, day( entry.imported_at ) ) : /* translators: %s: file name. */ sprintf( __( 'Imported from %s. Edits here do not change the file.', 'sigma' ), entry.source )
-										: __( 'Written here.', 'sigma' ) }
+										? entry.imported_at ? /* translators: 1: file name, 2: date. */ sprintf( __( 'Imported from %1$s on %2$s. Edits here do not change the file.', 'flareo' ), entry.source, day( entry.imported_at ) ) : /* translators: %s: file name. */ sprintf( __( 'Imported from %s. Edits here do not change the file.', 'flareo' ), entry.source )
+										: __( 'Written here.', 'flareo' ) }
 							</p>
 						</div>
 					) }
@@ -754,10 +754,10 @@ function ImportDrawer( { onClose, onDone }: { onClose: () => void; onDone: ( toa
 			const total = created + replaced;
 			const summary =
 				created && replaced
-					? /* translators: 1: files imported, 2: of them new, 3: of them replacing an entry's text. */ sprintf( _n( 'Imported %1$s file: %2$s new, %3$s replaced.', 'Imported %1$s files: %2$s new, %3$s replaced.', total, 'sigma' ), total.toLocaleString(), created.toLocaleString(), replaced.toLocaleString() )
+					? /* translators: 1: files imported, 2: of them new, 3: of them replacing an entry's text. */ sprintf( _n( 'Imported %1$s file: %2$s new, %3$s replaced.', 'Imported %1$s files: %2$s new, %3$s replaced.', total, 'flareo' ), total.toLocaleString(), created.toLocaleString(), replaced.toLocaleString() )
 					: created
-					? /* translators: 1: files imported, 2: of them new. */ sprintf( _n( 'Imported %1$s file: %2$s new.', 'Imported %1$s files: %2$s new.', total, 'sigma' ), total.toLocaleString(), created.toLocaleString() )
-					: /* translators: 1: files imported, 2: of them replacing an entry's text. */ sprintf( _n( 'Imported %1$s file: %2$s replaced.', 'Imported %1$s files: %2$s replaced.', total, 'sigma' ), total.toLocaleString(), replaced.toLocaleString() );
+					? /* translators: 1: files imported, 2: of them new. */ sprintf( _n( 'Imported %1$s file: %2$s new.', 'Imported %1$s files: %2$s new.', total, 'flareo' ), total.toLocaleString(), created.toLocaleString() )
+					: /* translators: 1: files imported, 2: of them replacing an entry's text. */ sprintf( _n( 'Imported %1$s file: %2$s replaced.', 'Imported %1$s files: %2$s replaced.', total, 'flareo' ), total.toLocaleString(), replaced.toLocaleString() );
 			if ( no.length ) {
 				// Keep the drawer open on what the server refused; the rest is done.
 				setRefused( no );
@@ -781,15 +781,15 @@ function ImportDrawer( { onClose, onDone }: { onClose: () => void; onDone: ( toa
 
 	return (
 		<Drawer
-			title={ __( 'Import files', 'sigma' ) }
+			title={ __( 'Import files', 'flareo' ) }
 			onClose={ onClose }
 			footer={
 				<>
 					<button className="button" type="button" onClick={ onClose }>
-						{ __( 'Cancel', 'sigma' ) }
+						{ __( 'Cancel', 'flareo' ) }
 					</button>
 					<button className="button button--primary" type="button" disabled={ ! usable.length || sending || ! titles } onClick={ () => void run() }>
-						{ sending ? __( 'Importing…', 'sigma' ) : /* translators: %s: number of files. */ sprintf( _n( 'Import %s file', 'Import %s files', usable.length, 'sigma' ), usable.length.toLocaleString() ) }
+						{ sending ? __( 'Importing…', 'flareo' ) : /* translators: %s: number of files. */ sprintf( _n( 'Import %s file', 'Import %s files', usable.length, 'flareo' ), usable.length.toLocaleString() ) }
 					</button>
 				</>
 			}
@@ -817,15 +817,15 @@ function ImportDrawer( { onClose, onDone }: { onClose: () => void; onDone: ( toa
 						} }
 					/>
 					<Icon name="cloud-upload" size="lg" />
-					<span className="upload__text">{ __( 'Choose .md files or drag them here', 'sigma' ) }</span>
-					<span className="upload__hint">{ __( 'Each file becomes one entry. Up to 1 MB per file.', 'sigma' ) }</span>
+					<span className="upload__text">{ __( 'Choose .md files or drag them here', 'flareo' ) }</span>
+					<span className="upload__hint">{ __( 'Each file becomes one entry. Up to 1 MB per file.', 'flareo' ) }</span>
 				</label>
-				<p className="drawer__text">{ __( 'The title comes from the file\'s first # heading, or from its name.', 'sigma' ) }</p>
-				{ tooMany > 0 && <Notice kind="warning">{ /* translators: 1: files left out, 2: the most files at a time. */ sprintf( _n( '%1$s file was left out: up to %2$s files at a time.', '%1$s files were left out: up to %2$s files at a time.', tooMany, 'sigma' ), tooMany.toLocaleString(), MAX_FILES.toLocaleString() ) }</Notice> }
+				<p className="drawer__text">{ __( 'The title comes from the file\'s first # heading, or from its name.', 'flareo' ) }</p>
+				{ tooMany > 0 && <Notice kind="warning">{ /* translators: 1: files left out, 2: the most files at a time. */ sprintf( _n( '%1$s file was left out: up to %2$s files at a time.', '%1$s files were left out: up to %2$s files at a time.', tooMany, 'flareo' ), tooMany.toLocaleString(), MAX_FILES.toLocaleString() ) }</Notice> }
 			</div>
 			{ files.length > 0 && (
 				<div className="drawer__section">
-					<h4 className="drawer__section-title">{ /* translators: %s: number of files. */ sprintf( __( 'Ready to import (%s)', 'sigma' ), usable.length.toLocaleString() ) }</h4>
+					<h4 className="drawer__section-title">{ /* translators: %s: number of files. */ sprintf( __( 'Ready to import (%s)', 'flareo' ), usable.length.toLocaleString() ) }</h4>
 					<div className="stack stack--tight">
 						{ files.map( ( f ) => (
 							<label key={ f.key } className="checkbox checkbox--hint-below">
@@ -840,8 +840,8 @@ function ImportDrawer( { onClose, onDone }: { onClose: () => void; onDone: ( toa
 									{ f.ok ? f.title : f.name }
 									<span className="checkbox__hint">
 										{ f.ok
-											? /* translators: 1: file name, 2: word count, 3: what happens to it. */ sprintf( __( '%1$s · %2$s · %3$s', 'sigma' ), f.name, formatWords( f.words ), f.duplicate ? __( 'same title as a file above, left out', 'sigma' ) : f.replaces ? __( 'replaces the current text', 'sigma' ) : __( 'new', 'sigma' ) )
-											: /* translators: 1: file name, 2: the problem. */ sprintf( __( '%1$s · can\'t import: %2$s', 'sigma' ), f.name, PROBLEM_TEXT[ f.problem ?? 'empty' ] ) }
+											? /* translators: 1: file name, 2: word count, 3: what happens to it. */ sprintf( __( '%1$s · %2$s · %3$s', 'flareo' ), f.name, formatWords( f.words ), f.duplicate ? __( 'same title as a file above, left out', 'flareo' ) : f.replaces ? __( 'replaces the current text', 'flareo' ) : __( 'new', 'flareo' ) )
+											: /* translators: 1: file name, 2: the problem. */ sprintf( __( '%1$s · can\'t import: %2$s', 'flareo' ), f.name, PROBLEM_TEXT[ f.problem ?? 'empty' ] ) }
 									</span>
 								</span>
 							</label>
@@ -849,19 +849,19 @@ function ImportDrawer( { onClose, onDone }: { onClose: () => void; onDone: ( toa
 					</div>
 					{ replacing > 0 && (
 						<Notice kind="warning">
-							{ /* translators: %s: number of files. */ sprintf( _n( '%s file has the same title as an entry. Importing replaces that entry’s text.', '%s files have the same title as entries. Importing replaces those entries’ text.', replacing, 'sigma' ), replacing.toLocaleString() ) }
+							{ /* translators: %s: number of files. */ sprintf( _n( '%s file has the same title as an entry. Importing replaces that entry’s text.', '%s files have the same title as entries. Importing replaces those entries’ text.', replacing, 'flareo' ), replacing.toLocaleString() ) }
 						</Notice>
 					) }
 					{ refused.length > 0 && (
 						<Notice kind="danger">
-							{ /* translators: %s: list of files and reasons. */ sprintf( __( 'Not imported: %s.', 'sigma' ), refused.map( ( r ) => `${ r.name } (${ PROBLEM_TEXT[ r.reason ?? 'empty' ] ?? r.reason })` ).join( ', ' ) ) }
+							{ /* translators: %s: list of files and reasons. */ sprintf( __( 'Not imported: %s.', 'flareo' ), refused.map( ( r ) => `${ r.name } (${ PROBLEM_TEXT[ r.reason ?? 'empty' ] ?? r.reason })` ).join( ', ' ) ) }
 						</Notice>
 					) }
 				</div>
 			) }
 			<div className="drawer__section">
-				<h4 className="drawer__section-title">{ __( 'Status', 'sigma' ) }</h4>
-				<Toggle label={ __( 'Make new entries active', 'sigma' ) } hint={ __( 'Off: new entries start as drafts, so you can check them first.', 'sigma' ) } checked={ active } onChange={ setActive } />
+				<h4 className="drawer__section-title">{ __( 'Status', 'flareo' ) }</h4>
+				<Toggle label={ __( 'Make new entries active', 'flareo' ) } hint={ __( 'Off: new entries start as drafts, so you can check them first.', 'flareo' ) } checked={ active } onChange={ setActive } />
 			</div>
 		</Drawer>
 	);

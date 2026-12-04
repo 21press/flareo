@@ -7,8 +7,8 @@
 	"themes": [],
 	"plugins": [],
 	"mappings": {
-		"wp-content/plugins/sigma": ".",
-		"wp-content/mu-plugins/delta-assistant-tests-http.php": "./tests/env/mu-plugins/delta-assistant-tests-http.php"
+		"wp-content/plugins/flareo": ".",
+		"wp-content/mu-plugins/flareo-tests-http.php": "./tests/env/mu-plugins/flareo-tests-http.php"
 	},
 	"config": {
 		"WP_DEBUG": true,

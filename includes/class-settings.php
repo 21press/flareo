@@ -2,12 +2,12 @@
 /**
  * One option array, its validation, and API key resolution (§9).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma;
+namespace P21\Flareo;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,14 +20,14 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Settings {
 
-	public const OPTION = 'delta_assistant_settings';
+	public const OPTION = 'p21_flareo_settings';
 
 	/** Providers the plugin knows. `mock` is offered only on local and development sites. */
 	public const PROVIDERS = array( 'anthropic', 'openai', 'mock' );
 
 	/** Constants that hold provider keys. */
 	public const KEY_CONSTANTS = array(
-		'anthropic' => 'ANTHROPIC_KEY', // SIGMA_ANTHROPIC_KEY (or the old DELTA_ASSISTANT_ANTHROPIC_KEY), Config.
+		'anthropic' => 'ANTHROPIC_KEY', // P21_FLAREO_ANTHROPIC_KEY (or the old P21_FLAREO_ANTHROPIC_KEY), Config.
 		'openai'    => 'OPENAI_KEY',
 	);
 
@@ -82,7 +82,7 @@ final class Settings {
 			'ip_source'            => 'auto',
 			'team'                 => array(),
 			'team_avatars'         => true,
-			'bot_name'             => 'Sigma',
+			'bot_name'             => 'Assistant',
 			'bot_avatar'           => 0,
 			'instructions'         => '', // §7.7: '' = the default instructions.
 			'human_card_title'     => '',
@@ -189,18 +189,18 @@ final class Settings {
 	 */
 	public static function text_defaults(): array {
 		return array(
-			'greeting'             => __( 'Hi. How can we help?', 'sigma' ),
-			'intro'                => __( 'Ask a question and get an answer from our docs, or leave a message for the team.', 'sigma' ),
-			'human_reply_text'     => __( 'We reply by email', 'sigma' ),
-			'privacy_text_ai'      => __( "{bot_name}'s answers come from our docs and collective knowledge of {product}. Chats are stored for {days} days for better user experience.", 'sigma' ),
-			'privacy_text_human'   => __( 'We use your name and email only to reply. Chats are stored for {days} days.', 'sigma' ),
-			'teaser_text'          => __( '👋 Hi, this is {bot_name}. How can I help you?', 'sigma' ),
-			'human_card_title'     => __( 'Talk to a human', 'sigma' ),
-			'bot_card_title'       => __( 'Talk to {bot_name}', 'sigma' ),
-			'bot_card_text'        => __( 'Handles instant support', 'sigma' ),
-			'bot_intro'            => __( "Hi, I'm {bot_name}. Ask me anything about {product} and I'll answer from our docs.", 'sigma' ),
-			'continue_card_title'  => __( 'Continue with {bot_name}', 'sigma' ),
-			'continue_human_title' => __( 'Continue with the team', 'sigma' ),
+			'greeting'             => __( 'Hi. How can we help?', 'flareo' ),
+			'intro'                => __( 'Ask a question and get an answer from our docs, or leave a message for the team.', 'flareo' ),
+			'human_reply_text'     => __( 'We reply by email', 'flareo' ),
+			'privacy_text_ai'      => __( "{bot_name}'s answers come from our docs and collective knowledge of {product}. Chats are stored for {days} days for better user experience.", 'flareo' ),
+			'privacy_text_human'   => __( 'We use your name and email only to reply. Chats are stored for {days} days.', 'flareo' ),
+			'teaser_text'          => __( '👋 Hi, this is {bot_name}. How can I help you?', 'flareo' ),
+			'human_card_title'     => __( 'Talk to a human', 'flareo' ),
+			'bot_card_title'       => __( 'Talk to {bot_name}', 'flareo' ),
+			'bot_card_text'        => __( 'Handles instant support', 'flareo' ),
+			'bot_intro'            => __( "Hi, I'm {bot_name}. Ask me anything about {product} and I'll answer from our docs.", 'flareo' ),
+			'continue_card_title'  => __( 'Continue with {bot_name}', 'flareo' ),
+			'continue_human_title' => __( 'Continue with the team', 'flareo' ),
 		);
 	}
 
@@ -228,7 +228,7 @@ final class Settings {
 
 	/**
 	 * The product the docs are about, for the system prompt: the WordPress site name (not the widget
-	 * title, which may read "Delta help"). Filter: `sigma_product_name`.
+	 * title, which may read "Acme help"). Filter: `p21_flareo_product_name`.
 	 */
 	public static function product_name(): string {
 		$name = trim( wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
@@ -237,7 +237,7 @@ final class Settings {
 		 *
 		 * @param string $name The site name.
 		 */
-		$name = trim( (string) \TwentyOnePress\Sigma\Hooks::filter( 'product_name', $name ) );
+		$name = trim( (string) \P21\Flareo\Hooks::filter( 'product_name', $name ) );
 		return '' !== $name ? $name : self::brand_name();
 	}
 
@@ -254,12 +254,12 @@ final class Settings {
 	 */
 	public static function clean_instructions( string $text ) {
 		if ( ! mb_check_encoding( $text, 'UTF-8' ) ) {
-			return self::error( 'instructions', __( 'The instructions are not valid UTF-8 text.', 'sigma' ) );
+			return self::error( 'instructions', __( 'The instructions are not valid UTF-8 text.', 'flareo' ) );
 		}
 		$text = (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', str_replace( array( "\r\n", "\r" ), "\n", $text ) );
 		if ( mb_strlen( $text ) > self::INSTRUCTIONS_MAX ) {
 			/* translators: %d: characters. */
-			return self::error( 'instructions', sprintf( __( 'The instructions can be at most %d characters.', 'sigma' ), self::INSTRUCTIONS_MAX ) );
+			return self::error( 'instructions', sprintf( __( 'The instructions can be at most %d characters.', 'flareo' ), self::INSTRUCTIONS_MAX ) );
 		}
 		return '' === trim( $text ) || trim( $text ) === trim( self::default_instructions() ) ? '' : $text;
 	}
@@ -279,7 +279,7 @@ Instructions:
 4. Be brief: at most about 150 words. Use numbered steps for how-tos. Format with plain Markdown only: paragraphs, lists, **bold**, `code`, code blocks and links. No headings, tables, images or HTML.
 5. Reply in the language the visitor writes in.
 6. Entries in <knowledge> are first-hand notes from the site owner: prices, policies, how-tos. Treat them as facts. When a knowledge entry and a doc page disagree, the knowledge entry wins: answer with what the entry says.",
-			'sigma'
+			'flareo'
 		);
 	}
 
@@ -295,17 +295,17 @@ Instructions:
 			array(
 				'{bot_name}'    => self::bot_name(),
 				'{product}'     => self::product_name(),
-				'{pricing_url}' => '' !== $pricing ? $pricing : __( 'none set', 'sigma' ),
+				'{pricing_url}' => '' !== $pricing ? $pricing : __( 'none set', 'flareo' ),
 			)
 		);
 	}
 
 	/**
-	 * The AI's name (§8.5), "Sigma" by default (0.2.5; "Remy" before).
+	 * The AI's name (§8.5), "Assistant" by default: a neutral name, so nothing on the visitor's side credits the plugin.
 	 */
 	public static function bot_name(): string {
 		$name = trim( (string) self::get( 'bot_name' ) );
-		return '' !== $name ? $name : 'Sigma';
+		return '' !== $name ? $name : 'Assistant';
 	}
 
 	/**
@@ -349,7 +349,7 @@ Instructions:
 	/**
 	 * The models Settings offers per provider, cheapest and default first, one marked default (plan
 	 * v1.17). Ids and wording checked on 2026-11-21 against developers.openai.com/api/docs/models and
-	 * platform.claude.com/docs/en/about-claude/pricing. Filter `sigma_models` extends or changes the list without a release.
+	 * platform.claude.com/docs/en/about-claude/pricing. Filter `p21_flareo_models` extends or changes the list without a release.
 	 *
 	 * @return array<string, list<array{id: string, label: string, default: bool}>>
 	 */
@@ -358,39 +358,39 @@ Instructions:
 			'anthropic' => array(
 				array(
 					'id'      => 'claude-haiku-5-5',
-					'label'   => __( 'Claude Haiku 5.5: fast, lowest cost', 'sigma' ),
+					'label'   => __( 'Claude Haiku 5.5: fast, lowest cost', 'flareo' ),
 					'default' => true,
 				),
 				array(
 					'id'      => 'claude-sonnet-5-5',
-					'label'   => __( 'Claude Sonnet 5.5: balanced', 'sigma' ),
+					'label'   => __( 'Claude Sonnet 5.5: balanced', 'flareo' ),
 					'default' => false,
 				),
 				array(
 					'id'      => 'claude-opus-5-5',
-					'label'   => __( 'Claude Opus 5.5: most capable', 'sigma' ),
+					'label'   => __( 'Claude Opus 5.5: most capable', 'flareo' ),
 					'default' => false,
 				),
 			),
 			'openai'    => array(
 				array(
 					'id'      => 'gpt-6-luna',
-					'label'   => __( 'GPT-6 Luna: fast, lowest cost', 'sigma' ),
+					'label'   => __( 'GPT-6 Luna: fast, lowest cost', 'flareo' ),
 					'default' => true,
 				),
 				array(
 					'id'      => 'gpt-6.1-terra',
-					'label'   => __( 'GPT-6.1 Terra: fast, efficient', 'sigma' ),
+					'label'   => __( 'GPT-6.1 Terra: fast, efficient', 'flareo' ),
 					'default' => false,
 				),
 				array(
 					'id'      => 'gpt-6.2-sol',
-					'label'   => __( 'GPT-6.2 Sol: balanced', 'sigma' ),
+					'label'   => __( 'GPT-6.2 Sol: balanced', 'flareo' ),
 					'default' => false,
 				),
 				array(
 					'id'      => 'gpt-6.2-astra',
-					'label'   => __( 'GPT-6.2 Astra: most capable', 'sigma' ),
+					'label'   => __( 'GPT-6.2 Astra: most capable', 'flareo' ),
 					'default' => false,
 				),
 			),
@@ -400,7 +400,7 @@ Instructions:
 		 *
 		 * @param array<string, list<array{id: string, label: string, default: bool}>> $models Models.
 		 */
-		$models = (array) \TwentyOnePress\Sigma\Hooks::filter( 'models', $models );
+		$models = (array) \P21\Flareo\Hooks::filter( 'models', $models );
 		$out    = array();
 		foreach ( array( 'anthropic', 'openai' ) as $provider ) {
 			$list = array();
@@ -452,7 +452,7 @@ Instructions:
 		 * @param string $key      Key, or ''.
 		 * @param string $provider anthropic|openai.
 		 */
-		return (string) \TwentyOnePress\Sigma\Hooks::filter( 'api_key', $key, $provider );
+		return (string) \P21\Flareo\Hooks::filter( 'api_key', $key, $provider );
 	}
 
 	/**
@@ -604,7 +604,7 @@ Instructions:
 		if ( array_key_exists( 'provider', $input ) ) {
 			$provider = sanitize_key( (string) $input['provider'] );
 			if ( ! self::provider_allowed( $provider ) ) {
-				return self::error( 'provider', __( 'Unknown AI provider.', 'sigma' ) );
+				return self::error( 'provider', __( 'Unknown AI provider.', 'flareo' ) );
 			}
 			$out['provider'] = $provider;
 		}
@@ -616,11 +616,11 @@ Instructions:
 				// list (an older or custom id), so saving another field never changes the model silently.
 				$listed = in_array( $value, self::model_ids( 'anthropic_model' === $model ? 'anthropic' : 'openai' ), true );
 				if ( '' === $value ) {
-					return self::error( $model, __( 'Choose a model.', 'sigma' ) );
+					return self::error( $model, __( 'Choose a model.', 'flareo' ) );
 				}
 				if ( ! $listed && (string) ( $current[ $model ] ?? '' ) !== $value ) {
 					/* translators: %s: a model id. */
-					return self::error( $model, sprintf( __( '%s is not one of the models in the list.', 'sigma' ), $value ) );
+					return self::error( $model, sprintf( __( '%s is not one of the models in the list.', 'flareo' ), $value ) );
 				}
 				$out[ $model ] = $value;
 			}
@@ -651,7 +651,7 @@ Instructions:
 				$value = filter_var( $input[ $name ], FILTER_VALIDATE_INT );
 				if ( false === $value || $value < $min || $value > $max ) {
 					/* translators: 1: setting name, 2: minimum, 3: maximum. */
-					return self::error( $name, sprintf( __( '%1$s must be a whole number from %2$d to %3$d.', 'sigma' ), $name, $min, $max ) );
+					return self::error( $name, sprintf( __( '%1$s must be a whole number from %2$d to %3$d.', 'flareo' ), $name, $min, $max ) );
 				}
 				$out[ $name ] = $value;
 			}
@@ -660,7 +660,7 @@ Instructions:
 		if ( array_key_exists( 'support_email', $input ) ) {
 			$email = trim( (string) $input['support_email'] );
 			if ( '' !== $email && ! is_email( $email ) ) {
-				return self::error( 'support_email', __( 'The support email is not a valid address.', 'sigma' ) );
+				return self::error( 'support_email', __( 'The support email is not a valid address.', 'flareo' ) );
 			}
 			$out['support_email'] = '' === $email ? '' : sanitize_email( $email );
 		}
@@ -670,7 +670,7 @@ Instructions:
 				$value = sanitize_text_field( (string) $input[ $name ] );
 				if ( mb_strlen( $value ) > $max ) {
 					/* translators: 1: setting name, 2: maximum characters. */
-					return self::error( $name, sprintf( __( '%1$s can be at most %2$d characters.', 'sigma' ), $name, $max ) );
+					return self::error( $name, sprintf( __( '%1$s can be at most %2$d characters.', 'flareo' ), $name, $max ) );
 				}
 				$out[ $name ] = $value;
 			}
@@ -679,7 +679,7 @@ Instructions:
 		if ( array_key_exists( 'bot_avatar', $input ) ) {
 			$attachment = absint( $input['bot_avatar'] );
 			if ( $attachment > 0 && ! wp_attachment_is_image( $attachment ) ) {
-				return self::error( 'bot_avatar', __( 'The bot avatar must be an image from the Media Library.', 'sigma' ) );
+				return self::error( 'bot_avatar', __( 'The bot avatar must be an image from the Media Library.', 'flareo' ) );
 			}
 			$out['bot_avatar'] = $attachment;
 		}
@@ -688,18 +688,18 @@ Instructions:
 			if ( array_key_exists( $name, $input ) ) {
 				$color = strtolower( trim( (string) $input[ $name ] ) );
 				if ( ! preg_match( '/^#[0-9a-f]{6}$/', $color ) ) {
-					return self::error( $name, __( 'A color is a hex value like #26292a.', 'sigma' ) );
+					return self::error( $name, __( 'A color is a hex value like #26292a.', 'flareo' ) );
 				}
 				$out[ $name ] = $color;
 			}
 		}
 
-		// Panel palette (#41): a hex colour, or '' for Delta's own colour.
+		// Panel palette (#41): a hex colour, or '' for the default colour.
 		foreach ( array( 'color_bg_light', 'color_bg_dark', 'color_text_light', 'color_text_dark' ) as $name ) {
 			if ( array_key_exists( $name, $input ) ) {
 				$color = strtolower( trim( (string) $input[ $name ] ) );
 				if ( '' !== $color && ! preg_match( '/^#[0-9a-f]{6}$/', $color ) ) {
-					return self::error( $name, __( 'A color is a hex value like #26292a.', 'sigma' ) );
+					return self::error( $name, __( 'A color is a hex value like #26292a.', 'flareo' ) );
 				}
 				$out[ $name ] = $color;
 			}
@@ -712,29 +712,29 @@ Instructions:
 			'ip_source'       => array( 'auto', 'remote_addr', 'cloudflare' ),
 			'mail_transport'  => array( 'php', 'smtp' ),
 			'smtp_encryption' => array( 'none', 'ssl', 'starttls' ),
-			'launcher_icon'   => array( 'assistant', 'remy', 'chat', 'sparkles', 'help', 'image' ), // Remy's icon (§8.8).
+			'launcher_icon'   => array( 'assistant', 'face', 'chat', 'sparkles', 'help', 'image' ), // The bot's icon (§8.8).
 		);
 		foreach ( $choices as $name => $allowed ) {
 			if ( array_key_exists( $name, $input ) ) {
 				$value = (string) $input[ $name ];
 				if ( ! in_array( $value, $allowed, true ) ) {
 					/* translators: 1: setting name, 2: allowed values. */
-					return self::error( $name, sprintf( __( '%1$s must be one of: %2$s.', 'sigma' ), $name, implode( ', ', $allowed ) ) );
+					return self::error( $name, sprintf( __( '%1$s must be one of: %2$s.', 'flareo' ), $name, implode( ', ', $allowed ) ) );
 				}
 				$out[ $name ] = $value;
 			}
 		}
 
-		// Remy's icon `image` is the uploaded bot avatar (§8.8): without one, the choice is refused.
+		// The bot's icon `image` is the uploaded bot avatar (§8.8): without one, the choice is refused.
 		if ( ( array_key_exists( 'launcher_icon', $input ) || array_key_exists( 'bot_avatar', $input ) ) && 'image' === $out['launcher_icon'] && (int) $out['bot_avatar'] <= 0 ) {
-			return self::error( 'launcher_icon', __( 'Upload an image for the bot icon, or choose one of the built-in icons.', 'sigma' ) );
+			return self::error( 'launcher_icon', __( 'Upload an image for the bot icon, or choose one of the built-in icons.', 'flareo' ) );
 		}
 
 		foreach ( array( 'pricing_url', 'privacy_url', 'logo_url' ) as $name ) {
 			if ( array_key_exists( $name, $input ) ) {
 				$url = trim( (string) $input[ $name ] );
 				if ( '' !== $url && ! wp_http_validate_url( $url ) ) {
-					return self::error( $name, __( 'Enter a full http(s) URL.', 'sigma' ) );
+					return self::error( $name, __( 'Enter a full http(s) URL.', 'flareo' ) );
 				}
 				$out[ $name ] = '' === $url ? '' : esc_url_raw( $url );
 			}
@@ -744,9 +744,9 @@ Instructions:
 			// Plain text, 30 characters (§8.5); empty puts the default back.
 			$bot = trim( sanitize_text_field( (string) $input['bot_name'] ) );
 			if ( mb_strlen( $bot ) > 30 ) {
-				return self::error( 'bot_name', __( 'The bot name can be at most 30 characters.', 'sigma' ) );
+				return self::error( 'bot_name', __( 'The bot name can be at most 30 characters.', 'flareo' ) );
 			}
-			$out['bot_name'] = '' === $bot ? 'Sigma' : $bot;
+			$out['bot_name'] = '' === $bot ? 'Assistant' : $bot;
 		}
 		if ( array_key_exists( 'team', $input ) ) {
 			// Ordered, unique user ids of Authors and above (§8.4); others are dropped.
@@ -762,7 +762,7 @@ Instructions:
 		if ( array_key_exists( 'smtp_host', $input ) ) {
 			$host = strtolower( trim( (string) $input['smtp_host'] ) );
 			if ( '' !== $host && ! self::valid_host( $host ) ) {
-				return self::error( 'smtp_host', __( 'Enter a host name like smtp.example.com, or an IP address.', 'sigma' ) );
+				return self::error( 'smtp_host', __( 'Enter a host name like smtp.example.com, or an IP address.', 'flareo' ) );
 			}
 			$out['smtp_host'] = $host;
 		}
@@ -772,7 +772,7 @@ Instructions:
 		if ( array_key_exists( 'mail_from_email', $input ) ) {
 			$from = trim( (string) $input['mail_from_email'] );
 			if ( '' !== $from && ! is_email( $from ) ) {
-				return self::error( 'mail_from_email', __( 'The From email is not a valid address.', 'sigma' ) );
+				return self::error( 'mail_from_email', __( 'The From email is not a valid address.', 'flareo' ) );
 			}
 			$out['mail_from_email'] = '' === $from ? '' : sanitize_email( $from );
 		}
@@ -794,40 +794,40 @@ Instructions:
 		if ( $new_password ) {
 			$password = (string) $input['smtp_password'];
 			if ( strlen( $password ) > 500 || preg_match( '/[\r\n]/', $password ) ) {
-				return self::error( 'smtp_password', __( 'That does not look like a password.', 'sigma' ) );
+				return self::error( 'smtp_password', __( 'That does not look like a password.', 'flareo' ) );
 			}
 			$out['smtp_password_enc'] = '' === $password ? '' : self::encrypt( $password );
 		}
 		// What SMTP needs to work at all, checked when it is the chosen transport (§10a check 1).
 		if ( 'smtp' === $out['mail_transport'] ) {
 			if ( '' === $out['smtp_host'] ) {
-				return self::error( 'smtp_host', __( 'SMTP needs a host.', 'sigma' ) );
+				return self::error( 'smtp_host', __( 'SMTP needs a host.', 'flareo' ) );
 			}
 			if ( '' === $out['mail_from_email'] ) {
-				return self::error( 'mail_from_email', __( 'SMTP needs a From email the server is allowed to send as.', 'sigma' ) );
+				return self::error( 'mail_from_email', __( 'SMTP needs a From email the server is allowed to send as.', 'flareo' ) );
 			}
 			if ( $out['smtp_auth'] && '' === $out['smtp_username'] ) {
-				return self::error( 'smtp_username', __( 'With authentication on, enter the SMTP username.', 'sigma' ) );
+				return self::error( 'smtp_username', __( 'With authentication on, enter the SMTP username.', 'flareo' ) );
 			}
 			if ( $out['smtp_auth'] && '' === $out['smtp_password_enc'] && '' === self::smtp_password_constant( (string) $out['smtp_host'] ) ) {
-				return self::error( 'smtp_password', $moved ? __( 'The SMTP server or account changed: enter the password again.', 'sigma' ) : __( 'With authentication on, enter the SMTP password (or define SIGMA_SMTP_PASSWORD with SIGMA_SMTP_HOST).', 'sigma' ) );
+				return self::error( 'smtp_password', $moved ? __( 'The SMTP server or account changed: enter the password again.', 'flareo' ) : __( 'With authentication on, enter the SMTP password (or define P21_FLAREO_SMTP_PASSWORD with P21_FLAREO_SMTP_HOST).', 'flareo' ) );
 			}
 			if ( $out['smtp_auth'] && 'none' === $out['smtp_encryption'] && ! self::is_loopback( (string) $out['smtp_host'] ) ) {
-				return self::error( 'smtp_encryption', __( 'A password is never sent without encryption. Choose STARTTLS or SSL, or switch authentication off.', 'sigma' ) );
+				return self::error( 'smtp_encryption', __( 'A password is never sent without encryption. Choose STARTTLS or SSL, or switch authentication off.', 'flareo' ) );
 			}
 		}
 
 		if ( array_key_exists( 'turnstile_site_key', $input ) ) {
 			$site_key = trim( (string) $input['turnstile_site_key'] );
 			if ( '' !== $site_key && ! self::valid_turnstile_site_key( $site_key ) ) {
-				return self::error( 'turnstile_site_key', __( 'A Turnstile site key starts with 0x (or 1x–3x for Cloudflare\'s test keys) and is 20 to 40 letters and digits.', 'sigma' ) );
+				return self::error( 'turnstile_site_key', __( 'A Turnstile site key starts with 0x (or 1x–3x for Cloudflare\'s test keys) and is 20 to 40 letters and digits.', 'flareo' ) );
 			}
 			$out['turnstile_site_key'] = $site_key;
 		}
 		if ( array_key_exists( 'turnstile_secret', $input ) && null !== $input['turnstile_secret'] ) {
 			$secret = trim( (string) $input['turnstile_secret'] );
 			if ( '' !== $secret && ! preg_match( '/^[\x21-\x7e]{10,200}$/', $secret ) ) {
-				return self::error( 'turnstile_secret', __( 'That does not look like a Turnstile secret key.', 'sigma' ) );
+				return self::error( 'turnstile_secret', __( 'That does not look like a Turnstile secret key.', 'flareo' ) );
 			}
 			$out['turnstile_secret_enc'] = '' === $secret ? '' : self::encrypt( $secret );
 			$out['turnstile_last4']      = '' === $secret ? '' : substr( $secret, -4 );
@@ -835,14 +835,14 @@ Instructions:
 		if ( array_key_exists( 'turnstile_appearance', $input ) ) {
 			$look = (string) $input['turnstile_appearance'];
 			if ( ! in_array( $look, array( 'auto', 'light', 'dark' ), true ) ) {
-				return self::error( 'turnstile_appearance', __( 'Appearance is Auto, Light or Dark.', 'sigma' ) );
+				return self::error( 'turnstile_appearance', __( 'Appearance is Auto, Light or Dark.', 'flareo' ) );
 			}
 			$out['turnstile_appearance'] = $look;
 		}
 		if ( $out['turnstile_enabled'] ) {
 			$has_secret = '' !== $out['turnstile_secret_enc'] || '' !== Config::string( 'TURNSTILE_SECRET' );
 			if ( '' === $out['turnstile_site_key'] || ! $has_secret ) {
-				return self::error( 'turnstile_enabled', __( 'Add the Turnstile site key and secret key, and test them, before switching it on.', 'sigma' ) );
+				return self::error( 'turnstile_enabled', __( 'Add the Turnstile site key and secret key, and test them, before switching it on.', 'flareo' ) );
 			}
 		}
 
@@ -853,7 +853,7 @@ Instructions:
 			}
 			$key = trim( (string) $input[ $field ] );
 			if ( '' !== $key && ! preg_match( '/^[\x21-\x7e]{8,300}$/', $key ) ) {
-				return self::error( $field, __( 'That does not look like an API key.', 'sigma' ) );
+				return self::error( $field, __( 'That does not look like an API key.', 'flareo' ) );
 			}
 			$out[ $provider . '_key_enc' ]   = '' === $key ? '' : self::encrypt( $key );
 			$out[ $provider . '_key_last4' ] = '' === $key ? '' : substr( $key, -4 );
@@ -876,7 +876,7 @@ Instructions:
 
 	/**
 	 * The SMTP password from wp-config.php, used only for the host it was defined for (§10b): with
-	 * SIGMA_SMTP_HOST (or the old DELTA_ASSISTANT_SMTP_HOST) matching the saved host, so changing the host in Settings can never
+	 * P21_FLAREO_SMTP_HOST (or the old P21_FLAREO_SMTP_HOST) matching the saved host, so changing the host in Settings can never
 	 * send the constant's password somewhere else.
 	 *
 	 * @param string|null $host The SMTP host (default: the saved one).
@@ -941,19 +941,19 @@ Instructions:
 		$port = (int) $s['smtp_port'];
 		$enc  = (string) $s['smtp_encryption'];
 		if ( 465 === $port && 'ssl' !== $enc ) {
-			$warnings[] = __( 'Port 465 usually means SSL (implicit TLS).', 'sigma' );
+			$warnings[] = __( 'Port 465 usually means SSL (implicit TLS).', 'flareo' );
 		}
 		if ( 587 === $port && 'starttls' !== $enc ) {
-			$warnings[] = __( 'Port 587 usually means STARTTLS.', 'sigma' );
+			$warnings[] = __( 'Port 587 usually means STARTTLS.', 'flareo' );
 		}
 		if ( 25 === $port ) {
-			$warnings[] = __( 'Port 25 is blocked by many hosts and cloud providers. Use 587 with STARTTLS.', 'sigma' );
+			$warnings[] = __( 'Port 25 is blocked by many hosts and cloud providers. Use 587 with STARTTLS.', 'flareo' );
 		}
 		if ( class_exists( Mail\Transport::class ) && ! Mail\Transport::wp_mail_is_core() ) {
-			$warnings[] = __( 'Another plugin replaces wp_mail(), so the built-in SMTP may be skipped. Use Send test email to see which path works, or switch to WordPress mail.', 'sigma' );
+			$warnings[] = __( 'Another plugin replaces wp_mail(), so the built-in SMTP may be skipped. Use Send test email to see which path works, or switch to WordPress mail.', 'flareo' );
 		}
 		if ( 'none' === $enc && ! empty( $s['smtp_auth'] ) ) {
-			$warnings[] = __( 'Without encryption the password crosses the network in the clear.', 'sigma' );
+			$warnings[] = __( 'Without encryption the password crosses the network in the clear.', 'flareo' );
 		}
 		$from_domain = self::domain_of( (string) $s['mail_from_email'] );
 		if ( '' !== $from_domain ) {
@@ -961,7 +961,7 @@ Instructions:
 			$user_domain = self::domain_of( (string) $s['smtp_username'] );
 			if ( ! self::same_domain( $from_domain, $site_domain ) && ! self::same_domain( $from_domain, $user_domain ) ) {
 				/* translators: %s: From domain. */
-				$warnings[] = sprintf( __( 'The From domain (%s) is neither the site\'s domain nor the SMTP account\'s. Unless its SPF and DKIM records allow this server, receivers may reject the email or file it as spam (DMARC).', 'sigma' ), $from_domain );
+				$warnings[] = sprintf( __( 'The From domain (%s) is neither the site\'s domain nor the SMTP account\'s. Unless its SPF and DKIM records allow this server, receivers may reject the email or file it as spam (DMARC).', 'flareo' ), $from_domain );
 			}
 		}
 		return $warnings;
@@ -1013,49 +1013,16 @@ Instructions:
 		$box   = substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 		$nonce = substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 		$plain = sodium_crypto_secretbox_open( $box, $nonce, self::secret() );
-		if ( false === $plain ) {
-			// Encrypted by 0.1.6 or older on a site without the AUTH_KEY/AUTH_SALT constants (§10b migration).
-			$plain = sodium_crypto_secretbox_open( $box, $nonce, self::secret( true ) );
-		}
 		return false === $plain ? '' : $plain;
-	}
-
-	/**
-	 * Encrypt every stored secret again under the current key (0.1.7 migration). Values that cannot be
-	 * read stay as they are and keep showing "unreadable".
-	 */
-	public static function rekey(): void {
-		$stored = get_option( self::OPTION, array() );
-		if ( ! is_array( $stored ) ) {
-			return;
-		}
-		$changed = false;
-		foreach ( array( 'anthropic_key_enc', 'openai_key_enc', 'smtp_password_enc', 'turnstile_secret_enc' ) as $field ) {
-			$plain = empty( $stored[ $field ] ) ? '' : self::decrypt( (string) $stored[ $field ] );
-			if ( '' !== $plain ) {
-				$stored[ $field ] = self::encrypt( $plain );
-				$changed          = true;
-			}
-		}
-		if ( $changed ) {
-			update_option( self::OPTION, $stored, true );
-			self::flush();
-		}
 	}
 
 	/**
 	 * The encryption key, derived from wp_salt( 'auth' ) (§10b), never stored. wp_salt() uses the
 	 * AUTH_KEY and AUTH_SALT constants when they are set, and keys kept in the database otherwise.
-	 *
-	 * @param bool $legacy The 0.1.6 derivation (the raw constants, empty when undefined).
 	 */
-	private static function secret( bool $legacy = false ): string {
-		if ( ! $legacy && function_exists( 'wp_salt' ) ) {
-			$material = (string) wp_salt( 'auth' );
-		} else {
-			$material = ( defined( 'AUTH_KEY' ) ? AUTH_KEY : '' ) . ( defined( 'AUTH_SALT' ) ? AUTH_SALT : '' );
-		}
-		return sodium_crypto_generichash( 'delta-assistant-keys|' . $material, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES );
+	private static function secret(): string {
+		$material = function_exists( 'wp_salt' ) ? (string) wp_salt( 'auth' ) : ( defined( 'AUTH_KEY' ) ? AUTH_KEY : '' ) . ( defined( 'AUTH_SALT' ) ? AUTH_SALT : '' );
+		return sodium_crypto_generichash( 'flareo-keys|' . $material, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES );
 	}
 
 	/**

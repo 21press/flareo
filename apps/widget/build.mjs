@@ -11,8 +11,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-// DA_WIDGET_OUT: build somewhere else, e.g. a checkout symlinked into a local site.
-const outDir = process.env.DA_WIDGET_OUT ? resolve(process.env.DA_WIDGET_OUT) : resolve(here, '../../build/widget');
+// FLAREO_WIDGET_OUT: build somewhere else, e.g. a checkout symlinked into a local site.
+const outDir = process.env.FLAREO_WIDGET_OUT ? resolve(process.env.FLAREO_WIDGET_OUT) : resolve(here, '../../build/widget');
 const BUDGET = { 'widget.js': 8 * 1024, panel: 30 * 1024 };
 
 const common = {
@@ -24,7 +24,7 @@ const common = {
 	jsx: 'automatic',
 	jsxImportSource: 'preact',
 	legalComments: 'none',
-	// §8.6 v1.12.1: assets/remy-avatar.svg is bundled as text and drawn inline (never an <img>).
+	// §8.6 v1.12.1: assets/bot-face.svg is bundled as text and drawn inline (never an <img>).
 	loader: { '.svg': 'text' },
 	logLevel: 'warning',
 };

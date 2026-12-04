@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sigma widget — dev page</title>
+<title>Flareo AI widget — dev page</title>
 <!-- Deliberately hostile theme CSS: none of it may reach the widget. -->
 <style>
 	html { font-size: 62.5%; }
@@ -89,7 +89,7 @@
 	(function () {
 		var q = new URLSearchParams(location.search);
 		if (q.get('blocker') === 'before') window.daBlocker();
-		// ?bg=dark → a dark page without data-theme (like deltatheme.com); ?bg=none → transparent (OS decides).
+		// ?bg=dark → a dark page without data-theme (like acme.example); ?bg=none → transparent (OS decides).
 		if (q.get('bg') === 'dark') document.body.style.setProperty('background', '#15171b', 'important');
 		if (q.get('bg') === 'none') document.body.style.setProperty('background', 'transparent', 'important');
 		if (q.get('cookie') === '1') window.daCookie();
@@ -103,19 +103,19 @@
 		var s = new URLSearchParams(location.search).get('s') || 'ok';
 		var q2 = new URLSearchParams(location.search);
 		// §8.5 inline data. Teaser and pulse are opt-in on the dev page (?teaser=1, ?pulse=1) so other tests stay still.
-		window.SigmaWidget = {
-			root: location.origin + '/s/' + s + '/wp-json/sigma/v1/',
-			bot_name: s.startsWith('nobot') ? '' : 'Sigma', // ?s=nobot: no name set (the widget's default, Sigma)
-			bot_avatar_url: q2.get('av') === '1' ? '/avatars/remy.svg' : q2.get('av') === 'bad' ? '/avatars/missing.svg' : '', // §8.6 v1.12.1: empty = default inline SVG
-			teaser: { enabled: q2.get('teaser') === '1', text: s.startsWith('nobot') ? '' : q2.get('ttext') || '👋 Hi, this is Sigma. How can I help you?' },
+		window.FlareoWidget = {
+			root: location.origin + '/s/' + s + '/wp-json/p21-flareo/v1/',
+			bot_name: s.startsWith('nobot') ? '' : 'Assistant', // ?s=nobot: no name set (the widget's default, Assistant)
+			bot_avatar_url: q2.get('av') === '1' ? '/avatars/face.svg' : q2.get('av') === 'bad' ? '/avatars/missing.svg' : '', // §8.6 v1.12.1: empty = default inline SVG
+			teaser: { enabled: q2.get('teaser') === '1', text: s.startsWith('nobot') ? '' : q2.get('ttext') || '👋 Hi, this is Assistant. How can I help you?' },
 			pulse: q2.get('pulse') === '1',
 			voice_input: !s.startsWith('novoice')
 		};
-		// §8.8: ?icon=<assistant|remy|chat|sparkles|help|image> sets the bot's icon inline, like the plugin does.
-		if (q2.get('icon')) window.SigmaWidget.brand = { launcher_icon: q2.get('icon') };
+		// §8.8: ?icon=<assistant|face|chat|sparkles|help|image> sets the bot's icon inline, like the plugin does.
+		if (q2.get('icon')) window.FlareoWidget.brand = { launcher_icon: q2.get('icon') };
 		// §19.3: ?lang=de prints a few translated strings, as the plugin does in a non-English site language.
-		if (q2.get('lang') === 'de') window.SigmaWidget.i18n = { 'Open help': 'Hilfe öffnen', 'Ask a question': 'Stellen Sie eine Frage', 'Talk to a human': 'Mit einem Menschen sprechen', 'Talk to %s': 'Mit %s sprechen', 'Back': 'Zurück' };
-		if (q2.get('icon') === 'image') window.SigmaWidget.bot_avatar_url = q2.get('av') === 'bad' ? '/avatars/missing.svg' : '/avatars/leo.svg';
+		if (q2.get('lang') === 'de') window.FlareoWidget.i18n = { 'Open help': 'Hilfe öffnen', 'Ask a question': 'Stellen Sie eine Frage', 'Talk to a human': 'Mit einem Menschen sprechen', 'Talk to %s': 'Mit %s sprechen', 'Back': 'Zurück' };
+		if (q2.get('icon') === 'image') window.FlareoWidget.bot_avatar_url = q2.get('av') === 'bad' ? '/avatars/missing.svg' : '/avatars/leo.svg';
 	})();
 </script>
 <script defer src="/build/widget/widget.js"></script>

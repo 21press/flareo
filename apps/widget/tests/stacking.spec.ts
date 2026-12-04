@@ -1,27 +1,27 @@
 // PLAN v1.6 §8.1 "Position and stacking": always on top, and the consent guard. Runs on every project
 // (desktop engines and the phone profiles), so no @mobile tag filter is needed: the phone projects pick up
 // tests tagged @mobile only, hence the tag on each test.
-//   DA_SHOTS=<dir> also saves screenshots with and without the cookie card.
+//   FLAREO_SHOTS=<dir> also saves screenshots with and without the cookie card.
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const shots = process.env.DA_SHOTS;
+const shots = process.env.FLAREO_SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
-const launcher = (p: Page) => p.locator('sigma-chat .da-launcher');
+const launcher = (p: Page) => p.locator('flareo-chat .flareo-launcher');
 
 /** What a click at the launcher's centre would hit: true when it is our widget. */
 const launcherOnTop = (p: Page) =>
 	p.evaluate(() => {
-		const host = document.querySelector('sigma-chat')!;
-		const r = host.shadowRoot!.querySelector('.da-launcher')!.getBoundingClientRect();
+		const host = document.querySelector('flareo-chat')!;
+		const r = host.shadowRoot!.querySelector('.flareo-launcher')!.getBoundingClientRect();
 		return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === host;
 	});
 
 const geometry = (p: Page) =>
 	p.evaluate(() => {
-		const r = document.querySelector('sigma-chat')!.shadowRoot!.querySelector('.da-launcher')!.getBoundingClientRect();
+		const r = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!.getBoundingClientRect();
 		const card = document.querySelector('.test-cookie');
 		const btn = document.querySelector('.test-accept');
 		const c = card ? card.getBoundingClientRect() : null;
@@ -38,20 +38,20 @@ const geometry = (p: Page) =>
 test('on top of a max-z element added before the widget (ties won by DOM order) @mobile', async ({ page }) => {
 	await page.goto('/?s=ok&blocker=before');
 	await expect(launcher(page)).toBeVisible();
-	expect(await page.evaluate(() => document.querySelector('.test-blocker')!.compareDocumentPosition(document.querySelector('sigma-chat')!) & 4)).toBe(4);
+	expect(await page.evaluate(() => document.querySelector('.test-blocker')!.compareDocumentPosition(document.querySelector('flareo-chat')!) & 4)).toBe(4);
 	expect(await launcherOnTop(page)).toBe(true);
 	await launcher(page).click();
-	await expect(page.locator('#da-panel')).toBeVisible();
+	await expect(page.locator('#flareo-panel')).toBeVisible();
 });
 
 test('on top of a max-z element added after the widget: re-appended once @mobile', async ({ page }) => {
 	await page.goto('/?s=ok');
 	await expect(launcher(page)).toBeVisible();
 	await page.evaluate(() => (window as any).daBlocker());
-	await expect.poll(() => page.evaluate(() => document.body.lastElementChild?.tagName)).toBe('SIGMA-CHAT');
+	await expect.poll(() => page.evaluate(() => document.body.lastElementChild?.tagName)).toBe('FLAREO-CHAT');
 	expect(await launcherOnTop(page)).toBe(true);
 	await launcher(page).click();
-	await expect(page.locator('#da-panel')).toBeVisible();
+	await expect(page.locator('#flareo-panel')).toBeVisible();
 	// Once per page: a second late rival is not chased (no loop).
 	await page.evaluate(() => (window as any).daBlocker());
 	await page.waitForTimeout(200);
@@ -95,9 +95,9 @@ test('open panel covers everything; closing it puts the launcher back above the 
 	await expect(launcher(page)).toBeVisible();
 	await expect.poll(async () => (await geometry(page)).buttonHit).toBe(true);
 	await launcher(page).click();
-	await expect(page.locator('#da-panel')).toBeVisible();
-	await page.locator('#da-panel').getByRole('button', { name: 'Close help' }).click();
-	await expect(page.locator('#da-panel')).toBeHidden();
+	await expect(page.locator('#flareo-panel')).toBeVisible();
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Close help' }).click();
+	await expect(page.locator('#flareo-panel')).toBeHidden();
 	await expect.poll(async () => {
 		const g = await geometry(page);
 		return g.launcherBottom <= g.cardTop! - 12 + 0.5 && g.buttonHit === true;
@@ -115,14 +115,14 @@ test('no fixed element under it: the launcher stays at its offset @mobile', asyn
 test('full-screen consent wall: launcher hidden and out of the tab order, wall button clickable, back after closing @mobile', async ({ page }) => {
 	await page.goto('/?s=ok&wall=1');
 	await expect(page.locator('.test-wall')).toBeVisible();
-	await expect(page.locator('sigma-chat')).toHaveAttribute('data-covered', '');
+	await expect(page.locator('flareo-chat')).toHaveAttribute('data-covered', '');
 	await expect(launcher(page)).toHaveCSS('visibility', 'hidden');
 	await expect(launcher(page)).toBeHidden();
 	// Out of the tab order: focus() on a visibility:hidden button does nothing.
 	expect(await page.evaluate(() => {
-		const l = document.querySelector('sigma-chat')!.shadowRoot!.querySelector('.da-launcher') as HTMLElement;
+		const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher') as HTMLElement;
 		l.focus();
-		return document.querySelector('sigma-chat')!.shadowRoot!.activeElement === l;
+		return document.querySelector('flareo-chat')!.shadowRoot!.activeElement === l;
 	})).toBe(false);
 	// The wall's button is what a click there hits, and the launcher's corner is not ours either.
 	expect(await page.evaluate(() => {
@@ -135,7 +135,7 @@ test('full-screen consent wall: launcher hidden and out of the tab order, wall b
 	await page.locator('.test-wall-accept').click();
 	await expect(page.locator('.test-wall')).toHaveCount(0);
 	await expect(launcher(page)).toBeVisible({ timeout: 3000 });
-	await expect(page.locator('sigma-chat')).not.toHaveAttribute('data-covered', '');
+	await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-covered', '');
 	expect(await launcherOnTop(page)).toBe(true);
 	const offset = page.viewportSize()!.width < 640 ? 16 : 24;
 	const g = await geometry(page);
@@ -152,13 +152,13 @@ test('a tall narrow fixed sidebar under the launcher does not hide it @mobile', 
 	});
 	await page.waitForTimeout(1200);
 	await expect(launcher(page)).toBeVisible();
-	await expect(page.locator('sigma-chat')).not.toHaveAttribute('data-covered', '');
+	await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-covered', '');
 });
 
 /** Count guard checks: each check reads the probe's box exactly once. */
 const countChecks = (p: Page) =>
 	p.evaluate(() => {
-		const probe = document.querySelector('sigma-chat')!.shadowRoot!.querySelector('.da-probe')! as any;
+		const probe = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-probe')! as any;
 		(window as any).__daChecks = 0;
 		const orig = probe.getBoundingClientRect.bind(probe);
 		probe.getBoundingClientRect = () => {
@@ -174,7 +174,7 @@ test('a full-screen site menu opened 20 s after load hides the launcher; closing
 	await expect(launcher(page)).toBeVisible();
 	await page.waitForTimeout(20_000); // well past the 10 s load window
 	await page.locator('.test-menu-open').click();
-	await expect(page.locator('sigma-chat')).toHaveAttribute('data-covered', '', { timeout: 2000 });
+	await expect(page.locator('flareo-chat')).toHaveAttribute('data-covered', '', { timeout: 2000 });
 	await expect(launcher(page)).toBeHidden();
 	expect(await page.evaluate(() => {
 		const b = document.querySelector('.test-menu-close')!;
@@ -183,7 +183,7 @@ test('a full-screen site menu opened 20 s after load hides the launcher; closing
 	})).toBe(true);
 	await page.locator('.test-menu-close').click();
 	await expect(launcher(page)).toBeVisible({ timeout: 2000 });
-	await expect(page.locator('sigma-chat')).not.toHaveAttribute('data-covered', '');
+	await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-covered', '');
 
 	// Keyboard: Escape closes the menu, keyup triggers the check too.
 	await page.locator('.test-menu-open').click();

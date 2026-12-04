@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- Unit layer: Delta Assistant's pure classes, no WordPress. Run with `npm run test:unit`. -->
+<!-- Unit layer: Flareo AI's pure classes, no WordPress. Run with `npm run test:unit`. -->
 <phpunit
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"

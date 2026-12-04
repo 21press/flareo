@@ -1,13 +1,17 @@
 Third-party notices
 ===================
 
-Sigma is released under the GNU General Public License, version 2 or later (see LICENSE). It includes the
+Flareo AI is released under the GNU General Public License, version 2 or later (see LICENSE). It includes the
 following works under their own licenses, which are compatible with the GPL:
 
 - Alpha admin kit (21press/alpha): styles and components used by the admin screens (build/admin/admin.css).
   MIT License.
 - Tabler Icons (https://tabler.io/icons): icons in the admin screens and the chat box. MIT License.
 - Preact (https://preactjs.com): the chat box's UI library, bundled in build/widget. MIT License.
+- Freemius WordPress SDK (https://github.com/Freemius/wordpress-sdk): the opt-in usage data screen,
+  in vendor/freemius/wordpress-sdk. GNU GPL version 3; its license text ships in that folder
+  (LICENSE.txt). Flareo AI's own code is GPL-2.0-or-later, so the plugin as a whole can be
+  distributed under GPL version 3.
 
 The license texts follow.
 

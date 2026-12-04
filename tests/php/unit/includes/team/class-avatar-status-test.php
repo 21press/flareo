@@ -1,20 +1,20 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
-use TwentyOnePress\Sigma\Team\Avatar_Status;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\Team\Avatar_Status;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
  * The avatar status shown per member in Settings → Team.
  *
- * @covers \TwentyOnePress\Sigma\Team\Avatar_Status
+ * @covers \P21\Flareo\Team\Avatar_Status
  */
 final class Avatar_Status_Test extends Unit_Test_Case {
 
@@ -73,7 +73,7 @@ final class Avatar_Status_Test extends Unit_Test_Case {
 			'empty'        => array( 'empty', '', 'Gravatar sent an empty image' ),
 			'too large'    => array( 'too_large', '', 'the image is over 2 MB' ),
 			'chat missing' => array( 'chat_missing', '', 'the chat avatar file is missing from the Media Library' ),
-			'folder'       => array( 'folder', '', 'the uploads/delta-assistant/avatars folder is not writable' ),
+			'folder'       => array( 'folder', '', 'the uploads/flareo/avatars folder is not writable' ),
 			'temp file'    => array( 'temp', '', 'a temporary file could not be written in the avatars folder' ),
 			'editor'       => array( 'editor', 'invalid_image', 'the image editor could not open the picture (invalid_image)' ),
 			'save'         => array( 'save', 'image_save_error', 'the resized picture could not be saved as WebP or PNG (image_save_error)' ),

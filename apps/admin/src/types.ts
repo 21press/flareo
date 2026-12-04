@@ -21,13 +21,13 @@ export interface Settings {
 	logo_url: string;
 	color_light: string;
 	color_dark: string;
-	/** Panel palette (#39 follow-up). Optional until the server stores them: empty or missing = Delta's colours. */
+	/** Panel palette (#39 follow-up). Optional until the server stores them: empty or missing = the default colours. */
 	color_bg_light?: string;
 	color_bg_dark?: string;
 	color_text_light?: string;
 	color_text_dark?: string;
-	/** Remy's icon (§8.8, 0.1.8): launcher, teaser, cards, chat, menu. `image` = the uploaded bot_avatar. */
-	launcher_icon?: 'assistant' | 'remy' | 'chat' | 'sparkles' | 'help' | 'image';
+	/** The bot's icon (§8.8, 0.1.8): launcher, teaser, cards, chat, menu. `image` = the uploaded bot_avatar. */
+	launcher_icon?: 'assistant' | 'face' | 'chat' | 'sparkles' | 'help' | 'image';
 	scheme: 'auto' | 'light' | 'dark';
 	position: 'right' | 'left';
 	offset_x: number;
@@ -108,8 +108,8 @@ export interface SettingsResponse {
 	mail: MailStatus;
 	team: TeamMember[];
 	bot_avatar: BotAvatar;
-	/** Each built-in Remy icon on the brand disc (data URIs from the shared icon files). */
-	remy_icons: Record< 'assistant' | 'remy' | 'chat' | 'sparkles' | 'help', string >;
+	/** Each built-in the bot icon on the brand disc (data URIs from the shared icon files). */
+	bot_icons: Record< 'assistant' | 'face' | 'chat' | 'sparkles' | 'help', string >;
 	/** §7.6: the knowledge base (always a source). */
 	knowledge?: { active: number; draft: number; active_words: number };
 	/** §7.7: the default instructions (placeholders unfilled), the protected system rules (filled, read-only), the cap. */

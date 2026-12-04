@@ -1,19 +1,19 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Admin\Build_Check;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Admin\Build_Check;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * Stale or missing built files: build/version.txt against the plugin version and the app sources.
  *
- * @covers \TwentyOnePress\Sigma\Admin\Build_Check
+ * @covers \P21\Flareo\Admin\Build_Check
  */
 final class Build_Check_Test extends Integration_Test_Case {
 
@@ -22,7 +22,7 @@ final class Build_Check_Test extends Integration_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
-		$this->dir = get_temp_dir() . 'sigma-build-check-' . wp_generate_password( 8, false );
+		$this->dir = get_temp_dir() . 'flareo-build-check-' . wp_generate_password( 8, false );
 		foreach ( array( 'build/admin', 'build/widget', 'apps/admin/src', 'apps/widget/src' ) as $sub ) {
 			wp_mkdir_p( $this->dir . '/' . $sub );
 		}
@@ -108,10 +108,10 @@ final class Build_Check_Test extends Integration_Test_Case {
 	}
 
 	public function test_a_stale_build_is_reported_inside_the_app_not_as_a_classic_notice(): void {
-		$stamp  = P21_SIGMA_DIR . '/' . Build_Check::VERSION_FILE;
+		$stamp  = P21_FLAREO_DIR . '/' . Build_Check::VERSION_FILE;
 		$before = is_readable( $stamp ) ? (string) file_get_contents( $stamp ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$inapp  = static function ( string $screen ): ?array {
-			foreach ( \TwentyOnePress\Sigma\Admin\Notices::for_screen( $screen ) as $notice ) {
+			foreach ( \P21\Flareo\Admin\Notices::for_screen( $screen ) as $notice ) {
 				if ( 'build-stale' === $notice['id'] ) {
 					return $notice;
 				}
@@ -125,7 +125,7 @@ final class Build_Check_Test extends Integration_Test_Case {
 				$this->markTestSkipped( 'This checkout has no built files ("missing"), so the stale case cannot be set up.' );
 			}
 
-			$_GET['page'] = 'sigma';
+			$_GET['page'] = 'flareo';
 			ob_start();
 			Build_Check::notice();
 			$this->assertSame( '', (string) ob_get_clean(), 'stale: no classic notice (WordPress would move it into the header)' );
@@ -135,7 +135,7 @@ final class Build_Check_Test extends Integration_Test_Case {
 				$this->assertNotNull( $notice, $screen );
 				$this->assertSame( 'danger', $notice['tone'] );
 				$this->assertTrue( $notice['dismissible'] );
-				$this->assertStringContainsString( 'built from 0.0.1 deadbee; the plugin is ' . P21_SIGMA_VERSION, $notice['text'] );
+				$this->assertStringContainsString( 'built from 0.0.1 deadbee; the plugin is ' . P21_FLAREO_VERSION, $notice['text'] );
 				$this->assertStringContainsString( '`npm run build`', $notice['text'], 'the app renders `…` as code' );
 			}
 

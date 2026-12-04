@@ -2,21 +2,21 @@
 /**
  * Team avatars without email hashes (§8.4).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Team;
+namespace P21\Flareo\Team;
 
 defined( 'ABSPATH' ) || exit;
 
-use TwentyOnePress\Sigma\Settings;
+use P21\Flareo\Settings;
 
 /**
  * A Gravatar URL carries a hash of the user's email, so /config never shows WordPress avatar URLs.
  * The plugin keeps its own 96×96 copy instead (WebP, PNG when WebP is not available or fails) in
- * uploads/delta-assistant/avatars/ under a random file name:
+ * uploads/flareo/avatars/ under a random file name:
  *  - source: the Chat avatar from the Media Library, else get_avatar_url() fetched server-side with
  *    `default=404`, so a user without a picture comes back as a 404 and gets initials instead of the
  *    "mystery person";
@@ -33,22 +33,22 @@ use TwentyOnePress\Sigma\Settings;
 final class Avatars {
 
 	/** Stored copy (user meta): {file (name only), hash}. */
-	public const META = 'delta_assistant_avatar_copy';
+	public const META = 'p21_flareo_avatar_copy';
 
 	/** Last refresh (user meta): see Avatar_Status. */
-	public const STATUS_META = 'delta_assistant_avatar_status';
+	public const STATUS_META = 'p21_flareo_avatar_status';
 
 	/** Daily refresh (WP-Cron). */
-	public const CRON = 'delta_assistant_refresh_avatars';
+	public const CRON = 'p21_flareo_refresh_avatars';
 
 	/** One-off refresh (WP-Cron): after an upgrade or activation, or when /config finds a member never refreshed. */
-	public const CRON_SOON = 'delta_assistant_refresh_avatars_soon';
+	public const CRON_SOON = 'p21_flareo_refresh_avatars_soon';
 
 	/** Transient: a one-off refresh was scheduled in the last 10 minutes (no other from /config). */
-	public const HEAL_LOCK = 'delta_assistant_avatar_heal';
+	public const HEAL_LOCK = 'p21_flareo_avatar_heal';
 
 	/** Option: a team refresh is running (its start time). Atomic with add_option(). */
-	public const RUN_LOCK = 'delta_assistant_avatar_lock';
+	public const RUN_LOCK = 'p21_flareo_avatar_lock';
 
 	/** A run lock older than this is from a run that died: take it over. */
 	private const RUN_LOCK_STALE = 120;
@@ -58,17 +58,17 @@ final class Avatars {
 
 	public const SIZE = 96;
 
-	/** The bot (Remy, §8.6) in the same pipeline: id 0, stored in options instead of user meta. */
+	/** The bot (the bot, §8.6) in the same pipeline: id 0, stored in options instead of user meta. */
 	public const BOT = 0;
 
 	/** The bot's copy (option): {file, hash}. */
-	public const BOT_COPY = 'delta_assistant_bot_avatar_copy';
+	public const BOT_COPY = 'p21_flareo_bot_avatar_copy';
 
 	/** The bot's last refresh (option): Avatar_Status. */
-	public const BOT_STATUS = 'delta_assistant_bot_avatar_status';
+	public const BOT_STATUS = 'p21_flareo_bot_avatar_status';
 
 	/** The default bot avatar shipped with the plugin. */
-	public const BOT_DEFAULT = 'assets/remy-avatar.svg';
+	public const BOT_DEFAULT = 'assets/bot-avatar.svg';
 
 	/**
 	 * Hooks.
@@ -330,7 +330,7 @@ final class Avatars {
 
 	/**
 	 * Where the picture comes from: 'chat' (a member's Media Library chat avatar), 'gravatar', or for
-	 * the bot 'media' (the Remy avatar setting) or 'none' (the shipped default).
+	 * The bot 'media' (the bot avatar setting) or 'none' (the shipped default).
 	 *
 	 * @param int $user_id User id, or BOT.
 	 */
@@ -390,8 +390,8 @@ final class Avatars {
 
 	/**
 	 * The bot avatar for the widget: the copy of the uploaded image, else '' (plan v1.12.1). With ''
-	 * the widget draws the default Remy inline from assets/remy-avatar.svg, so it takes the brand
-	 * colours; an <img> would not.
+	 * the widget draws the default icon inline from assets/icons, so it takes the brand colours; an
+	 * <img> would not.
 	 */
 	public static function bot_url(): string {
 		return self::url( self::BOT );
@@ -401,7 +401,7 @@ final class Avatars {
 	 * The shipped default bot avatar (an SVG), for the admin preview only.
 	 */
 	public static function bot_default_url(): string {
-		$url = plugins_url( self::BOT_DEFAULT, P21_SIGMA_FILE );
+		$url = plugins_url( self::BOT_DEFAULT, P21_FLAREO_FILE );
 		return is_ssl() ? set_url_scheme( $url, 'https' ) : $url;
 	}
 
@@ -565,15 +565,15 @@ final class Avatars {
 	}
 
 	/**
-	 * The avatars folder (uploads/delta-assistant/avatars): path and URL.
+	 * The avatars folder (uploads/flareo/avatars): path and URL.
 	 *
 	 * @return array{path: string, url: string}
 	 */
 	public static function dir(): array {
 		$uploads = wp_get_upload_dir();
 		return array(
-			'path' => trailingslashit( (string) $uploads['basedir'] ) . 'delta-assistant/avatars',
-			'url'  => trailingslashit( (string) $uploads['baseurl'] ) . 'delta-assistant/avatars',
+			'path' => trailingslashit( (string) $uploads['basedir'] ) . 'flareo/avatars',
+			'url'  => trailingslashit( (string) $uploads['baseurl'] ) . 'flareo/avatars',
 		);
 	}
 }

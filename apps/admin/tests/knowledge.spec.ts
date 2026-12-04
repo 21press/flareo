@@ -1,11 +1,11 @@
-// Sigma → Knowledge (plan §7.6), built to the design mockups: list, views, search, bulk actions, Edit / Add /
+// Flareo AI → Knowledge (plan §7.6), built to the design mockups: list, views, search, bulk actions, Edit / Add /
 // Import drawers, Delete, the empty state, file parsing, and "Used:" in Conversations. The built admin.js runs
 // against the in-memory REST mock (dev/mock-api.ts). Desktop engines run everything; phones run @mobile.
-//   DA_SHOTS=<dir> also saves screenshots.
+//   FLAREO_SHOTS=<dir> also saves screenshots.
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
-const shots = process.env.DA_SHOTS;
+const shots = process.env.FLAREO_SHOTS;
 if ( shots ) mkdirSync( shots, { recursive: true } );
 const shot = async ( p: Page, name: string ) => {
 	if ( shots ) await p.screenshot( { path: `${ shots }/knowledge-${ name }-${ test.info().project.name }.png`, fullPage: false } );
@@ -346,7 +346,7 @@ test( 'Conversations: "Used:" lists the entries an answer used, each linking to 
 	await expect( used ).toHaveText( 'Used: Pricing and licences, Refund policy' );
 	const href = await used.getByRole( 'link', { name: 'Pricing and licences' } ).getAttribute( 'href' );
 	// adminUrl is admin_url( 'admin.php' ): the query follows it directly (found on a live site).
-	expect( href ).toMatch( /^http:\/\/localhost:\d+\/wp-admin\/admin\.php\?page=sigma-knowledge&edit=\d+$/ );
+	expect( href ).toMatch( /^http:\/\/localhost:\d+\/wp-admin\/admin\.php\?page=flareo-knowledge&edit=\d+$/ );
 	expect( href ).not.toContain( 'admin.phpadmin.php' );
 	await shot( page, 'conversation-used' );
 } );

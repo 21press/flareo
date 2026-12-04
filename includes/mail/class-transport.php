@@ -2,16 +2,16 @@
 /**
  * How the plugin's own emails leave the site: PHP mail or built-in SMTP (§10a, plan v1.6).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Mail;
+namespace P21\Flareo\Mail;
 
 use PHPMailer\PHPMailer\PHPMailer;
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Settings;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 final class Transport {
 
 	/** Last send status (autoload no). */
-	public const STATUS_OPTION = 'delta_assistant_mail_status';
+	public const STATUS_OPTION = 'p21_flareo_mail_status';
 
 	/** Seconds to connect (PHPMailer's Timeout). */
 	public const CONNECT_TIMEOUT = 10;
@@ -86,7 +86,7 @@ final class Transport {
 			self::record( true, '' );
 		} elseif ( null === $error ) {
 			// Some mailers return false without firing wp_mail_failed.
-			self::record( false, __( 'wp_mail() returned false without an error message.', 'sigma' ) );
+			self::record( false, __( 'wp_mail() returned false without an error message.', 'flareo' ) );
 		}
 		return $sent;
 	}
@@ -167,7 +167,7 @@ final class Transport {
 
 	/**
 	 * TLS options: the certificate is always verified. A site with a private CA passes its CA file
-	 * with the `sigma_smtp_ssl_options` filter.
+	 * with the `p21_flareo_smtp_ssl_options` filter.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -178,7 +178,7 @@ final class Transport {
 		 * @param array $options Options.
 		 */
 		return (array) apply_filters(
-			'delta_assistant_smtp_ssl_options',
+			'p21_flareo_smtp_ssl_options',
 			array(
 				'verify_peer'       => true,
 				'verify_peer_name'  => true,
@@ -254,7 +254,7 @@ final class Transport {
 	 * Admin notices: 3 failed sends in a row, and handoffs whose email failed.
 	 */
 	public static function notices(): void {
-		if ( \TwentyOnePress\Sigma\Admin\Notices::is_sigma_screen() ) {
+		if ( \P21\Flareo\Admin\Notices::is_flareo_screen() ) {
 			return; // Shown inside the app there (0.2.5).
 		}
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -265,9 +265,9 @@ final class Transport {
 			printf(
 				'<div class="notice notice-error"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
 				/* translators: %d: failures in a row. */
-				esc_html( sprintf( __( 'Sigma: the last %d emails failed to send.', 'sigma' ), (int) $status['consecutive_failures'] ) ),
-				esc_url( admin_url( 'admin.php?page=sigma#human' ) ),
-				esc_html__( 'Check the mail settings', 'sigma' )
+				esc_html( sprintf( __( 'Flareo AI: the last %d emails failed to send.', 'flareo' ), (int) $status['consecutive_failures'] ) ),
+				esc_url( admin_url( 'admin.php?page=flareo#human' ) ),
+				esc_html__( 'Check the mail settings', 'flareo' )
 			);
 		}
 		$failed = ( new Repository() )->count_email_failed();
@@ -275,9 +275,9 @@ final class Transport {
 			printf(
 				'<div class="notice notice-warning"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
 				/* translators: %d: conversations. */
-				esc_html( sprintf( _n( 'Sigma: %d handoff email was not sent.', 'Sigma: %d handoff emails were not sent.', $failed, 'sigma' ), $failed ) ),
-				esc_url( admin_url( 'admin.php?page=sigma-conversations' ) ),
-				esc_html__( 'Open Conversations to retry', 'sigma' )
+				esc_html( sprintf( _n( 'Flareo AI: %d handoff email was not sent.', 'Flareo AI: %d handoff emails were not sent.', $failed, 'flareo' ), $failed ) ),
+				esc_url( admin_url( 'admin.php?page=flareo-conversations' ) ),
+				esc_html__( 'Open Conversations to retry', 'flareo' )
 			);
 		}
 	}

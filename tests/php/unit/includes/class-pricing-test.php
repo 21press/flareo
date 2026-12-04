@@ -1,18 +1,18 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
-use TwentyOnePress\Sigma\Pricing;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\Pricing;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
- * @covers \TwentyOnePress\Sigma\Pricing
+ * @covers \P21\Flareo\Pricing
  */
 final class Pricing_Test extends Unit_Test_Case {
 
@@ -40,8 +40,8 @@ final class Pricing_Test extends Unit_Test_Case {
 	}
 
 	public function test_every_model_in_settings_has_a_price(): void {
-		\TwentyOnePress\Sigma\Tests\Support\Source::load( 'includes/class-settings.php' );
-		foreach ( \TwentyOnePress\Sigma\Settings::models() as $provider => $list ) {
+		\P21\Flareo\Tests\Support\Source::load( 'includes/class-settings.php' );
+		foreach ( \P21\Flareo\Settings::models() as $provider => $list ) {
 			foreach ( $list as $m ) {
 				$this->assertArrayHasKey( $m['id'], Pricing::table(), "{$provider} {$m['id']} is priced" );
 			}

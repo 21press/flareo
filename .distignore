@@ -1,0 +1,26 @@
+# What the WordPress.org deploy (10up/action-wordpress-plugin-deploy) leaves out of SVN.
+/.git
+/.github
+/.wordpress-org
+/.gitattributes
+/.gitignore
+/.distignore
+/apps
+/docs
+/scripts
+/tests
+/node_modules
+/dist
+/test-results
+/playwright-report
+/AGENTS.md
+/CLAUDE.md
+/CONTRIBUTING.md
+/README.md
+/SECURITY.md
+/package.json
+/package-lock.json
+/composer.json
+/composer.lock
+/phpcs.xml.dist
+/build/widget/sizes.json

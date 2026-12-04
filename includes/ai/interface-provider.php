@@ -2,12 +2,12 @@
 /**
  * AI provider contract (§5.2).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\AI;
+namespace P21\Flareo\AI;
 
 defined( 'ABSPATH' ) || exit;
 

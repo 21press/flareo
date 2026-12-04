@@ -1,24 +1,24 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
-use TwentyOnePress\Sigma\Usage;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Usage;
 
 /**
  * Streamed /ask (§8.3), through the real controller, Answerer and Anthropic provider, with the HTTP
  * transport answered by the test and the SSE output captured.
  *
- * @covers \TwentyOnePress\Sigma\Rest\Visitor_Controller::ask
- * @covers \TwentyOnePress\Sigma\Rest\Sse
- * @covers \TwentyOnePress\Sigma\AI\Answerer::stream
+ * @covers \P21\Flareo\Rest\Visitor_Controller::ask
+ * @covers \P21\Flareo\Rest\Sse
+ * @covers \P21\Flareo\AI\Answerer::stream
  */
 final class Ask_Stream_Test extends Integration_Test_Case {
 
@@ -41,7 +41,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		);
 		$this->out = '';
 		add_filter(
-			'sigma_sse_sink',
+			'p21_flareo_sse_sink',
 			fn() => function ( string $text ): void {
 				$this->out .= $text;
 			}
@@ -59,7 +59,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 	 */
 	private function provider_streams( array $pieces, bool $fail = false ): void {
 		add_filter(
-			'sigma_stream_transport',
+			'p21_flareo_stream_transport',
 			static fn() => static function ( $url, $headers, $body, $on_chunk, $on_tick ) use ( $pieces, $fail ) {
 				$e = static fn( string $type, array $data ): string => "event: {$type}\ndata: " . wp_json_encode( array( 'type' => $type ) + $data ) . "\n\n";
 				$on_chunk( $e( 'message_start', array( 'message' => array( 'model' => 'claude-haiku-5-5', 'usage' => array( 'input_tokens' => 50, 'cache_read_input_tokens' => 900, 'output_tokens' => 1 ) ) ) ) );
@@ -100,7 +100,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 	}
 
 	private function ask( string $uuid, string $token, string $text, string $accept = 'text/event-stream' ): \WP_REST_Response {
-		return $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => $text ), array( 'X-DA-Token' => $token, 'Accept' => $accept ) );
+		return $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => $text ), array( 'X-Flareo-Token' => $token, 'Accept' => $accept ) );
 	}
 
 	public function test_start_deltas_done_with_the_answer_stored_and_usage_recorded(): void {
@@ -154,12 +154,12 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 
 	public function test_a_visitor_who_leaves_mid_stream_still_gets_the_answer_stored(): void {
 		// After the first delta nothing reaches the browser, like a closed tab; the server goes on.
-		remove_all_filters( 'sigma_sse_sink' );
+		remove_all_filters( 'p21_flareo_sse_sink' );
 		$writes = 0;
 		$sink   = static function () use ( &$writes ): void {
 			++$writes;
 		};
-		add_filter( 'sigma_sse_sink', static fn() => $sink );
+		add_filter( 'p21_flareo_sse_sink', static fn() => $sink );
 		$this->provider_streams( array( 'Switch on Snippets under Features. ', 'It is off by default.' ) );
 		[ $uuid, $token ] = $this->conversation();
 		$this->ask( $uuid, $token, 'snippets?' );
@@ -201,9 +201,9 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 
 	public function test_stale_sources_answer_from_the_last_good_corpus_and_schedule_a_rebuild(): void {
 		$hash = get_option( Corpus::OPTION )['hash'];
-		register_post_type( 'da_extra', array( 'public' => true ) );
-		update_option( 'delta_assistant_settings', array_merge( (array) get_option( 'delta_assistant_settings' ), array( 'sources' => array( 'post', 'da_extra' ) ) ) );
-		\TwentyOnePress\Sigma\Settings::flush();
+		register_post_type( 'flareo_extra', array( 'public' => true ) );
+		update_option( 'p21_flareo_settings', array_merge( (array) get_option( 'p21_flareo_settings' ), array( 'sources' => array( 'post', 'flareo_extra' ) ) ) );
+		\P21\Flareo\Settings::flush();
 		wp_clear_scheduled_hook( Corpus::CRON_REBUILD );
 		$this->provider_streams( array( 'Switch on Snippets under Features. See the docs page for more.' ) );
 		[ $uuid, $token ] = $this->conversation();
@@ -212,7 +212,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 		$this->assertSame( 'done', end( $events )['event'], 'answered from the last good corpus' );
 		$this->assertSame( $hash, get_option( Corpus::OPTION )['hash'], 'not rebuilt inline' );
 		$this->assertNotFalse( wp_next_scheduled( Corpus::CRON_REBUILD ) );
-		unregister_post_type( 'da_extra' );
+		unregister_post_type( 'flareo_extra' );
 	}
 
 	public function test_errors_before_the_stream_are_normal_json(): void {
@@ -257,7 +257,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 	}
 
 	public function test_the_streaming_self_test_sends_ten_parts_and_needs_manage_options(): void {
-		add_filter( 'sigma_stream_test_pause', '__return_zero' );
+		add_filter( 'p21_flareo_stream_test_pause', '__return_zero' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->assertSame( 403, $this->rest( 'POST', '/admin/stream-test' )->get_status() );
 		$this->assertSame( '', $this->out );
@@ -271,7 +271,7 @@ final class Ask_Stream_Test extends Integration_Test_Case {
 	}
 
 	public function test_the_test_provider_streams_in_pieces(): void {
-		add_filter( 'sigma_mock_stream_pause', '__return_zero' );
+		add_filter( 'p21_flareo_mock_stream_pause', '__return_zero' );
 		$this->settings( array( 'provider' => 'mock' ) );
 		[ $uuid, $token ] = $this->conversation();
 		$this->ask( $uuid, $token, 'How do I switch on snippets?' );

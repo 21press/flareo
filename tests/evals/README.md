@@ -9,7 +9,7 @@ ANTHROPIC_API_KEY=… wp eval-file tests/evals/run.php provider=anthropic [model
 The questions, fixtures and gates are in `questions.json`; the checks are in `run.php` and `checks.php`. Reports go to `tests/.results/`.
 
 - **Knowledge fixtures:** created for the run, deleted when it ends. Leftovers with a fixture title are removed before seeding.
-- **Custom instructions:** each `custom_*` group runs with its own instructions (`custom_instructions`), applied through the `delta_assistant_instructions` filter for that group only. Nothing is saved.
+- **Custom instructions:** each `custom_*` group runs with its own instructions (`custom_instructions`), applied through the `p21_flareo_instructions` filter for that group only. Nothing is saved.
 - **Your own knowledge entries:** active entries on the site are part of every answer. If some share facts with the fixtures (prices, refunds, support hours), move them to draft for the run and back afterwards.
 
 ## Gates

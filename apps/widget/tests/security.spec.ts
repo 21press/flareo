@@ -2,10 +2,10 @@
 // sent with the first ask or handoff (lazy conversations). All 5 projects (@mobile).
 import { expect, test, type Page } from '@playwright/test';
 
-const panel = (p: Page) => p.locator('#da-panel');
-const launcher = (p: Page) => p.locator('sigma-chat .da-launcher');
-const input = (p: Page) => p.locator('#da-q');
-const answer = (p: Page) => p.locator('.da-log .da-msg--ai:not(.da-msg--intro)');
+const panel = (p: Page) => p.locator('#flareo-panel');
+const launcher = (p: Page) => p.locator('flareo-chat .flareo-launcher');
+const input = (p: Page) => p.locator('#flareo-q');
+const answer = (p: Page) => p.locator('.flareo-log .flareo-msg--ai:not(.flareo-msg--intro)');
 const sc = (name: string) => name + test.info().project.name.replace(/[^a-z]/g, '');
 const apiLog = async (request: any, scenario: string) => (await (await request.get('/__debug')).json()).filter((r: any) => r.scenario === scenario);
 
@@ -14,21 +14,21 @@ async function openPanel(p: Page, s = 'ok') {
 	await expect(launcher(p)).toBeVisible();
 	await p.waitForTimeout(150);
 	if (!(await panel(p).isVisible().catch(() => false))) await launcher(p).click();
-	await expect(p.locator('.da-header__status')).toBeVisible();
+	await expect(p.locator('.flareo-header__status')).toBeVisible();
 }
 async function ask(p: Page, q: string) {
-	if (!(await input(p).isVisible().catch(() => false))) await p.locator('.da-option--bot').click();
+	if (!(await input(p).isVisible().catch(() => false))) await p.locator('.flareo-option--bot').click();
 	await input(p).fill(q);
 	await input(p).press('Enter');
 }
 async function openForm(p: Page) {
-	await p.locator('.da-option--human').click();
-	await expect(p.locator('#da-name')).toBeVisible();
+	await p.locator('.flareo-option--human').click();
+	await expect(p.locator('#flareo-name')).toBeVisible();
 }
 async function fillForm(p: Page, name = 'Sam') {
-	await p.locator('#da-name').fill(name);
-	await p.locator('#da-email').fill('sam@example.com');
-	await p.locator('#da-text').fill('Need an invoice.');
+	await p.locator('#flareo-name').fill(name);
+	await p.locator('#flareo-email').fill('sam@example.com');
+	await p.locator('#flareo-text').fill('Need an invoice.');
 }
 
 /** A stand-in for Cloudflare's script: renders a button that yields `tok-ok` (or window.__tsToken). No network. */
@@ -54,7 +54,7 @@ async function fakeTurnstile(p: Page) {
 	});
 	return hits;
 }
-const tsButton = (p: Page) => p.locator('#da-panel .fake-ts');
+const tsButton = (p: Page) => p.locator('#flareo-panel .fake-ts');
 
 // ----- links -----
 
@@ -63,24 +63,24 @@ test('links: clickable only when listed or on the site host; backslash, userinfo
 	await ask(page, 'sneaky links');
 	const ai = answer(page);
 	await expect(ai).toBeVisible();
-	const hrefs = await ai.locator('.da-msg__body a').evaluateAll((as) => as.map((a) => ({ text: a.textContent, href: (a as HTMLAnchorElement).getAttribute('href') })));
+	const hrefs = await ai.locator('.flareo-msg__body a').evaluateAll((as) => as.map((a) => ({ text: a.textContent, href: (a as HTMLAnchorElement).getAttribute('href') })));
 	const origin = new URL(page.url()).origin;
 	// Same-site and listed links work; the quote cut keeps the listed URL clean.
 	expect(hrefs).toContainEqual({ text: 'header', href: origin + '/docs/header/' });
-	expect(hrefs).toContainEqual({ text: 'listed', href: 'https://deltatheme.com/docs/listed/' });
-	expect(hrefs.filter((h) => h.text === 'https://deltatheme.com/docs/listed/')).toHaveLength(1); // the bare URL before the quote
+	expect(hrefs).toContainEqual({ text: 'listed', href: 'https://acme.example/docs/listed/' });
+	expect(hrefs.filter((h) => h.text === 'https://acme.example/docs/listed/')).toHaveLength(1); // the bare URL before the quote
 	// Nothing else is a link: off-site, backslash, userinfo, control characters.
 	expect(hrefs).toHaveLength(3);
 	for (const h of hrefs) {
 		expect(h.href).not.toMatch(/evil|@|\\|\u0007/);
 	}
-	for (const t of ['evil', 'bs', 'ui', 'cc']) await expect(ai.locator('.da-msg__body')).toContainText(t);
-	await expect(ai.locator('.da-msg__body')).toContainText('https://evil.com\\@deltatheme.com/docs/listed/');
-	await expect(ai.locator('.da-msg__body')).toContainText('https://user@deltatheme.com/docs/listed/');
+	for (const t of ['evil', 'bs', 'ui', 'cc']) await expect(ai.locator('.flareo-msg__body')).toContainText(t);
+	await expect(ai.locator('.flareo-msg__body')).toContainText('https://evil.com\\@acme.example/docs/listed/');
+	await expect(ai.locator('.flareo-msg__body')).toContainText('https://user@acme.example/docs/listed/');
 	expect(await ai.locator('[onmouseover]').count()).toBe(0);
 	// Source chips: the listed links that are safe; the backslash and userinfo ones are dropped.
-	await expect(ai.locator('.da-chip')).toHaveCount(1);
-	await expect(ai.locator('.da-chip')).toHaveAttribute('href', 'https://deltatheme.com/docs/listed/');
+	await expect(ai.locator('.flareo-chip')).toHaveCount(1);
+	await expect(ai.locator('.flareo-chip')).toHaveAttribute('href', 'https://acme.example/docs/listed/');
 	expect(await page.evaluate(() => (window as any).__pwned)).toBeUndefined();
 });
 
@@ -90,9 +90,9 @@ test('links: when site_host differs from the page host (www vs apex), page-host 
 	const ai = answer(page);
 	await expect(ai).toBeVisible();
 	const origin = new URL(page.url()).origin;
-	await expect(ai.locator('.da-msg__body a', { hasText: 'header' })).toHaveAttribute('href', origin + '/docs/header/');
-	await expect(ai.locator('.da-msg__body a', { hasText: /^listed$/ })).toHaveAttribute('href', 'https://deltatheme.com/docs/listed/');
-	await expect(ai.locator('.da-msg__body a', { hasText: 'evil' })).toHaveCount(0);
+	await expect(ai.locator('.flareo-msg__body a', { hasText: 'header' })).toHaveAttribute('href', origin + '/docs/header/');
+	await expect(ai.locator('.flareo-msg__body a', { hasText: /^listed$/ })).toHaveAttribute('href', 'https://acme.example/docs/listed/');
+	await expect(ai.locator('.flareo-msg__body a', { hasText: 'evil' })).toHaveCount(0);
 });
 
 // ----- 429 busy -----
@@ -101,19 +101,19 @@ test('429 busy: retried once automatically after retry_after, then the answer sh
 	await openPanel(page, sc('busy'));
 	await ask(page, 'busyonce: how do I change the header?');
 	await expect(answer(page)).toHaveCount(1, { timeout: 8000 });
-	await expect(page.locator('.da-msg__meta--error')).toHaveCount(0);
-	await expect(page.locator('.da-limit, .da-notice--warning')).toHaveCount(0);
+	await expect(page.locator('.flareo-msg__meta--error')).toHaveCount(0);
+	await expect(page.locator('.flareo-limit, .flareo-notice--warning')).toHaveCount(0);
 	const log = await apiLog(request, sc('busy'));
 	expect(log.filter((r: any) => r.route === 'busy')).toHaveLength(1);
 	expect(log.filter((r: any) => r.route === 'ask-body').length).toBe(2); // the try and one retry
 	await expect(input(page)).toBeEnabled(); // not locked like a rate limit
 });
 
-test('429 busy twice: "Sigma is busy, try again in a few seconds" with Try again; no lock @mobile', async ({ page, request }) => {
+test('429 busy twice: "Assistant is busy, try again in a few seconds" with Try again; no lock @mobile', async ({ page, request }) => {
 	await openPanel(page, sc('busytwice'));
 	await ask(page, 'busyalways please');
-	const meta = page.locator('.da-msg--visitor .da-msg__meta--error');
-	await expect(meta).toContainText('Sigma is busy, try again in a few seconds.', { timeout: 8000 });
+	const meta = page.locator('.flareo-msg--visitor .flareo-msg__meta--error');
+	await expect(meta).toContainText('Assistant is busy, try again in a few seconds.', { timeout: 8000 });
 	await expect(meta.getByRole('button', { name: 'Try again' })).toBeVisible();
 	await expect(input(page)).toBeEnabled();
 	const log = await apiLog(request, sc('busytwice'));
@@ -127,8 +127,8 @@ test('handoff site cap (503 handoff_busy): "Our inbox is busy, try again later."
 	await openForm(page);
 	await fillForm(page, 'inboxbusy');
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-form .da-notice')).toHaveText('Our inbox is busy, try again later.');
-	await expect(page.locator('.da-end__title')).toHaveCount(0);
+	await expect(page.locator('.flareo-form .flareo-notice')).toHaveText('Our inbox is busy, try again later.');
+	await expect(page.locator('.flareo-end__title')).toHaveCount(0);
 });
 
 // ----- lazy conversations: the origin travels with the first ask and the handoff -----
@@ -137,11 +137,11 @@ test('the first ask and the handoff carry page_url and locale (lazy conversation
 	await openPanel(page, sc('origin'));
 	await ask(page, 'How do I change the header?');
 	await expect(answer(page)).toHaveCount(1);
-	await page.locator('#da-panel').getByRole('button', { name: 'Back', exact: true }).click();
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Back', exact: true }).click();
 	await openForm(page);
 	await fillForm(page);
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-end__title')).toHaveText('Message sent');
+	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
 	const log = await apiLog(request, sc('origin'));
 	const askBody = log.find((r: any) => r.route === 'ask-body');
 	expect(askBody.keys).toBe('locale,page_url,text');
@@ -175,12 +175,12 @@ test('Turnstile on: the script loads only when the form opens; the token is requ
 	// Submitting without the check asks for it, and sends nothing.
 	await fillForm(page);
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-form .da-notice')).toHaveText('Please complete the security check above.');
+	await expect(page.locator('.flareo-form .flareo-notice')).toHaveText('Please complete the security check above.');
 	expect((await apiLog(request, sc('ts'))).filter((r: any) => r.route === 'handoff-fields')).toHaveLength(0);
 	// With the check done, the token goes in the body and the message is sent.
 	await tsButton(page).click();
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-end__title')).toHaveText('Message sent');
+	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
 	const ho = (await apiLog(request, sc('ts'))).filter((r: any) => r.route === 'handoff-fields');
 	expect(ho).toHaveLength(1);
 	expect(ho[0].turnstile).toBe('tok-ok');
@@ -196,19 +196,19 @@ test('Turnstile failed verify: a clear message and a fresh challenge (tokens are
 	await tsButton(page).click();
 	await fillForm(page);
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-form .da-notice')).toHaveText("The security check didn't go through. Please try it again.");
+	await expect(page.locator('.flareo-form .flareo-notice')).toHaveText("The security check didn't go through. Please try it again.");
 	await expect.poll(() => page.evaluate(() => ((window as any).__tsRenders || []).length)).toBe(2); // re-rendered
 	await page.evaluate(() => ((window as any).__tsToken = 'tok-ok'));
 	await tsButton(page).click();
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-end__title')).toHaveText('Message sent');
+	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
 });
 
 test('Turnstile theme: auto follows the widget scheme; a forced light theme is passed through @mobile', async ({ page }) => {
 	await fakeTurnstile(page);
 	await openPanel(page, sc('ts'));
 	await openForm(page);
-	const scheme = await page.locator('sigma-chat').getAttribute('data-scheme');
+	const scheme = await page.locator('flareo-chat').getAttribute('data-scheme');
 	await expect(tsButton(page)).toHaveAttribute('data-theme', scheme === 'light' ? 'light' : 'dark');
 	await page.evaluate(() => sessionStorage.clear());
 	await openPanel(page, sc('tslight'));
@@ -220,7 +220,7 @@ test('Turnstile gate on a new conversation (403 turnstile_required): check, then
 	const hits = await fakeTurnstile(page);
 	await openPanel(page, sc('tsgate'));
 	await ask(page, 'How do I change the header?');
-	const gate = page.locator('#da-panel .da-gate');
+	const gate = page.locator('#flareo-panel .flareo-gate');
 	await expect(gate).toBeVisible();
 	await expect(gate).toContainText("Confirm you're a person to start the chat.");
 	await expect.poll(() => hits.length).toBe(1);
@@ -235,20 +235,20 @@ test('Turnstile gate: Back cancels it; the question stays "Not sent" with Try ag
 	await fakeTurnstile(page);
 	await openPanel(page, sc('tsgateback'));
 	await ask(page, 'How do I change the header?');
-	await expect(page.locator('#da-panel .da-gate')).toBeVisible();
-	await page.locator('#da-panel').getByRole('button', { name: 'Back', exact: true }).click();
-	await expect(page.locator('#da-panel .da-gate')).toHaveCount(0);
-	await expect(page.locator('.da-greeting__title')).toBeVisible();
+	await expect(page.locator('#flareo-panel .flareo-gate')).toBeVisible();
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(page.locator('#flareo-panel .flareo-gate')).toHaveCount(0);
+	await expect(page.locator('.flareo-greeting__title')).toBeVisible();
 });
 
 test('Turnstile outage (script fails to load): the form says so and sends without a token; the server accepts it @mobile', async ({ page, request }) => {
 	await page.route('https://challenges.cloudflare.com/**', (r) => r.abort('failed'));
 	await openPanel(page, sc('tsout'));
 	await openForm(page);
-	await expect(page.locator('.da-challenge')).toContainText("The security check couldn't load. You can still send your message.");
+	await expect(page.locator('.flareo-challenge')).toContainText("The security check couldn't load. You can still send your message.");
 	await fillForm(page);
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-end__title')).toHaveText('Message sent');
+	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
 	const ho = (await apiLog(request, sc('tsout'))).filter((r: any) => r.route === 'handoff-fields');
 	expect(ho).toHaveLength(1);
 	expect(ho[0].turnstile).toBe(''); // no token sent
@@ -260,16 +260,16 @@ test('Turnstile: script fails here but Cloudflare is reachable (403 turnstile_re
 	await page.route('https://challenges.cloudflare.com/**', (r) => (fail ? ((fail = false), r.abort('failed')) : r.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE })));
 	await openPanel(page, sc('tsback'));
 	await openForm(page);
-	await expect(page.locator('.da-challenge')).toContainText("couldn't load");
+	await expect(page.locator('.flareo-challenge')).toContainText("couldn't load");
 	await fillForm(page);
 	await page.getByRole('button', { name: 'Send message' }).click();
 	// The server is reachable to Cloudflare: tokenless refused, the widget shows a fresh challenge.
-	await expect(page.locator('.da-form .da-notice')).toHaveText('Please complete the security check above.');
+	await expect(page.locator('.flareo-form .flareo-notice')).toHaveText('Please complete the security check above.');
 	await expect(tsButton(page)).toBeVisible();
-	await expect(page.locator('.da-challenge')).not.toContainText("couldn't load");
+	await expect(page.locator('.flareo-challenge')).not.toContainText("couldn't load");
 	await tsButton(page).click();
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-end__title')).toHaveText('Message sent');
+	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
 	const ho = (await apiLog(request, sc('tsback'))).filter((r: any) => r.route === 'handoff-fields');
 	expect(ho.map((r: any) => r.turnstile)).toEqual(['', 'tok-ok']);
 });
@@ -280,10 +280,10 @@ test("Turnstile error-callback (Cloudflare's widget can't run) counts as unavail
 	);
 	await openPanel(page, sc('tsouterr'));
 	await openForm(page);
-	await expect(page.locator('.da-challenge')).toContainText("couldn't load");
+	await expect(page.locator('.flareo-challenge')).toContainText("couldn't load");
 	await fillForm(page);
 	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.da-end__title')).toHaveText('Message sent');
+	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
 	expect((await apiLog(request, sc('tsouterr'))).filter((r: any) => r.route === 'handoff-fields')[0].turnstile).toBe('');
 });
 
@@ -292,7 +292,7 @@ test('Turnstile breaker during an outage: the new conversation starts without a 
 	await openPanel(page, sc('tsgateout'));
 	await ask(page, 'How do I change the header?');
 	await expect(answer(page)).toHaveCount(1);
-	await expect(page.locator('#da-panel .da-gate')).toHaveCount(0);
+	await expect(page.locator('#flareo-panel .flareo-gate')).toHaveCount(0);
 	const log = (await apiLog(request, sc('tsgateout'))).filter((r: any) => r.route === 'create-turnstile');
 	expect(log.map((r: any) => r.token)).toEqual(['']); // the server's own probe found Cloudflare down: accepted tokenless
 });
@@ -303,8 +303,8 @@ test('Turnstile gate whose script cannot load: it closes and retries without a t
 	await ask(page, 'How do I change the header?');
 	// The gate opens, its script fails, so the create is retried without a token; this server is reachable to
 	// Cloudflare, so it refuses again and the question shows as not sent (Try again brings the gate back).
-	await expect(page.locator('.da-msg--visitor .da-msg__meta--error')).toContainText('Not sent.', { timeout: 8000 });
-	await expect(page.locator('#da-panel .da-gate')).toHaveCount(0);
+	await expect(page.locator('.flareo-msg--visitor .flareo-msg__meta--error')).toContainText('Not sent.', { timeout: 8000 });
+	await expect(page.locator('#flareo-panel .flareo-gate')).toHaveCount(0);
 	const log = (await apiLog(request, sc('tsgatefail'))).filter((r: any) => r.route === 'create-turnstile');
 	expect(log.map((r: any) => r.token)).toEqual(['', '']);
 });

@@ -1,7 +1,7 @@
 // A test translation in the JSON shape WordPress writes for wp_set_script_translations() (Jed 1.x locale data).
 // Only for the harness and tests: it proves strings change when a translation is loaded, singular and plural.
 export const TEST_LOCALE = {
-	'': { domain: 'sigma', lang: 'de', plural_forms: 'nplurals=2; plural=(n != 1);' },
+	'': { domain: 'flareo', lang: 'de', plural_forms: 'nplurals=2; plural=(n != 1);' },
 	'Save changes': [ 'Änderungen speichern' ],
 	Instructions: [ 'Anweisungen' ],
 	'How the bot answers': [ 'So antwortet der Bot' ],

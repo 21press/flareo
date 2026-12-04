@@ -2,12 +2,12 @@
 /**
  * Base class for unit tests.
  *
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Support;
+namespace P21\Flareo\Tests\Support;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
@@ -34,8 +34,6 @@ abstract class Unit_Test_Case extends TestCase {
 
 		Functions\stubTranslationFunctions();
 		Functions\stubEscapeFunctions();
-		// §19.1: filters go through Hooks::filter(); its deprecated legacy name passes the value through.
-		Functions\when( 'apply_filters_deprecated' )->alias( static fn( string $hook, array $args ) => $args[0] );
 		Functions\stubs(
 			array(
 				'absint'                  => static fn( $v ): int => abs( (int) $v ),

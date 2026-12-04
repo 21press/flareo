@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * Run the integration layer in the wp-env sandbox (tests/env/wp-env.json), as Delta Plugin's
- * tests/bin/int.mjs does.
+ * Run the integration layer in the wp-env sandbox (tests/env/wp-env.json).
  *
  *   npm run test:int                                     Every integration test.
  *   npm run test:int -- --group snippets                 Any PHPUnit option.
@@ -20,7 +19,7 @@ const CONFIG = '--config=tests/env/wp-env.json';
 const wpEnv = ( args, opts = {} ) =>
 	spawnSync( join( ROOT, 'node_modules/.bin/wp-env' ), [ ...args, CONFIG ], { cwd: ROOT, encoding: 'utf8', ...opts } );
 
-let CONTAINER = process.env.DELTA_ASSISTANT_TESTS_CONTAINER || cliContainer();
+let CONTAINER = process.env.FLAREO_TESTS_CONTAINER || cliContainer();
 if ( ! CONTAINER ) {
 	const status = wpEnv( [ 'status' ] );
 	if ( status.error ) {

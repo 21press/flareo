@@ -1,13 +1,13 @@
 <?php
 /**
- * Users → Profile → "Sigma", for team members only (§8.4).
+ * Users → Profile → "Flareo AI", for team members only (§8.4).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Team;
+namespace P21\Flareo\Team;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Profile {
 
-	private const NONCE = 'delta_assistant_profile';
+	private const NONCE = 'p21_flareo_profile';
 
 	/**
 	 * Hooks.
@@ -46,7 +46,7 @@ final class Profile {
 		wp_enqueue_media();
 		wp_add_inline_script(
 			'media-editor',
-			'jQuery(function($){var f;$(document).on("click","#da-chat-avatar-pick",function(e){e.preventDefault();if(!f){f=wp.media({title:' . wp_json_encode( __( 'Chat avatar', 'sigma' ) ) . ',library:{type:"image"},multiple:false});f.on("select",function(){var a=f.state().get("selection").first().toJSON();$("#da-chat-avatar").val(a.id);$("#da-chat-avatar-preview").attr("src",(a.sizes&&a.sizes.thumbnail?a.sizes.thumbnail:a).url).show();});}f.open();});$(document).on("click","#da-chat-avatar-clear",function(e){e.preventDefault();$("#da-chat-avatar").val("");$("#da-chat-avatar-preview").hide();});});'
+			'jQuery(function($){var f;$(document).on("click","#flareo-chat-avatar-pick",function(e){e.preventDefault();if(!f){f=wp.media({title:' . wp_json_encode( __( 'Chat avatar', 'flareo' ) ) . ',library:{type:"image"},multiple:false});f.on("select",function(){var a=f.state().get("selection").first().toJSON();$("#flareo-chat-avatar").val(a.id);$("#flareo-chat-avatar-preview").attr("src",(a.sizes&&a.sizes.thumbnail?a.sizes.thumbnail:a).url).show();});}f.open();});$(document).on("click","#flareo-chat-avatar-clear",function(e){e.preventDefault();$("#flareo-chat-avatar").val("");$("#flareo-chat-avatar-preview").hide();});});'
 		);
 	}
 
@@ -62,25 +62,25 @@ final class Profile {
 		$name       = (string) get_user_meta( $user->ID, Team::META_NAME, true );
 		$attachment = (int) get_user_meta( $user->ID, Team::META_AVATAR, true );
 		$preview    = $attachment ? (string) wp_get_attachment_image_url( $attachment, 'thumbnail' ) : '';
-		wp_nonce_field( self::NONCE, '_da_profile_nonce' );
+		wp_nonce_field( self::NONCE, '_flareo_profile_nonce' );
 		?>
-		<h2><?php esc_html_e( 'Sigma', 'sigma' ); ?></h2>
+		<h2><?php esc_html_e( 'Flareo AI', 'flareo' ); ?></h2>
 		<table class="form-table" role="presentation">
 			<tr>
-				<th><label for="da-chat-name"><?php esc_html_e( 'Display name in chat', 'sigma' ); ?></label></th>
+				<th><label for="flareo-chat-name"><?php esc_html_e( 'Display name in chat', 'flareo' ); ?></label></th>
 				<td>
-					<input type="text" class="regular-text" id="da-chat-name" name="delta_assistant_chat_name" maxlength="40" value="<?php echo esc_attr( $name ); ?>" placeholder="<?php echo esc_attr( Team::chat_name( (int) $user->ID ) ); ?>" />
-					<p class="description"><?php esc_html_e( 'What visitors see. Empty: the first name. Never your login or email.', 'sigma' ); ?></p>
+					<input type="text" class="regular-text" id="flareo-chat-name" name="p21_flareo_chat_name" maxlength="40" value="<?php echo esc_attr( $name ); ?>" placeholder="<?php echo esc_attr( Team::chat_name( (int) $user->ID ) ); ?>" />
+					<p class="description"><?php esc_html_e( 'What visitors see. Empty: the first name. Never your login or email.', 'flareo' ); ?></p>
 				</td>
 			</tr>
 			<tr>
-				<th><?php esc_html_e( 'Chat avatar', 'sigma' ); ?></th>
+				<th><?php esc_html_e( 'Chat avatar', 'flareo' ); ?></th>
 				<td>
-					<input type="hidden" id="da-chat-avatar" name="delta_assistant_chat_avatar" value="<?php echo esc_attr( $attachment ? (string) $attachment : '' ); ?>" />
-					<img id="da-chat-avatar-preview" src="<?php echo esc_url( $preview ); ?>" alt="" width="48" height="48" style="border-radius:50%;vertical-align:middle;<?php echo $preview ? '' : 'display:none;'; ?>" />
-					<button type="button" class="button" id="da-chat-avatar-pick"><?php esc_html_e( 'Choose image', 'sigma' ); ?></button>
-					<button type="button" class="button-link" id="da-chat-avatar-clear"><?php esc_html_e( 'Remove', 'sigma' ); ?></button>
-					<p class="description"><?php esc_html_e( 'Optional. Without one, your profile picture is used if you have one, else your initial. The widget shows a 96 px copy kept on this site.', 'sigma' ); ?></p>
+					<input type="hidden" id="flareo-chat-avatar" name="p21_flareo_chat_avatar" value="<?php echo esc_attr( $attachment ? (string) $attachment : '' ); ?>" />
+					<img id="flareo-chat-avatar-preview" src="<?php echo esc_url( $preview ); ?>" alt="" width="48" height="48" style="border-radius:50%;vertical-align:middle;<?php echo $preview ? '' : 'display:none;'; ?>" />
+					<button type="button" class="button" id="flareo-chat-avatar-pick"><?php esc_html_e( 'Choose image', 'flareo' ); ?></button>
+					<button type="button" class="button-link" id="flareo-chat-avatar-clear"><?php esc_html_e( 'Remove', 'flareo' ); ?></button>
+					<p class="description"><?php esc_html_e( 'Optional. Without one, your profile picture is used if you have one, else your initial. The widget shows a 96 px copy kept on this site.', 'flareo' ); ?></p>
 				</td>
 			</tr>
 		</table>
@@ -97,17 +97,17 @@ final class Profile {
 		if ( ! current_user_can( 'edit_user', $user_id ) || ! Team::has( $user_id ) ) {
 			return;
 		}
-		if ( ! isset( $_POST['_da_profile_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( (string) $_POST['_da_profile_nonce'] ) ), self::NONCE ) ) {
+		if ( ! isset( $_POST['_flareo_profile_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( (string) $_POST['_flareo_profile_nonce'] ) ), self::NONCE ) ) {
 			return;
 		}
-		$name = isset( $_POST['delta_assistant_chat_name'] ) ? mb_substr( trim( sanitize_text_field( wp_unslash( (string) $_POST['delta_assistant_chat_name'] ) ) ), 0, 40 ) : '';
+		$name = isset( $_POST['p21_flareo_chat_name'] ) ? mb_substr( trim( sanitize_text_field( wp_unslash( (string) $_POST['p21_flareo_chat_name'] ) ) ), 0, 40 ) : '';
 		$user = get_user_by( 'id', $user_id );
 		if ( $user && ( $name === $user->user_login || str_contains( $name, '@' ) ) ) {
 			$name = ''; // Never the login or an email.
 		}
 		update_user_meta( $user_id, Team::META_NAME, $name );
 
-		$attachment = isset( $_POST['delta_assistant_chat_avatar'] ) ? absint( $_POST['delta_assistant_chat_avatar'] ) : 0;
+		$attachment = isset( $_POST['p21_flareo_chat_avatar'] ) ? absint( $_POST['p21_flareo_chat_avatar'] ) : 0;
 		if ( $attachment && ( ! wp_attachment_is_image( $attachment ) || ! current_user_can( 'read_post', $attachment ) ) ) {
 			$attachment = 0;
 		}

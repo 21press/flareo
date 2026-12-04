@@ -1,25 +1,25 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Schema;
-use TwentyOnePress\Sigma\Security\Ask_Slots;
-use TwentyOnePress\Sigma\Security\Rate_Limiter;
-use TwentyOnePress\Sigma\Security\Visitor_Token;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Schema;
+use P21\Flareo\Security\Ask_Slots;
+use P21\Flareo\Security\Rate_Limiter;
+use P21\Flareo\Security\Visitor_Token;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * §10b: atomic counters, concurrency slots, per-IP and site limits, lazy conversations.
  *
- * @covers \TwentyOnePress\Sigma\Security\Rate_Limiter
- * @covers \TwentyOnePress\Sigma\Security\Ask_Slots
- * @covers \TwentyOnePress\Sigma\Rest\Visitor_Controller
+ * @covers \P21\Flareo\Security\Rate_Limiter
+ * @covers \P21\Flareo\Security\Ask_Slots
+ * @covers \P21\Flareo\Rest\Visitor_Controller
  */
 final class Abuse_Hardening_Test extends Integration_Test_Case {
 
@@ -40,7 +40,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 				'sources'   => array( 'post' ),
 			)
 		);
-		\TwentyOnePress\Sigma\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Corpus::build();
 		wp_set_current_user( 0 );
 	}
 
@@ -66,7 +66,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 	}
 
 	private function ask( string $uuid, string $token, string $text = 'How do I switch on snippets?' ): \WP_REST_Response {
-		return $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => $text ), array( 'X-DA-Token' => $token ) );
+		return $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => $text ), array( 'X-Flareo-Token' => $token ) );
 	}
 
 	public function test_counters_are_exact_under_20_parallel_increments(): void {
@@ -124,7 +124,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 				'page_url' => home_url( '/docs/snippets/' ),
 				'locale'   => 'de_DE',
 			),
-			array( 'X-DA-Token' => $token )
+			array( 'X-Flareo-Token' => $token )
 		);
 		$this->assertSame( 200, $response->get_status() );
 		$row = ( new Repository() )->find_by_uuid( $uuid );
@@ -146,7 +146,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 		);
 		foreach ( $cases as $i => [ $body_url, $referer, $stored ] ) {
 			[ $uuid, $token ] = $this->conversation( false );
-			$headers          = array( 'X-DA-Token' => $token );
+			$headers          = array( 'X-Flareo-Token' => $token );
 			if ( '' !== $referer ) {
 				$headers['Referer'] = $referer;
 			}
@@ -172,7 +172,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 		[ $kept, $kept_token ] = $this->conversation();
 		$wpdb->update( Schema::conversations(), array( 'created_at' => gmdate( 'Y-m-d H:i:s', time() - 2 * DAY_IN_SECONDS ) ), array( 'uuid' => $kept ) ); // phpcs:ignore WordPress.DB
 		$this->ask( $kept, $kept_token );
-		\TwentyOnePress\Sigma\Privacy\Privacy::purge();
+		\P21\Flareo\Privacy\Privacy::purge();
 		$this->assertNull( ( new Repository() )->find_by_uuid( $uuid ), 'no message after 24 h: gone' );
 		$this->assertNotNull( ( new Repository() )->find_by_uuid( $kept ), 'a conversation with messages stays (retention applies)' );
 	}
@@ -257,7 +257,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 				$this->assertTrue( $s->acquire( 'v4-' . $i, Rate_Limiter::ip_keys( $ip ) ), $ip );
 			}
 			$this->assertFalse( ( new Ask_Slots() )->acquire( 'v4-x', Rate_Limiter::ip_keys( '198.51.100.9' ) ), 'six site-wide' );
-			add_filter( 'sigma_max_concurrent_asks', static fn(): int => 7 );
+			add_filter( 'p21_flareo_max_concurrent_asks', static fn(): int => 7 );
 			$held[] = $seventh = new Ask_Slots();
 			$this->assertTrue( $seventh->acquire( 'v4-y', Rate_Limiter::ip_keys( '198.51.100.9' ) ), 'the filter still raises it' );
 		} finally {
@@ -309,12 +309,12 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		\TwentyOnePress\Sigma\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Corpus::build();
 		[ $uuid, $token ] = $this->conversation();
 		$this->assertSame( 503, $this->ask( $uuid, $token )->get_status(), 'an empty answer is an error for the visitor' );
 		$this->assertSame( 1, Repository::counter_get( 'rl:ask_hour:c:' . $uuid ), 'but the provider was billed: it stays counted' );
 		$this->assertSame( 1, Repository::counter_get( 'rl:ask_global_hour:global' ) );
-		$this->assertGreaterThan( 0, \TwentyOnePress\Sigma\Usage::month()['calls'] );
+		$this->assertGreaterThan( 0, \P21\Flareo\Usage::month()['calls'] );
 
 		$this->settings( array( 'anthropic_key' => '' ) ); // No key: nothing can reach the provider.
 		[ $uuid2, $token2 ] = $this->conversation();
@@ -325,7 +325,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 
 	public function test_the_site_wide_handoff_cap_answers_503_handoff_busy(): void {
 		add_filter(
-			'sigma_rate_limits',
+			'p21_flareo_rate_limits',
 			static function ( array $limits ): array {
 				$limits['handoff_global_hour'] = array( 2, HOUR_IN_SECONDS );
 				return $limits;
@@ -343,7 +343,7 @@ final class Abuse_Hardening_Test extends Integration_Test_Case {
 					'email' => 'ann' . $i . '@example.test',
 					'text'  => 'Hello',
 				),
-				array( 'X-DA-Token' => $token )
+				array( 'X-Flareo-Token' => $token )
 			);
 			$statuses[]             = $response->get_status() . ':' . ( 200 === $response->get_status() ? 'ok' : $response->get_data()['code'] );
 		}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The running cli container of the plugin's wp-env sandbox, for commands run straight through
- * `docker exec` (as the Delta theme's tests/bin/sandbox.mjs does: faster than `wp-env run`, and
+ * `docker exec` (faster than `wp-env run`, and
  * several at once do not race on wp-env's state file).
  *
  *   node tests/bin/sandbox.mjs     Prints the container id ('' when not running).
@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { ROOT } from './root.mjs';
 
 /** Where the plugin is in the container. */
-export const MOUNT = '/var/www/html/wp-content/plugins/sigma';
+export const MOUNT = '/var/www/html/wp-content/plugins/flareo';
 
 /**
  * The id of the sandbox's cli container: the one whose compose project is tests/env/wp-env.json's

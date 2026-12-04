@@ -1,25 +1,25 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
 use Brain\Monkey\Functions;
-use TwentyOnePress\Sigma\AI\Answer;
-use TwentyOnePress\Sigma\AI\OpenAI_Provider;
-use TwentyOnePress\Sigma\AI\Prompt;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\AI\Answer;
+use P21\Flareo\AI\OpenAI_Provider;
+use P21\Flareo\AI\Prompt;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
  * OpenAI Chat Completions, checked on 2026-11-24 against OpenAI's API reference: the request body, and
  * each response and stream event type (content, refusal, finish reasons, the usage chunk, [DONE],
  * an error event, error statuses), all with mocked HTTP.
  *
- * @covers \TwentyOnePress\Sigma\AI\OpenAI_Provider
+ * @covers \P21\Flareo\AI\OpenAI_Provider
  */
 final class OpenAI_Provider_Test extends Unit_Test_Case {
 
@@ -97,7 +97,7 @@ final class OpenAI_Provider_Test extends Unit_Test_Case {
 		$sent = &$this->sent;
 		Functions\when( 'apply_filters' )->alias(
 			static function ( string $hook, $value ) use ( $raw, $status, $error, &$sent ) {
-				if ( 'sigma_stream_transport' !== $hook ) {
+				if ( 'p21_flareo_stream_transport' !== $hook ) {
 					return $value;
 				}
 				return static function ( $url, $headers, $body, $on_chunk, $on_tick ) use ( $raw, $status, $error, &$sent ) {

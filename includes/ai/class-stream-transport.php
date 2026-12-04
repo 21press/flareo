@@ -2,12 +2,12 @@
 /**
  * HTTP POST that hands the response over as it arrives (§8.3).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\AI;
+namespace P21\Flareo\AI;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * Timeouts (§8.3): 10 s to connect, abort after 20 s without a byte, 45 s in all (§10b). TLS is verified
  * against WordPress's own CA bundle, as wp_remote_post() does.
  *
- * Tests and hosts without cURL: the `sigma_stream_transport` filter supplies a callable with
+ * Tests and hosts without cURL: the `p21_flareo_stream_transport` filter supplies a callable with
  * the same signature as post().
  */
 final class Stream_Transport {
@@ -36,7 +36,7 @@ final class Stream_Transport {
 		 *
 		 * @param callable|null $transport Null for cURL.
 		 */
-		$custom = \TwentyOnePress\Sigma\Hooks::filter( 'stream_transport', null );
+		$custom = \P21\Flareo\Hooks::filter( 'stream_transport', null );
 		if ( is_callable( $custom ) ) {
 			return $custom;
 		}

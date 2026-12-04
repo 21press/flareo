@@ -2,14 +2,14 @@
 /**
  * Handoff email to support, Reply-To the visitor (§3, §10). No visitor confirmation email (owner, v1.6): the chat confirms.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Mail;
+namespace P21\Flareo\Mail;
 
-use TwentyOnePress\Sigma\Settings;
+use P21\Flareo\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -34,7 +34,7 @@ final class Mailer {
 		$brand = self::clean_line( Settings::brand_name() );
 
 		/* translators: 1: brand, 2: visitor name. */
-		$subject = self::clean_line( sprintf( __( '[%1$s] Help request from %2$s', 'sigma' ), $brand, $name ) );
+		$subject = self::clean_line( sprintf( __( '[%1$s] Help request from %2$s', 'flareo' ), $brand, $name ) );
 		$sent    = Transport::send( Settings::support_email(), $subject, self::support_body( $conversation, $name, $email, $text, $messages ), self::support_headers( $name, $email ) );
 
 		return (bool) $sent;
@@ -47,9 +47,9 @@ final class Mailer {
 	public function send_test(): bool {
 		$brand = self::clean_line( Settings::brand_name() );
 		/* translators: %s: brand. */
-		$subject = self::clean_line( sprintf( __( '[%s] Test email from Sigma', 'sigma' ), $brand ) );
-		$body    = __( 'This is a test of the email path that help requests use. If you can read it, handoffs will reach this address.', 'sigma' );
-		return Transport::send( Settings::support_email(), $subject, $body, self::support_headers( 'Sigma', Settings::support_email() ) );
+		$subject = self::clean_line( sprintf( __( '[%s] Test email from Flareo AI', 'flareo' ), $brand ) );
+		$body    = __( 'This is a test of the email path that help requests use. If you can read it, handoffs will reach this address.', 'flareo' );
+		return Transport::send( Settings::support_email(), $subject, $body, self::support_headers( 'Flareo AI', Settings::support_email() ) );
 	}
 
 	/**
@@ -107,10 +107,10 @@ final class Mailer {
 		$lines[] = '';
 		$lines[] = '--';
 		/* translators: %s: page URL. */
-		$lines[] = sprintf( __( 'Page: %s', 'sigma' ), (string) $conversation['page_url'] );
+		$lines[] = sprintf( __( 'Page: %s', 'flareo' ), (string) $conversation['page_url'] );
 		/* translators: %s: wp-admin URL of the conversation. */
-		$lines[] = sprintf( __( 'Conversation: %s', 'sigma' ), admin_url( 'admin.php?page=sigma-conversations#/' . rawurlencode( (string) $conversation['uuid'] ) ) );
-		$lines[] = __( 'Reply to this email to answer the visitor.', 'sigma' );
+		$lines[] = sprintf( __( 'Conversation: %s', 'flareo' ), admin_url( 'admin.php?page=flareo-conversations#/' . rawurlencode( (string) $conversation['uuid'] ) ) );
+		$lines[] = __( 'Reply to this email to answer the visitor.', 'flareo' );
 
 		$transcript = array();
 		foreach ( $messages as $message ) {
@@ -118,14 +118,14 @@ final class Mailer {
 			if ( 'system' === $message['sender'] || ! empty( $message['meta']['handoff'] ) ) {
 				continue;
 			}
-			$who          = 'visitor' === $message['sender'] ? __( 'Visitor', 'sigma' ) : ( 'ai' === $message['sender'] ? __( 'AI', 'sigma' ) : __( 'Support', 'sigma' ) );
+			$who          = 'visitor' === $message['sender'] ? __( 'Visitor', 'flareo' ) : ( 'ai' === $message['sender'] ? __( 'AI', 'flareo' ) : __( 'Support', 'flareo' ) );
 			$transcript[] = sprintf( '[%s UTC] %s:', substr( (string) $message['created_at'], 0, 16 ), $who );
 			$transcript[] = (string) $message['body'];
 			$transcript[] = '';
 		}
 		if ( $transcript ) {
 			$lines[] = '';
-			$lines[] = __( 'Chat before the handoff:', 'sigma' );
+			$lines[] = __( 'Chat before the handoff:', 'flareo' );
 			$lines[] = '';
 			$lines   = array_merge( $lines, $transcript );
 		}

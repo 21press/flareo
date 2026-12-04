@@ -8,5 +8,5 @@ test( 'Conversations filters are exactly All, AI only, Emailed to support and Cl
 	await expect( views.getByRole( 'link' ).first() ).toBeVisible();
 	await expect( views.getByRole( 'link' ) ).toHaveText( [ /^All/, /^AI only/, /^Emailed to support/, /^Closed/ ] );
 	await expect( page.locator( '.list-table__primary' ).first() ).toBeVisible();
-	await expect( page.locator( '.sigma-admin' ) ).not.toContainText( /\bWaiting\b|\bLive\b/ );
+	await expect( page.locator( '.flareo-admin' ) ).not.toContainText( /\bWaiting\b|\bLive\b/ );
 } );

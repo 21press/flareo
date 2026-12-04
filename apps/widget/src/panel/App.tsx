@@ -30,35 +30,35 @@ let seq = 0;
 const localId = () => 'l' + Date.now().toString(36) + (seq++).toString(36);
 const pageUrl = () => location.origin + location.pathname; // no query or hash: they can carry personal data
 /** Shorten to about n characters on a word boundary, with an ellipsis. */
-/** The AI's name (§8.5): /config.bot_name, else the inline boot value, else "Sigma" (0.2.5). Set by App each render. */
-let botName = 'Sigma'; // The default name (0.2.5), a name: not translated.
+/** The AI's name (§8.5): /config.bot_name, else the inline boot value, else "Assistant". Set by App each render. */
+let botName = 'Assistant'; // The default name, a name: not translated.
 /** §10b: links on this host are clickable in answers (from /config site_host; the page's host before it loads). */
 let siteHost = location.host.toLowerCase();
 /** §10b: Turnstile site key ('' = off). */
 let turnstileKey = '';
 let turnstileTheme: 'auto' | 'light' | 'dark' = 'auto';
 /** AI message label: the bot's name and an "AI" badge, so visitors always know it's an AI (§8.5). */
-/** Remy's icon (plan §8.8): brand.launcher_icon and bot_avatar_url from /config, else the inline boot values.
+/** The bot's icon (plan §8.8): brand.launcher_icon and bot_avatar_url from /config, else the inline boot values.
  *  Set by App each render; drawn by the same painter as the launcher and the teaser. */
-let remyName: string | null = null;
-let remyUrl: string | null = null;
-let paint: MountContext['paintRemy'] = () => {};
+let botIconKind: string | null = null;
+let botUrl: string | null = null;
+let paint: MountContext['paintBotIcon'] = () => {};
 function BotAvatar({ size }: { size: number }) {
 	const el = useRef<HTMLSpanElement>(null);
-	const name = remyName;
-	const url = remyUrl;
+	const name = botIconKind;
+	const url = botUrl;
 	useLayoutEffect(() => {
 		if (el.current) paint(el.current, name, url);
 	}, [name, url]);
-	return <span ref={el} class="da-bot-av" aria-hidden="true" style={{ width: size + 'px', height: size + 'px' }} />;
+	return <span ref={el} class="flareo-bot-av" aria-hidden="true" style={{ width: size + 'px', height: size + 'px' }} />;
 }
-/** AI message head: the Remy avatar (24 px) and "Remy · AI" (the badge stays the AI disclosure). */
+/** AI message head: the bot avatar (24 px) and "the bot · AI" (the badge stays the AI disclosure). */
 const AiLabel = () => (
-	<span class="da-msg__head">
+	<span class="flareo-msg__head">
 		<BotAvatar size={24} />
-		<span class="da-msg__label">
+		<span class="flareo-msg__label">
 			{botName}
-			<span class="da-ai">{t('AI')}</span>
+			<span class="flareo-ai">{t('AI')}</span>
 		</span>
 	</span>
 );
@@ -79,7 +79,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 		ctx.boot.preview ? createPreviewApi(() => previewConfig.current as SiteConfig) : createApi(ctx.boot.root, typeof ctx.boot.nonce === 'string' ? ctx.boot.nonce : undefined),
 	).current;
 	const saved = useRef(store.loadChat()).current;
-	paint = ctx.paintRemy;
+	paint = ctx.paintBotIcon;
 
 	const [open, setOpenState] = useState(false);
 	const [config, setConfig] = useState<SiteConfig | null>(null);
@@ -149,7 +149,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 		const name = config?.brand?.name;
 		launcher.setAttribute('aria-expanded', String(open));
 		launcher.setAttribute('aria-label', open ? t('Close help') : name ? /* translators: %s: the chat box's name. */ t('Open %s', name) : t('Open help'));
-		launcher.setAttribute('aria-controls', 'da-panel');
+		launcher.setAttribute('aria-controls', 'flareo-panel');
 		host.toggleAttribute('data-open', open);
 		store.saveOpen(open);
 		const html = document.documentElement;
@@ -199,8 +199,8 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			ctx.setScheme(c.brand?.scheme || 'auto');
 			setView((v) => (!c.enabled || (!c.ai_enabled && !c.human_enabled) ? 'off' : v === 'off' || v === 'loading' ? 'home' : v));
 		};
-		addEventListener('sigma:preview', on);
-		return () => removeEventListener('sigma:preview', on);
+		addEventListener('flareo:preview', on);
+		return () => removeEventListener('flareo:preview', on);
 	}, []);
 
 	// ----- persistence (sessionStorage; the token lives in localStorage) -----
@@ -372,10 +372,10 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 		}
 	}
 
-	/** "Talk to Remy" (§8.6) and the chat header's New chat (v1.13): a new AI chat that starts with Remy's intro. An
+	/** "Talk to the bot" (§8.6) and the chat header's New chat (v1.13): a new AI chat that starts with the bot's intro. An
 	 *  existing conversation is kept (pending) until the new one's first ask is accepted, exactly as for any new
 	 *  conversation; Back without sending puts it back. */
-	function startBotChat(fk = 'home-remy') {
+	function startBotChat(fk = 'home-bot') {
 		const introMsg: ChatMessage = { id: 'intro', sender: 'ai', body: intro, intro: true };
 		if (!pending.current && (messages.some((m) => m.sender === 'visitor') || sent)) {
 			pending.current = { messages, session: session.current, sent, history: history.current };
@@ -403,7 +403,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			setMessages(old.messages);
 			setSent(old.sent);
 			history.current = [];
-			returnFocus.current = 'home-remy'; // its card shows "Continue with Remy" again
+			returnFocus.current = 'home-bot'; // its card shows "Continue with the bot" again
 			setView('home');
 			return;
 		}
@@ -471,17 +471,17 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 				: aiOn
 					? t('Usually answers in seconds')
 					: humanText;
-	botName = (c?.bot_name || ctx.boot.bot_name || 'Sigma').trim().slice(0, 30) || 'Sigma';
+	botName = (c?.bot_name || ctx.boot.bot_name || 'Assistant').trim().slice(0, 30) || 'Assistant';
 	siteHost = (typeof c?.site_host === 'string' && c.site_host.trim() ? c.site_host : location.host).trim().toLowerCase();
 	turnstileKey = typeof c?.turnstile_site_key === 'string' ? c.turnstile_site_key.trim() : '';
 	turnstileTheme = c?.turnstile_theme === 'light' || c?.turnstile_theme === 'dark' ? c.turnstile_theme : 'auto';
-	remyName = c?.brand?.launcher_icon || ctx.boot.brand?.launcher_icon || 'assistant';
-	remyUrl = (c ? c.bot_avatar_url : ctx.boot.bot_avatar_url) || '';
+	botIconKind = c?.brand?.launcher_icon || ctx.boot.brand?.launcher_icon || 'assistant';
+	botUrl = (c ? c.bot_avatar_url : ctx.boot.bot_avatar_url) || '';
 	const intro = (c?.bot_intro || /* translators: %s: the bot's name. */ t('Hi, I\'m %s. Ask me anything and I\'ll answer from our docs.', botName)).slice(0, 300);
 	const title = view === 'handoff' || view === 'sent' ? t('Talk to a human') : view === 'chat' ? botName : name;
 	const hasBack = view === 'chat' || view === 'handoff' || view === 'sent';
 	// Home, v1.13: one card per channel, each switching to "Continue" for the tab's conversation. The visitor's full
-	// last question shows on one line (CSS ellipsis, v1.12.2). Handed off → the human card; else → the Remy card.
+	// last question shows on one line (CSS ellipsis, v1.12.2). Handed off → the human card; else → the bot card.
 	const lastVisitor = [...messages].reverse().find((m) => m.sender === 'visitor');
 	const lastQuestion = lastVisitor ? lastVisitor.body.replace(/\s+/g, ' ').trim() : '';
 	// A handoff sent straight from home has no visitor message: the human card shows what was sent (review on #35).
@@ -489,42 +489,42 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 	const handedOff = !!sent && !!handedQuestion;
 	const aiConvo = !sent && !!lastQuestion;
 	const humanCard = !!c?.human_enabled && (handedOff || humanOk);
-	const remyCard = !!c?.ai_enabled && (aiConvo || !aiDown);
+	const botCard = !!c?.ai_enabled && (aiConvo || !aiDown);
 	const humanTitle = handedOff ? c?.continue_human_title || t('Continue with the team') : c?.human_card_title || t('Talk to a human');
-	const remyTitle = aiConvo ? c?.continue_card_title || /* translators: %s: the bot's name. */ t('Continue with %s', botName) : c?.bot_card_title || /* translators: %s: the bot's name. */ t('Talk to %s', botName);
+	const botTitle = aiConvo ? c?.continue_card_title || /* translators: %s: the bot's name. */ t('Continue with %s', botName) : c?.bot_card_title || /* translators: %s: the bot's name. */ t('Talk to %s', botName);
 
 	return (
 		<div
 			ref={panelRef}
-			id="da-panel"
-			class="da-panel"
+			id="flareo-panel"
+			class="flareo-panel"
 			role="dialog"
 			aria-modal={mobile ? 'true' : 'false'}
-			aria-labelledby="da-title"
+			aria-labelledby="flareo-title"
 			hidden={!open}
 			onKeyDown={onKeyDown}
 			onClickCapture={onClickCapture}
 		>
-			<div class="da-header">
+			<div class="flareo-header">
 				{hasBack ? (
-					<button type="button" class="da-header__btn" aria-label={t('Back')} onClick={goBack}>
+					<button type="button" class="flareo-header__btn" aria-label={t('Back')} onClick={goBack}>
 						<Icon n="back" />
 					</button>
 				) : null}
-				<div class="da-header__id">
-					{/* No logo set: no icon, just the name (2026-11-21; the Delta mark was the old default). */}
-					{view === 'chat' ? <BotAvatar size={24} /> : logo ? <img class="da-header__logo" src={logo} alt="" width={24} height={24} /> : null}
-					<div class="da-header__text">
-						<h2 class="da-header__name" id="da-title">
+				<div class="flareo-header__id">
+					{/* No logo set: no icon, just the name (2026-11-21). */}
+					{view === 'chat' ? <BotAvatar size={24} /> : logo ? <img class="flareo-header__logo" src={logo} alt="" width={24} height={24} /> : null}
+					<div class="flareo-header__text">
+						<h2 class="flareo-header__name" id="flareo-title">
 							{title}
 						</h2>
-						{c ? <span class="da-header__status">{status}</span> : null}
+						{c ? <span class="flareo-header__status">{status}</span> : null}
 					</div>
 				</div>
 				{view === 'chat' && aiOn ? (
 					<button
 						type="button"
-						class="da-header__btn da-header__new"
+						class="flareo-header__btn flareo-header__new"
 						data-fk="chat-new"
 						aria-label={/* translators: %s: the bot's name. */ t('Start a new chat with %s', botName)}
 						title={t('New chat')}
@@ -534,49 +534,49 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 						<Icon n="newchat" />
 					</button>
 				) : null}
-				<button type="button" class="da-header__btn" aria-label={t('Close help')} onClick={() => close('button')}>
+				<button type="button" class="flareo-header__btn" aria-label={t('Close help')} onClick={() => close('button')}>
 					<Icon n="close" />
 				</button>
 			</div>
 
 			{view === 'loading' ? (
-				<div class="da-body da-body--home da-center" role="status">
-					<span class="da-spinner" aria-hidden="true" />
-					<span class="da-sr">{t('Loading help')}</span>
+				<div class="flareo-body flareo-body--home flareo-center" role="status">
+					<span class="flareo-spinner" aria-hidden="true" />
+					<span class="flareo-sr">{t('Loading help')}</span>
 				</div>
 			) : view === 'error' ? (
-				<div class="da-body da-body--home da-center">
+				<div class="flareo-body flareo-body--home flareo-center">
 					<p role="alert">{t('Help couldn\'t load. Check your connection and try again.')}</p>
-					<button type="button" class="da-btn da-btn--secondary da-btn--sm" data-autofocus onClick={loadConfig}>
+					<button type="button" class="flareo-btn flareo-btn--secondary flareo-btn--sm" data-autofocus onClick={loadConfig}>
 						{t('Try again')}
 					</button>
 				</div>
 			) : view === 'off' ? (
-				<div class="da-body da-body--home da-center">
+				<div class="flareo-body flareo-body--home flareo-center">
 					<p data-autofocus tabIndex={-1}>
 						{t('Help isn\'t available right now. Please try again later.')}
 					</p>
 				</div>
 			) : !c ? null : view === 'home' ? (
 				<>
-					<div class="da-body da-body--home">
-						<div class="da-greeting">
-							<span class="da-eyebrow">{name}</span>
-							<p class="da-greeting__title">{c.greeting || t('Hi. How can we help?')}</p>
-							<p class="da-greeting__intro">{aiOn ? c.intro : t('Leave a message and the team will reply by email.')}</p>
+					<div class="flareo-body flareo-body--home">
+						<div class="flareo-greeting">
+							<span class="flareo-eyebrow">{name}</span>
+							<p class="flareo-greeting__title">{c.greeting || t('Hi. How can we help?')}</p>
+							<p class="flareo-greeting__intro">{aiOn ? c.intro : t('Leave a message and the team will reply by email.')}</p>
 						</div>
 						{humanCard ? (
 							<button
 								type="button"
-								class={`da-option da-option--human${handedOff ? ' da-option--continue' : ''}`}
+								class={`flareo-option flareo-option--human${handedOff ? ' flareo-option--continue' : ''}`}
 								data-fk="home-human"
 								data-autofocus
 								aria-label={handedOff ? `${humanTitle}: ${handedQuestion}` : teamLabel(c)}
 								onClick={() => (handedOff ? go('sent', 'home-human') : toHandoff('home-human'))}
 							>
-								<span class="da-option__text">
-									<span class="da-option__title">{humanTitle}</span>
-									<span class={`da-option__desc${handedOff ? ' da-option__desc--clip' : ''}`}>
+								<span class="flareo-option__text">
+									<span class="flareo-option__title">{humanTitle}</span>
+									<span class={`flareo-option__desc${handedOff ? ' flareo-option__desc--clip' : ''}`}>
 										{handedOff ? handedQuestion : humanText}
 									</span>
 								</span>
@@ -584,18 +584,18 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 								<Icon n="right" />
 							</button>
 						) : null}
-						{remyCard ? (
+						{botCard ? (
 							<button
 								type="button"
-								class={`da-option da-option--bot${aiConvo ? ' da-option--continue' : ''}`}
-								data-fk="home-remy"
+								class={`flareo-option flareo-option--bot${aiConvo ? ' flareo-option--continue' : ''}`}
+								data-fk="home-bot"
 								data-autofocus={humanCard ? undefined : true}
-								aria-label={aiConvo ? `${remyTitle}: ${lastQuestion}` : undefined}
-								onClick={() => (aiConvo ? go('chat', 'home-remy') : startBotChat())}
+								aria-label={aiConvo ? `${botTitle}: ${lastQuestion}` : undefined}
+								onClick={() => (aiConvo ? go('chat', 'home-bot') : startBotChat())}
 							>
-								<span class="da-option__text">
-									<span class="da-option__title">{remyTitle}</span>
-									<span class={`da-option__desc${aiConvo ? ' da-option__desc--clip' : ''}`}>{aiConvo ? lastQuestion : c.bot_card_text || t('Handles instant support')}</span>
+								<span class="flareo-option__text">
+									<span class="flareo-option__title">{botTitle}</span>
+									<span class={`flareo-option__desc${aiConvo ? ' flareo-option__desc--clip' : ''}`}>{aiConvo ? lastQuestion : c.bot_card_text || t('Handles instant support')}</span>
 								</span>
 								<BotAvatar size={28} />
 								<Icon n="right" />
@@ -654,21 +654,21 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 				/>
 			) : view === 'sent' && sent ? (
 				<>
-					<div class="da-body da-body--home">
-						<div class="da-end" role="status">
-							<span class="da-end__icon" aria-hidden="true">
+					<div class="flareo-body flareo-body--home">
+						<div class="flareo-end" role="status">
+							<span class="flareo-end__icon" aria-hidden="true">
 								<Icon n="check" />
 							</span>
-							<p class="da-end__title" data-autofocus tabIndex={-1}>
+							<p class="flareo-end__title" data-autofocus tabIndex={-1}>
 								{t('Message sent')}
 							</p>
-							<p class="da-end__text">
+							<p class="flareo-end__text">
 								{/* No visitor email in R1 (PLAN v1.6): the chat is the confirmation; support replies by email. */}
 								{/* translators: %s: the visitor's email address. */ t('We\'ll reply to %s by email.', '\u0000').split('\u0000').flatMap((part, i) => (i ? [<strong key="e">{sent.email}</strong>, part] : [part]))}
 							</p>
 							<button
 								type="button"
-								class="da-btn da-btn--secondary da-btn--sm"
+								class="flareo-btn flareo-btn--secondary flareo-btn--sm"
 								onClick={() => {
 									history.current = [];
 									returnFocus.current = 'home-human';
@@ -683,11 +683,11 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 				</>
 			) : null}
 			{gate ? (
-				<div class="da-gate" role="group" aria-labelledby="da-gate-t">
-					<p class="da-notice__title" id="da-gate-t">
+				<div class="flareo-gate" role="group" aria-labelledby="flareo-gate-t">
+					<p class="flareo-notice__title" id="flareo-gate-t">
 						{t('Quick check')}
 					</p>
-					<p class="da-notice__text">{t('Confirm you\'re a person to start the chat.')}</p>
+					<p class="flareo-notice__text">{t('Confirm you\'re a person to start the chat.')}</p>
 					<Challenge
 						scheme={ctx.host.getAttribute('data-scheme') === 'light' ? 'light' : 'dark'}
 						onToken={(t) => {
@@ -713,7 +713,7 @@ function Privacy({ text, url }: { text: string; url: string }) {
 	const href = url ? safeHref(url) : null;
 	if (!text && !href) return null;
 	return (
-		<p class="da-privacy" id="da-privacy">
+		<p class="flareo-privacy" id="flareo-privacy">
 			{text}
 			{href ? (
 				<>
@@ -727,10 +727,10 @@ function Privacy({ text, url }: { text: string; url: string }) {
 
 function Footer({ privacy, url, children, count }: { privacy: string; url: string; children?: JSX.Element | null | (JSX.Element | null)[]; count?: number }) {
 	return (
-		<div class="da-footer">
+		<div class="flareo-footer">
 			{children}
 			{count !== undefined && count >= MAX_TEXT - 200 ? (
-				<p class="da-privacy da-count" aria-live="polite">
+				<p class="flareo-privacy flareo-count" aria-live="polite">
 					{count}/{MAX_TEXT}
 				</p>
 			) : (
@@ -786,7 +786,7 @@ function Composer(props: {
 	return (
 		<>
 		<form
-			class={`da-composer${locked ? ' da-composer--disabled' : ''}`}
+			class={`flareo-composer${locked ? ' flareo-composer--disabled' : ''}`}
 			onSubmit={submit}
 			onKeyDown={(e) => {
 				// Escape stops dictation first; the panel closes only on the next Escape.
@@ -797,20 +797,20 @@ function Composer(props: {
 				}
 			}}
 		>
-			<label class="da-sr" for="da-q">
+			<label class="flareo-sr" for="flareo-q">
 				{placeholder}
 			</label>
 			<textarea
-				id="da-q"
+				id="flareo-q"
 				ref={ref}
-				class="da-composer__input"
+				class="flareo-composer__input"
 				data-autofocus
 				rows={1}
 				maxLength={MAX_TEXT}
 				placeholder={locked ? lockText : placeholder}
 				value={text}
 				disabled={locked}
-				aria-describedby="da-privacy"
+				aria-describedby="flareo-privacy"
 				onInput={(e) => {
 					const v = (e.target as HTMLTextAreaElement).value;
 					setText(v);
@@ -825,7 +825,7 @@ function Composer(props: {
 			{mic ? (
 				<button
 					type="button"
-					class="da-composer__mic"
+					class="flareo-composer__mic"
 					aria-label={dictation.listening ? t('Stop dictation') : t('Dictate your question')}
 					aria-pressed={dictation.listening}
 					disabled={locked}
@@ -834,17 +834,17 @@ function Composer(props: {
 					<Icon n="mic" />
 				</button>
 			) : null}
-			<button type="submit" class="da-composer__send" aria-label={t('Send')} disabled={busy || locked || !text.trim()}>
+			<button type="submit" class="flareo-composer__send" aria-label={t('Send')} disabled={busy || locked || !text.trim()}>
 				<Icon n="send" />
 			</button>
 		</form>
 		{mic || dictation.message ? (
 			<>
-				<p class="da-sr" aria-live="polite">
+				<p class="flareo-sr" aria-live="polite">
 					{dictation.status}
 				</p>
 				{dictation.message ? (
-					<p class="da-voice-msg" role="status">
+					<p class="flareo-voice-msg" role="status">
 						{dictation.message}
 					</p>
 				) : null}
@@ -876,7 +876,7 @@ function Chat(props: {
 	const nearBottom = useRef(true);
 	const locked = lockedUntil > Date.now();
 	const last = messages[messages.length - 1];
-	// A new Remy chat shows only the intro: no question yet, so "Ask a question" until the first visitor message.
+	// A new the bot chat shows only the intro: no question yet, so "Ask a question" until the first visitor message.
 	const asked = messages.some((m) => m.sender === 'visitor');
 	const limitMsg = [...messages].reverse().find((m) => m.card === 'limit');
 
@@ -893,51 +893,51 @@ function Chat(props: {
 		}
 		if (!nearBottom.current) return;
 		// While streaming, follow the text but never scroll the start of the answer out of view.
-		const live = body.querySelector<HTMLElement>('.da-stream');
+		const live = body.querySelector<HTMLElement>('.flareo-stream');
 		if (live) {
 			body.scrollTop = Math.min(body.scrollHeight - body.clientHeight, live.offsetTop - 16);
 			return;
 		}
-		const el = body.querySelector<HTMLElement>('.da-log > :last-child');
-		if (el && !busy && el.classList.contains('da-msg--ai') && el.offsetHeight > body.clientHeight - 48) body.scrollTop = el.offsetTop - 16;
+		const el = body.querySelector<HTMLElement>('.flareo-log > :last-child');
+		if (el && !busy && el.classList.contains('flareo-msg--ai') && el.offsetHeight > body.clientHeight - 48) body.scrollTop = el.offsetTop - 16;
 		else body.scrollTop = body.scrollHeight;
 	}, [messages.length, busy, stream]);
 
 	return (
 		<>
 			<div
-				class="da-body"
+				class="flareo-body"
 				ref={bodyRef}
 				onScroll={(e) => {
 					const b = e.currentTarget as HTMLDivElement;
 					nearBottom.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80;
 				}}
 			>
-				<div class="da-log" role="log" aria-live="polite" aria-relevant="additions" aria-label={t('Conversation')}>
+				<div class="flareo-log" role="log" aria-live="polite" aria-relevant="additions" aria-label={t('Conversation')}>
 					{messages.map((m) => (
 						<Message key={m.id} m={m} isNew={fresh.has(m.id)} human={human} busy={busy} onRetry={onRetry} onHuman={onHuman} />
 					))}
 				</div>
 				{busy && stream ? (
-					<div class="da-msg da-msg--ai da-stream" aria-busy="true">
+					<div class="flareo-msg flareo-msg--ai flareo-stream" aria-busy="true">
 						<AiLabel />
 						{/* Plain text only while streaming: links are validated at the end (§8.3). */}
-						<div class="da-msg__body da-stream__text">{stream}</div>
+						<div class="flareo-msg__body flareo-stream__text">{stream}</div>
 					</div>
 				) : busy ? (
-					<div class="da-msg da-msg--ai" aria-hidden="true">
+					<div class="flareo-msg flareo-msg--ai" aria-hidden="true">
 						<AiLabel />
-						<span class="da-typing-row">
-							<span class="da-typing">
+						<span class="flareo-typing-row">
+							<span class="flareo-typing">
 								<i />
 								<i />
 								<i />
 							</span>
-							{slow ? <span class="da-typing__slow">{t('Still reading the docs…')}</span> : null}
+							{slow ? <span class="flareo-typing__slow">{t('Still reading the docs…')}</span> : null}
 						</span>
 					</div>
 				) : null}
-				<span class="da-sr" role="status">
+				<span class="flareo-sr" role="status">
 					{busy ? t('The assistant is writing an answer') : ''}
 				</span>
 			</div>
@@ -973,13 +973,13 @@ function Message(props: {
 
 	if (m.card === 'limit') {
 		return (
-			<div class="da-notice da-notice--warning" role={alertRole}>
+			<div class="flareo-notice flareo-notice--warning" role={alertRole}>
 				<Icon n="clock" />
-				<p class="da-notice__title">{t('You\'ve reached the question limit')}</p>
-				<p class="da-notice__text">{limitText(m).body}</p>
+				<p class="flareo-notice__title">{t('You\'ve reached the question limit')}</p>
+				<p class="flareo-notice__text">{limitText(m).body}</p>
 				{human ? (
-					<div class="da-notice__actions">
-						<button type="button" class="da-btn da-btn--secondary da-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
+					<div class="flareo-notice__actions">
+						<button type="button" class="flareo-btn flareo-btn--secondary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
 							{t('Talk to a human')}
 						</button>
 					</div>
@@ -989,13 +989,13 @@ function Message(props: {
 	}
 	if (m.card === 'down') {
 		return (
-			<div class="da-notice da-notice--danger" role={alertRole}>
+			<div class="flareo-notice flareo-notice--danger" role={alertRole}>
 				<Icon n="alert" />
-				<p class="da-notice__title">{t('The assistant is unavailable right now')}</p>
-				<p class="da-notice__text">{human ? t('You can still reach a person. We\'ll reply by email.') : t('Please try again later.')}</p>
+				<p class="flareo-notice__title">{t('The assistant is unavailable right now')}</p>
+				<p class="flareo-notice__text">{human ? t('You can still reach a person. We\'ll reply by email.') : t('Please try again later.')}</p>
 				{human ? (
-					<div class="da-notice__actions">
-						<button type="button" class="da-btn da-btn--primary da-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
+					<div class="flareo-notice__actions">
+						<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
 							{t('Talk to a human')}
 						</button>
 					</div>
@@ -1006,14 +1006,14 @@ function Message(props: {
 
 	if (m.sender === 'visitor') {
 		return (
-			<div class="da-msg da-msg--visitor">
-				<span class="da-sr">{t('You:')}{ ' ' }</span>
-				<div class="da-msg__body">{m.body}</div>
+			<div class="flareo-msg flareo-msg--visitor">
+				<span class="flareo-sr">{t('You:')}{ ' ' }</span>
+				<div class="flareo-msg__body">{m.body}</div>
 				{m.failed ? (
-					<p class="da-msg__meta da-msg__meta--error" role={alertRole}>
+					<p class="flareo-msg__meta flareo-msg__meta--error" role={alertRole}>
 						<Icon n="alert" />
 						{m.busy ? /* translators: %s: the bot's name. */ t('%s is busy, try again in a few seconds.', botName) : t('Not sent.')}
-						<button type="button" class="da-link-btn" disabled={busy} onClick={() => onRetry(m)}>
+						<button type="button" class="flareo-link-btn" disabled={busy} onClick={() => onRetry(m)}>
 							{t('Try again')}
 						</button>
 					</p>
@@ -1022,17 +1022,17 @@ function Message(props: {
 		);
 	}
 
-	if (m.sender === 'system') return <p class="da-system">{m.body}</p>;
+	if (m.sender === 'system') return <p class="flareo-system">{m.body}</p>;
 
 	if (m.partial) {
 		return (
-			<div class="da-msg da-msg--ai da-msg--partial">
+			<div class="flareo-msg flareo-msg--ai flareo-msg--partial">
 				<AiLabel />
-				<div class="da-msg__body da-stream__text">{m.body}</div>
-				<p class="da-msg__meta da-msg__meta--error" role={alertRole}>
+				<div class="flareo-msg__body flareo-stream__text">{m.body}</div>
+				<p class="flareo-msg__meta flareo-msg__meta--error" role={alertRole}>
 					<Icon n="alert" />
 					{t('Not finished.')}
-					<button type="button" class="da-link-btn" disabled={busy} onClick={() => onRetry(m)}>
+					<button type="button" class="flareo-link-btn" disabled={busy} onClick={() => onRetry(m)}>
 						{t('Try again')}
 					</button>
 				</p>
@@ -1045,20 +1045,20 @@ function Message(props: {
 	// §10b: a link in the text is clickable only if the server listed it, or it's on the site's own host.
 	const scope = { allowed: new Set(links.map((l) => linkKey(l.href!))), host: siteHost };
 	return (
-		<div class={`da-msg da-msg--${m.sender}${m.intro ? ' da-msg--intro' : ''}`}>
-			{m.sender === 'agent' ? <span class="da-msg__label">{t('Support')}</span> : <AiLabel />}
-			<div class="da-msg__body">
+		<div class={`flareo-msg flareo-msg--${m.sender}${m.intro ? ' flareo-msg--intro' : ''}`}>
+			{m.sender === 'agent' ? <span class="flareo-msg__label">{t('Support')}</span> : <AiLabel />}
+			<div class="flareo-msg__body">
 				<Markdown text={m.body} scope={scope} />
 			</div>
 			{links.length ? (
-				<div class="da-sources">
-					<span class="da-msg__label">{t('From the docs')}</span>
-					<ul class="da-sources__list">
+				<div class="flareo-sources">
+					<span class="flareo-msg__label">{t('From the docs')}</span>
+					<ul class="flareo-sources__list">
 						{links.map((l) => (
 							<li key={l.href}>
-								<a class="da-chip" href={l.href!}>
+								<a class="flareo-chip" href={l.href!}>
 									<Icon n="doc" />
-									<span class="da-chip__title">{l.title || l.href}</span>
+									<span class="flareo-chip__title">{l.title || l.href}</span>
 								</a>
 							</li>
 						))}
@@ -1066,11 +1066,11 @@ function Message(props: {
 				</div>
 			) : null}
 			{(m.notInDocs || m.handoffRequested) && human ? (
-				<div class={`da-notice${m.handoffRequested ? ' da-notice--request' : ''}`}>
+				<div class={`flareo-notice${m.handoffRequested ? ' flareo-notice--request' : ''}`}>
 					<Icon n="person" />
 					{/* §8.7 v1.14: a request for a person wins over not-in-docs (both can be set). */}
-					<p class="da-notice__title">{m.handoffRequested ? t('Talk to a human') : t('Talk to a human?')}</p>
-					<p class="da-notice__text">
+					<p class="flareo-notice__title">{m.handoffRequested ? t('Talk to a human') : t('Talk to a human?')}</p>
+					<p class="flareo-notice__text">
 						{/* Plan v1.6.1: with doc links the answer may be right (marker misfire), so don't claim it isn't in the docs. */}
 						{m.handoffRequested
 							? t('Send your question to the team and we\'ll reply by email.')
@@ -1078,8 +1078,8 @@ function Message(props: {
 								? t('Need more than the docs? Send it to the team and we\'ll reply by email.')
 								: t('Your question isn\'t in the docs. Send it to the team and we\'ll reply by email.')}
 					</p>
-					<div class="da-notice__actions">
-						<button type="button" class="da-btn da-btn--primary da-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
+					<div class="flareo-notice__actions">
+						<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
 							{t('Talk to a human')}
 						</button>
 					</div>
@@ -1124,7 +1124,7 @@ function Handoff(props: {
 
 	function focusFirst(e: Partial<Record<Field, string>>) {
 		const f = FIELDS.find((k) => e[k]);
-		if (f) requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>(`#da-${f}`)?.focus());
+		if (f) requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>(`#flareo-${f}`)?.focus());
 	}
 
 	async function onSubmit(ev: Event) {
@@ -1190,24 +1190,24 @@ function Handoff(props: {
 			if (shown) setErrors((o) => ({ ...o, [f]: check(f, v) }));
 		};
 		return (
-			<div class="da-field">
-				<label class="da-label" for={`da-${f}`}>
+			<div class="flareo-field">
+				<label class="flareo-label" for={`flareo-${f}`}>
 					{label}
 				</label>
 				{input({
-					id: `da-${f}`,
-					class: 'da-input',
+					id: `flareo-${f}`,
+					class: 'flareo-input',
 					value: values[f],
 					required: true,
 					readOnly: sending,
 					'data-autofocus': f === 'name' ? true : undefined,
 					'aria-invalid': err ? 'true' : undefined,
-					'aria-describedby': err ? `da-${f}-err` : undefined,
+					'aria-describedby': err ? `flareo-${f}-err` : undefined,
 					onInput: (e: Event) => update((e.target as HTMLInputElement).value),
 					onBlur: (e: Event) => shown && update((e.target as HTMLInputElement).value),
 				})}
 				{err ? (
-					<p class="da-error" id={`da-${f}-err`}>
+					<p class="flareo-error" id={`flareo-${f}-err`}>
 						<Icon n="alert" />
 						{err}
 					</p>
@@ -1218,28 +1218,28 @@ function Handoff(props: {
 
 	return (
 		<>
-			<div class="da-body da-body--home">
-				<form class="da-form" id="da-form" ref={formRef} onSubmit={onSubmit} noValidate>
-					<p class="da-greeting__intro">{t('Leave your details and the team will reply by email.')}</p>
+			<div class="flareo-body flareo-body--home">
+				<form class="flareo-form" id="flareo-form" ref={formRef} onSubmit={onSubmit} noValidate>
+					<p class="flareo-greeting__intro">{t('Leave your details and the team will reply by email.')}</p>
 					{field('name', t('Name'), (p) => <input {...p} type="text" autocomplete="name" maxLength={100} />)}
 					{field('email', t('Email'), (p) => <input {...p} type="email" autocomplete="email" inputMode="email" maxLength={190} spellcheck={false} />)}
 					{field('text', t('Message'), (p) => <textarea {...p} maxLength={MAX_TEXT} />)}
-					{hasChat ? <p class="da-hint">{t('We\'ll include your chat with the assistant, so you don\'t have to repeat it.')}</p> : null}
-					<div class="da-hp" aria-hidden="true">
-						<label for="da-website">{t('Website')}</label>
-						<input id="da-website" name="website" type="text" tabIndex={-1} autocomplete="off" value={website} onInput={(e) => setWebsite((e.target as HTMLInputElement).value)} />
+					{hasChat ? <p class="flareo-hint">{t('We\'ll include your chat with the assistant, so you don\'t have to repeat it.')}</p> : null}
+					<div class="flareo-hp" aria-hidden="true">
+						<label for="flareo-website">{t('Website')}</label>
+						<input id="flareo-website" name="website" type="text" tabIndex={-1} autocomplete="off" value={website} onInput={(e) => setWebsite((e.target as HTMLInputElement).value)} />
 					</div>
 					{turnstileKey ? <Challenge key={challengeKey} onToken={setToken} onUnavailable={() => setUnavailable(true)} scheme={scheme} /> : null}
 					{notice ? (
-						<div class={`da-notice da-notice--${notice.tone}`} role="alert">
+						<div class={`flareo-notice flareo-notice--${notice.tone}`} role="alert">
 							<Icon n={notice.tone === 'warning' ? 'clock' : 'alert'} />
-							<p class="da-notice__text">{notice.text}</p>
+							<p class="flareo-notice__text">{notice.text}</p>
 						</div>
 					) : null}
 				</form>
 			</div>
 			<Footer privacy={privacy} url={config.privacy_url}>
-				<button type="submit" form="da-form" class="da-btn da-btn--primary da-btn--block" aria-disabled={sending ? 'true' : undefined}>
+				<button type="submit" form="flareo-form" class="flareo-btn flareo-btn--primary flareo-btn--block" aria-disabled={sending ? 'true' : undefined}>
 					{sending ? t('Sending…') : t('Send message')}
 				</button>
 			</Footer>
@@ -1273,14 +1273,14 @@ function Team({ config }: { config: SiteConfig }) {
 	const [broken, setBroken] = useState<Record<number, true>>({});
 	if (!team.length) return null; // after the hook, so hooks keep their order
 	return (
-		<span class="da-team" aria-hidden="true">
+		<span class="flareo-team" aria-hidden="true">
 			{shown.map((m, i) => {
 				const src = m.avatar_url && !broken[i] ? safeHref(m.avatar_url) : null;
 				const style = { zIndex: String(10 - i) }; // the first-picked sits on top
 				return src ? (
 					<img
 						key={i}
-						class="da-team__a"
+						class="flareo-team__a"
 						src={src}
 						alt=""
 						width={28}
@@ -1291,12 +1291,12 @@ function Team({ config }: { config: SiteConfig }) {
 						onError={() => setBroken((b) => ({ ...b, [i]: true }))}
 					/>
 				) : (
-					<span key={i} class="da-team__a da-team__i" style={style}>
+					<span key={i} class="flareo-team__a flareo-team__i" style={style}>
 						{Array.from(m.name.trim())[0].toUpperCase()}
 					</span>
 				);
 			})}
-			{more > 0 ? <span class="da-team__a da-team__more">+{more}</span> : null}
+			{more > 0 ? <span class="flareo-team__a flareo-team__more">+{more}</span> : null}
 		</span>
 	);
 }
@@ -1342,9 +1342,9 @@ function Challenge({ onToken, onUnavailable, scheme }: { onToken: (token: string
 		};
 	}, []);
 	return (
-		<div class="da-challenge">
-			<div ref={el} class="da-challenge__box" />
-			{failed ? <p class="da-hint">{t('The security check couldn\'t load. You can still send your message.')}</p> : null}
+		<div class="flareo-challenge">
+			<div ref={el} class="flareo-challenge__box" />
+			{failed ? <p class="flareo-hint">{t('The security check couldn\'t load. You can still send your message.')}</p> : null}
 		</div>
 	);
 }

@@ -20,19 +20,19 @@ export interface Brand {
 	text_light?: string;
 	text_dark?: string;
 	/** Launcher icon (#41): "assistant" (the plugin mark, default), "chat", "sparkles" or "help". */
-	/** Remy's icon everywhere he appears (plan §8.8); `image` = the uploaded bot_avatar (bot_avatar_url). */
-	launcher_icon?: 'assistant' | 'remy' | 'chat' | 'sparkles' | 'help' | 'image';
+	/** The bot's icon everywhere he appears (plan §8.8); `image` = the uploaded bot_avatar (bot_avatar_url). */
+	launcher_icon?: 'assistant' | 'face' | 'chat' | 'sparkles' | 'help' | 'image';
 }
 
-/** Inline data the plugin prints before widget.js (window.SigmaWidget). Cache-safe: no nonce, nothing per user. */
+/** Inline data the plugin prints before widget.js (window.FlareoWidget). Cache-safe: no nonce, nothing per user. */
 export interface BootData {
-	/** REST base, e.g. https://site/wp-json/sigma/v1/ */
+	/** REST base, e.g. https://site/wp-json/p21-flareo/v1/ */
 	root: string;
 	/** §19.4: dictation allowed (inline, so the composer knows before /config). */
 	voice_input?: boolean;
 	/** §8.5: the AI's name, the launcher teaser and the beacon pulse travel inline (no REST before opening). */
 	bot_name?: string;
-	/** §8.6: the uploaded Remy avatar (local copy), or empty for the default inline SVG; the teaser shows it before any REST call. */
+	/** §8.6: the uploaded the bot avatar (local copy), or empty for the default inline SVG; the teaser shows it before any REST call. */
 	bot_avatar_url?: string;
 	teaser?: { enabled?: boolean; text?: string };
 	pulse?: boolean;
@@ -44,8 +44,8 @@ export interface BootData {
 	accent?: string;
 	/**
 	 * Admin live preview only (Settings → Bubble). Never printed on the site. When set, the widget mounts like on the site (or inside
-	 * #da-preview-stage if the page has one), opens the panel, takes this as its /config, sends nothing to the server (placeholder
-	 * answers), stores nothing, and redraws on the window event "sigma:preview" (detail: SiteConfig).
+	 * #flareo-preview-stage if the page has one), opens the panel, takes this as its /config, sends nothing to the server (placeholder
+	 * answers), stores nothing, and redraws on the window event "flareo:preview" (detail: SiteConfig).
 	 */
 	preview?: SiteConfig;
 }
@@ -67,7 +67,7 @@ export interface SiteConfig {
 	retention_days: number;
 	/** R2; R1 always 0. */
 	agents_online: number;
-	/** §8.5: the AI's name, "Remy" by default. */
+	/** §8.5: the AI's name, "the bot" by default. */
 	bot_name?: string;
 	/** §8.6 (placeholders already replaced by the server). */
 	bot_avatar_url?: string;
@@ -105,7 +105,7 @@ export interface ChatMessage {
 	sender: Sender;
 	body: string;
 	links?: DocLink[];
-	/** §8.6: Remy's intro, rendered by the widget at the start of a new AI chat; never sent or stored server-side. */
+	/** §8.6: the bot's intro, rendered by the widget at the start of a new AI chat; never sent or stored server-side. */
 	intro?: boolean;
 	/** AI answer the docs didn't cover → "Talk to a human?" card. */
 	notInDocs?: boolean;
@@ -132,8 +132,8 @@ export interface MountContext {
 	host: HTMLElement;
 	launcher: HTMLButtonElement;
 	boot: BootData;
-	/** Remy's icon (plan §8.8), the one painter shared with the launcher and the teaser. */
-	paintRemy(el: HTMLElement, name?: string | null, url?: string | null): void;
+	/** The bot's icon (plan §8.8), the one painter shared with the launcher and the teaser. */
+	paintBotIcon(el: HTMLElement, name?: string | null, url?: string | null): void;
 	/** Re-resolve light/dark (after brand.scheme arrives from /config). */
 	setScheme(pref: Brand['scheme']): void;
 }

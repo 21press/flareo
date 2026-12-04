@@ -2,15 +2,15 @@
 /**
  * Retention purge, personal data exporter and eraser, privacy policy text (§11).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Privacy;
+namespace P21\Flareo\Privacy;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Settings;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
 final class Privacy {
 
 	/** A follow-up purge run when one run had more to delete than its bound. */
-	public const CRON_MORE = 'delta_assistant_purge_more';
+	public const CRON_MORE = 'p21_flareo_purge_more';
 
 
 	/**
@@ -77,8 +77,8 @@ final class Privacy {
 	 * @return array<string, mixed>
 	 */
 	public static function register_exporter( array $exporters ): array {
-		$exporters['sigma'] = array(
-			'exporter_friendly_name' => __( 'Sigma chats', 'sigma' ),
+		$exporters['flareo'] = array(
+			'exporter_friendly_name' => __( 'Flareo AI chats', 'flareo' ),
 			'callback'               => array( self::class, 'export' ),
 		);
 		return $exporters;
@@ -91,8 +91,8 @@ final class Privacy {
 	 * @return array<string, mixed>
 	 */
 	public static function register_eraser( array $erasers ): array {
-		$erasers['sigma'] = array(
-			'eraser_friendly_name' => __( 'Sigma chats', 'sigma' ),
+		$erasers['flareo'] = array(
+			'eraser_friendly_name' => __( 'Flareo AI chats', 'flareo' ),
 			'callback'             => array( self::class, 'erase' ),
 		);
 		return $erasers;
@@ -121,28 +121,28 @@ final class Privacy {
 				}
 			}
 			$data[] = array(
-				'group_id'    => 'sigma',
-				'group_label' => __( 'Help chats', 'sigma' ),
-				'item_id'     => 'sigma-' . $conversation['uuid'],
+				'group_id'    => 'flareo',
+				'group_label' => __( 'Help chats', 'flareo' ),
+				'item_id'     => 'flareo-' . $conversation['uuid'],
 				'data'        => array(
 					array(
-						'name'  => __( 'Name', 'sigma' ),
+						'name'  => __( 'Name', 'flareo' ),
 						'value' => (string) $conversation['visitor_name'],
 					),
 					array(
-						'name'  => __( 'Email', 'sigma' ),
+						'name'  => __( 'Email', 'flareo' ),
 						'value' => (string) $conversation['visitor_email'],
 					),
 					array(
-						'name'  => __( 'Started', 'sigma' ),
+						'name'  => __( 'Started', 'flareo' ),
 						'value' => (string) $conversation['created_at'] . ' UTC',
 					),
 					array(
-						'name'  => __( 'Page', 'sigma' ),
+						'name'  => __( 'Page', 'flareo' ),
 						'value' => (string) $conversation['page_url'],
 					),
 					array(
-						'name'  => __( 'Transcript', 'sigma' ),
+						'name'  => __( 'Transcript', 'flareo' ),
 						'value' => implode( "\n", $transcript ),
 					),
 				),
@@ -187,10 +187,10 @@ final class Privacy {
 		$days = (int) Settings::get( 'retention_days' );
 		$text = '<p>' . sprintf(
 			/* translators: 1: AI provider, 2: days. */
-			esc_html__( 'Our help chat answers questions with AI using our public documentation. The text you type in the chat is sent to %1$s, which processes it on our behalf to write an answer; your name and email are not sent to them. Chats are stored on this site for %2$d days after the last message, then deleted.', 'sigma' ),
+			esc_html__( 'Our help chat answers questions with AI using our public documentation. The text you type in the chat is sent to %1$s, which processes it on our behalf to write an answer; your name and email are not sent to them. Chats are stored on this site for %2$d days after the last message, then deleted.', 'flareo' ),
 			esc_html( $provider ),
 			$days
-		) . '</p>' . ( Settings::get( 'voice_input' ) ? '<p>' . esc_html__( 'You can dictate a question instead of typing it. Your browser turns your speech into text; in some browsers (such as Chrome and Edge) the audio is sent to the browser maker\'s speech service (Google or Microsoft) for this. This site never receives the audio, only the text you choose to send.', 'sigma' ) . '</p>' : '' ) . '<p>' . esc_html__( 'If you ask to talk to a human, we store your name and email with the chat and email the conversation to our support team, who reply to you by email. You can ask us to export or erase your chats.', 'sigma' ) . '</p><p>' . esc_html__( 'While you chat, your browser keeps the conversation in this tab\'s session storage so it stays visible as you move between pages. It is removed when you close the tab.', 'sigma' ) . '</p>';
-		wp_add_privacy_policy_content( __( 'Sigma', 'sigma' ), wp_kses_post( $text ) );
+		) . '</p>' . ( Settings::get( 'voice_input' ) ? '<p>' . esc_html__( 'You can dictate a question instead of typing it. Your browser turns your speech into text; in some browsers (such as Chrome and Edge) the audio is sent to the browser maker\'s speech service (Google or Microsoft) for this. This site never receives the audio, only the text you choose to send.', 'flareo' ) . '</p>' : '' ) . '<p>' . esc_html__( 'If you ask to talk to a human, we store your name and email with the chat and email the conversation to our support team, who reply to you by email. You can ask us to export or erase your chats.', 'flareo' ) . '</p><p>' . esc_html__( 'While you chat, your browser keeps the conversation in this tab\'s session storage so it stays visible as you move between pages. It is removed when you close the tab.', 'flareo' ) . '</p>';
+		wp_add_privacy_policy_content( __( 'Flareo AI', 'flareo' ), wp_kses_post( $text ) );
 	}
 }

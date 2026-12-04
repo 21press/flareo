@@ -1,7 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 
-const NS = '/sigma/v1';
+const NS = '/p21-flareo/v1';
 
 /** A REST error as WordPress returns it. */
 export interface ApiError {
@@ -21,7 +21,7 @@ export const GET_TIMEOUT = 15000;
 export function get< T >( path: string ): Promise< T > {
 	return new Promise< T >( ( resolve, reject ) => {
 		const timer = window.setTimeout(
-			() => reject( { code: 'timeout', message: __( 'The server did not answer within 15 seconds.', 'sigma' ) } as ApiError ),
+			() => reject( { code: 'timeout', message: __( 'The server did not answer within 15 seconds.', 'flareo' ) } as ApiError ),
 			GET_TIMEOUT
 		);
 		apiFetch< T >( { path: NS + path } ).then(
@@ -57,15 +57,15 @@ export function errorField( e: unknown ): string {
 
 export function errorText( e: unknown ): string {
 	const err = e as ApiError;
-	return err && err.message ? err.message : __( 'Something went wrong.', 'sigma' );
+	return err && err.message ? err.message : __( 'Something went wrong.', 'flareo' );
 }
 
 /**
- * A wp-admin page URL. `SigmaAdmin.adminUrl` is `admin_url( 'admin.php' )`, so the query goes straight
+ * A wp-admin page URL. `FlareoAdmin.adminUrl` is `admin_url( 'admin.php' )`, so the query goes straight
  * after it; a base that ends in `/` (older builds) gets `admin.php` added.
  */
 export function adminPage( page: string, extra: Record< string, string | number > = {} ): string {
-	const base = window.SigmaAdmin.adminUrl;
+	const base = window.FlareoAdmin.adminUrl;
 	const php = /admin\.php$/.test( base ) ? base : `${ base.replace( /\/?$/, '/' ) }admin.php`;
 	const q = new URLSearchParams( { page, ...Object.fromEntries( Object.entries( extra ).map( ( [ k, v ] ) => [ k, String( v ) ] ) ) } );
 	return `${ php }?${ q.toString() }`;

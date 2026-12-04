@@ -2,17 +2,17 @@
 /**
  * AI usage and estimated cost, per month (§10, plan v1.6: no spend cap).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma;
+namespace P21\Flareo;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Counts tokens and the estimated cost of each AI call in `delta_assistant_usage_{YYYYMM}`, for
+ * Counts tokens and the estimated cost of each AI call in `p21_flareo_usage_{YYYYMM}`, for
  * Settings (this month and last month). It never turns the AI off: the owner chose no cap; the rate
  * limits and the provider account's own limit bound abuse.
  */
@@ -24,7 +24,7 @@ final class Usage {
 	 * @param string|null $month YYYYMM; this month when null.
 	 */
 	public static function option( ?string $month = null ): string {
-		return 'delta_assistant_usage_' . ( $month ?? gmdate( 'Ym' ) );
+		return 'p21_flareo_usage_' . ( $month ?? gmdate( 'Ym' ) );
 	}
 
 	/**

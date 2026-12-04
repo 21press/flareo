@@ -1,22 +1,22 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Usage;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
-use TwentyOnePress\Sigma\Widget;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Usage;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Widget;
 
 /**
  * The visitor API (§8, §8.1), the kill switch, admins-only mode and the spend cap.
  *
- * @covers \TwentyOnePress\Sigma\Rest\Visitor_Controller
- * @covers \TwentyOnePress\Sigma\AI\Answerer
+ * @covers \P21\Flareo\Rest\Visitor_Controller
+ * @covers \P21\Flareo\AI\Answerer
  */
 final class Visitor_Controller_Test extends Integration_Test_Case {
 
@@ -39,7 +39,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 	}
 
 	public function test_bot_name_teaser_and_pulse_reach_the_page_config_and_prompt(): void {
-		$this->assertSame( 'Sigma', $this->rest( 'GET', '/config' )->get_data()['bot_name'], 'default' );
+		$this->assertSame( 'Assistant', $this->rest( 'GET', '/config' )->get_data()['bot_name'], 'default' );
 		$this->settings(
 			array(
 				'bot_name'       => 'Ada',
@@ -49,20 +49,20 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		$this->assertSame( 'Ada', $this->rest( 'GET', '/config' )->get_data()['bot_name'] );
 
 		// The inline data carries them, so nothing calls REST before the chat opens (§8.5).
-		$build = P21_SIGMA_DIR . '/build/widget/widget.js';
+		$build = P21_FLAREO_DIR . '/build/widget/widget.js';
 		$made  = false;
 		if ( ! is_readable( $build ) ) {
 			wp_mkdir_p( dirname( $build ) );
 			file_put_contents( $build, '/* test */' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 			$made = true;
 		}
-		\TwentyOnePress\Sigma\Widget::enqueue();
-		$before = (array) wp_scripts()->get_data( \TwentyOnePress\Sigma\Widget::HANDLE, 'before' );
+		\P21\Flareo\Widget::enqueue();
+		$before = (array) wp_scripts()->get_data( \P21\Flareo\Widget::HANDLE, 'before' );
 		if ( $made ) {
 			wp_delete_file( $build );
 		}
 		$inline = (string) end( $before );
-		$data   = json_decode( (string) preg_replace( '/^window\.SigmaWidget=|;$/', '', $inline ), true );
+		$data   = json_decode( (string) preg_replace( '/^window\.FlareoWidget=|;$/', '', $inline ), true );
 		$this->assertSame( 'Ada', $data['bot_name'] );
 		$this->assertSame(
 			array(
@@ -73,13 +73,13 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		);
 		$this->assertFalse( $data['pulse'] );
 
-		$this->assertStringContainsString( "Your name is Ada. You are the AI assistant for", \TwentyOnePress\Sigma\AI\Answerer::rules() );
-		$this->assertStringContainsString( 'say you are an AI assistant', \TwentyOnePress\Sigma\AI\Answerer::rules() );
+		$this->assertStringContainsString( "Your name is Ada. You are the AI assistant for", \P21\Flareo\AI\Answerer::rules() );
+		$this->assertStringContainsString( 'say you are an AI assistant', \P21\Flareo\AI\Answerer::rules() );
 	}
 
 	public function test_a_visitor_asks_and_gets_a_doc_link(): void {
 		[ $uuid, $token ] = $this->conversation();
-		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How do I switch on snippets?' ), array( 'X-DA-Token' => $token ) );
+		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How do I switch on snippets?' ), array( 'X-Flareo-Token' => $token ) );
 		$this->assertSame( 200, $response->get_status() );
 		$data = $response->get_data();
 		$this->assertTrue( $data['answered'] );
@@ -90,14 +90,14 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 
 	public function test_not_in_the_docs_is_answered_false_without_the_marker(): void {
 		[ $uuid, $token ] = $this->conversation();
-		$data             = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'capital of peru' ), array( 'X-DA-Token' => $token ) )->get_data();
+		$data             = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'capital of peru' ), array( 'X-Flareo-Token' => $token ) )->get_data();
 		$this->assertFalse( $data['answered'] );
 		$this->assertStringNotContainsString( '[[NOT_IN_DOCS]]', $data['message']['body'], 'the marker never reaches the visitor' );
 	}
 
 	public function test_handoff_requested_is_true_only_when_the_visitor_asks_for_a_human(): void {
 		[ $uuid, $token ] = $this->conversation();
-		$ask              = fn( string $text ) => $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => $text ), array( 'X-DA-Token' => $token ) )->get_data();
+		$ask              = fn( string $text ) => $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => $text ), array( 'X-Flareo-Token' => $token ) )->get_data();
 
 		$doc = $ask( 'How do I switch on snippets?' );
 		$this->assertFalse( $doc['handoff_requested'], 'an answered doc question: no offer' );
@@ -110,7 +110,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		$this->assertFalse( $offtopic['answered'] );
 		$this->assertFalse( $offtopic['handoff_requested'], 'not in the docs is answered:false, not a request' );
 
-		$stored = ( new \TwentyOnePress\Sigma\Conversations\Repository() )->messages( (int) ( new \TwentyOnePress\Sigma\Conversations\Repository() )->find_by_uuid( $uuid )['id'] );
+		$stored = ( new \P21\Flareo\Conversations\Repository() )->messages( (int) ( new \P21\Flareo\Conversations\Repository() )->find_by_uuid( $uuid )['id'] );
 		$meta = is_array( $stored[3]['meta'] ) ? $stored[3]['meta'] : (array) json_decode( (string) $stored[3]['meta'], true );
 		$this->assertTrue( (bool) ( $meta['handoff_requested'] ?? false ), 'kept in the message meta for the transcript' );
 	}
@@ -143,9 +143,9 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 					)
 				)
 		);
-		\TwentyOnePress\Sigma\Knowledge\Corpus::build();
+		\P21\Flareo\Knowledge\Corpus::build();
 		[ $uuid, $token ] = $this->conversation();
-		$data             = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => '¿Puedo hablar con un humano?' ), array( 'X-DA-Token' => $token ) )->get_data();
+		$data             = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => '¿Puedo hablar con un humano?' ), array( 'X-Flareo-Token' => $token ) )->get_data();
 		$this->assertTrue( $data['handoff_requested'], 'no marker, but the visitor asked' );
 		$sent = (string) end( $this->http )['args']['body'];
 		$this->assertStringContainsString( '[[HUMAN_REQUESTED]]', $sent, 'the rule is in the prompt' );
@@ -154,15 +154,15 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 	public function test_a_conversation_opens_only_with_its_own_token(): void {
 		[ $uuid ]   = $this->conversation();
 		[ , $other ] = $this->conversation();
-		$this->assertSame( 403, $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'hi' ), array( 'X-DA-Token' => $other ) )->get_status(), 'another conversation\'s token' );
+		$this->assertSame( 403, $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'hi' ), array( 'X-Flareo-Token' => $other ) )->get_status(), 'another conversation\'s token' );
 		$this->assertSame( 403, $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'hi' ) )->get_status(), 'no token' );
-		$this->assertSame( 403, $this->rest( 'POST', '/conversations/' . wp_generate_uuid4() . '/ask', array( 'text' => 'hi' ), array( 'X-DA-Token' => $other ) )->get_status(), 'unknown conversation: 403, never says whether it exists (§10b)' );
+		$this->assertSame( 403, $this->rest( 'POST', '/conversations/' . wp_generate_uuid4() . '/ask', array( 'text' => 'hi' ), array( 'X-Flareo-Token' => $other ) )->get_status(), 'unknown conversation: 403, never says whether it exists (§10b)' );
 	}
 
 	public function test_empty_and_too_long_text_are_refused(): void {
 		[ $uuid, $token ] = $this->conversation();
-		$this->assertSame( 'invalid_text', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => '   ' ), array( 'X-DA-Token' => $token ) )->get_data()['code'] );
-		$this->assertSame( 'text_too_long', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => str_repeat( 'a', 2001 ) ), array( 'X-DA-Token' => $token ) )->get_data()['code'] );
+		$this->assertSame( 'invalid_text', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => '   ' ), array( 'X-Flareo-Token' => $token ) )->get_data()['code'] );
+		$this->assertSame( 'text_too_long', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => str_repeat( 'a', 2001 ) ), array( 'X-Flareo-Token' => $token ) )->get_data()['code'] );
 	}
 
 	public function test_a_second_conversation_within_10_seconds_waits(): void {
@@ -176,15 +176,15 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 
 	public function test_the_hourly_question_limit_answers_429_with_scope_hour(): void {
 		add_filter(
-			'sigma_rate_limits',
+			'p21_flareo_rate_limits',
 			static function ( array $limits ): array {
 				$limits['ask_hour'] = array( 1, HOUR_IN_SECONDS );
 				return $limits;
 			}
 		);
 		[ $uuid, $token ] = $this->conversation();
-		$this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-DA-Token' => $token ) );
-		$response = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets again' ), array( 'X-DA-Token' => $token ) );
+		$this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-Flareo-Token' => $token ) );
+		$response = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets again' ), array( 'X-Flareo-Token' => $token ) );
 		$this->assertSame( 429, $response->get_status() );
 		$this->assertSame( 'hour', $response->get_data()['data']['scope'] );
 		$this->assertLessThanOrEqual( HOUR_IN_SECONDS, $response->get_data()['data']['retry_after'] );
@@ -194,7 +194,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		[ $uuid, $token ] = $this->conversation();
 		$this->settings( array( 'enabled' => false ) );
 		$this->assertFalse( $this->rest( 'GET', '/config' )->get_data()['enabled'] );
-		$this->assertSame( 'disabled', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'hi' ), array( 'X-DA-Token' => $token ) )->get_data()['code'] );
+		$this->assertSame( 'disabled', $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'hi' ), array( 'X-Flareo-Token' => $token ) )->get_data()['code'] );
 		$this->assertSame( 503, $this->rest( 'POST', '/conversations', array() )->get_status() );
 		$this->assertFalse( Widget::should_load() );
 	}
@@ -257,8 +257,8 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		);
 		Corpus::build();
 		[ $uuid, $token ] = $this->conversation();
-		$this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => 'ann@example.test', 'text' => 'Earlier question' ), array( 'X-DA-Token' => $token ) );
-		$data = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How do I switch on snippets?' ), array( 'X-DA-Token' => $token ) )->get_data();
+		$this->rest( 'POST', "/conversations/{$uuid}/handoff", array( 'name' => 'Ann', 'email' => 'ann@example.test', 'text' => 'Earlier question' ), array( 'X-Flareo-Token' => $token ) );
+		$data = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'How do I switch on snippets?' ), array( 'X-Flareo-Token' => $token ) )->get_data();
 
 		$call = end( $this->http );
 		$this->assertSame( 'https://api.anthropic.com/v1/messages', $call['url'] );
@@ -285,8 +285,8 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		$this->answer_http( fn() => self::json( 529, array( 'error' => array( 'type' => 'overloaded_error' ) ) ) );
 		Corpus::build();
 		[ $uuid, $token ] = $this->conversation();
-		$this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-DA-Token' => $token ) );
-		$repo = new \TwentyOnePress\Sigma\Conversations\Repository();
+		$this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-Flareo-Token' => $token ) );
+		$repo = new \P21\Flareo\Conversations\Repository();
 		$this->assertSame( array(), $repo->messages( (int) $repo->find_by_uuid( $uuid )['id'] ) );
 	}
 
@@ -300,7 +300,7 @@ final class Visitor_Controller_Test extends Integration_Test_Case {
 		$this->answer_http( fn() => self::json( 529, array( 'error' => array( 'type' => 'overloaded_error' ) ) ) );
 		Corpus::build();
 		[ $uuid, $token ] = $this->conversation();
-		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-DA-Token' => $token ) );
+		$response         = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => 'snippets' ), array( 'X-Flareo-Token' => $token ) );
 		$this->assertSame( 503, $response->get_status() );
 		$this->assertSame( 'ai_unavailable', $response->get_data()['code'] );
 	}

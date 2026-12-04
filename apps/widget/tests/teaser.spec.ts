@@ -1,17 +1,17 @@
 // PLAN §8.5: teaser once per visit (tab session, v1.11); pulse on every page load, then every 12 s (v1.15). All 5 projects (@mobile).
-//   DA_SHOTS=<dir> also saves the teaser on a second visit and a pulse frame.
+//   FLAREO_SHOTS=<dir> also saves the teaser on a second visit and a pulse frame.
 import { expect, test, type Page } from '@playwright/test';
 
-const shots = process.env.DA_SHOTS;
-const launcher = (p: Page) => p.locator('sigma-chat .da-launcher');
-const teaser = (p: Page) => p.locator('sigma-chat .da-teaser');
-const visit = (p: Page) => p.evaluate(() => JSON.parse(sessionStorage.getItem('delta-assistant:visit') || '{}'));
+const shots = process.env.FLAREO_SHOTS;
+const launcher = (p: Page) => p.locator('flareo-chat .flareo-launcher');
+const teaser = (p: Page) => p.locator('flareo-chat .flareo-teaser');
+const visit = (p: Page) => p.evaluate(() => JSON.parse(sessionStorage.getItem('flareo:visit') || '{}'));
 
 /** Count pulse bursts (data-pulse being set) from now on. */
 const countBursts = (p: Page) =>
 	p.evaluate(() => {
 		(window as any).__bursts = 0;
-		const l = document.querySelector('sigma-chat')!.shadowRoot!.querySelector('.da-launcher')!;
+		const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!;
 		new MutationObserver(() => l.hasAttribute('data-pulse') && (window as any).__bursts++).observe(l, { attributes: true, attributeFilter: ['data-pulse'] });
 	});
 const bursts = (p: Page) => p.evaluate(() => (window as any).__bursts as number);
@@ -26,7 +26,7 @@ async function pulseProbe(p: Page) {
 			w.__breathe = [];
 			// The host may be appended after load: attach as soon as the launcher exists.
 			const attach = () => {
-				const l = document.querySelector('sigma-chat')?.shadowRoot?.querySelector('.da-launcher');
+				const l = document.querySelector('flareo-chat')?.shadowRoot?.querySelector('.flareo-launcher');
 				if (!l) return false;
 				new MutationObserver((ms) => {
 					for (const m of ms) {
@@ -60,30 +60,30 @@ test('teaser: a new visit shows it at 3 s, above the launcher, once; it stays op
 	await page.waitForTimeout(2000);
 	await expect(teaser(page)).toBeHidden();
 	await expect(teaser(page)).toBeVisible({ timeout: 3000 });
-	await expect(page.locator('.da-teaser__open')).toHaveAccessibleName('Open chat: 👋 Hi, this is Sigma. How can I help you?');
-	await expect(page.locator('.da-teaser__x')).toHaveCount(0); // §8.6: no ×
-	await expect(page.locator('.da-teaser__open .da-remy--assistant svg')).toBeVisible(); // §8.8: Sigma's icon, the plugin mark by default
-	expect(await page.locator('.da-teaser__av').getAttribute('aria-hidden')).toBe('true'); // decorative
+	await expect(page.locator('.flareo-teaser__open')).toHaveAccessibleName('Open chat: 👋 Hi, this is Assistant. How can I help you?');
+	await expect(page.locator('.flareo-teaser__x')).toHaveCount(0); // §8.6: no ×
+	await expect(page.locator('.flareo-teaser__open .flareo-bot--assistant svg')).toBeVisible(); // §8.8: Assistant's icon, the plugin mark by default
+	expect(await page.locator('.flareo-teaser__av').getAttribute('aria-hidden')).toBe('true'); // decorative
 	expect(await teaser(page).getAttribute('aria-live')).toBeNull();
 	await page.waitForTimeout(300);
 	const g = await page.evaluate(() => {
-		const sr = document.querySelector('sigma-chat')!.shadowRoot!;
-		const t = sr.querySelector('.da-teaser')!.getBoundingClientRect();
-		const l = sr.querySelector('.da-launcher')!.getBoundingClientRect();
+		const sr = document.querySelector('flareo-chat')!.shadowRoot!;
+		const t = sr.querySelector('.flareo-teaser')!.getBoundingClientRect();
+		const l = sr.querySelector('.flareo-launcher')!.getBoundingClientRect();
 		return { gap: l.top - t.bottom, rightDiff: Math.abs(l.right - t.right), w: t.width };
 	});
 	expect(g.gap).toBeGreaterThanOrEqual(15); // §8.6: 16 px above the launcher
 	expect(g.gap).toBeLessThanOrEqual(17);
 	expect(g.rightDiff).toBeLessThanOrEqual(1);
 	expect(g.w).toBeLessThanOrEqual(page.viewportSize()!.width < 640 ? 220 : 260);
-	const order = await page.evaluate(() => [...document.querySelector('sigma-chat')!.shadowRoot!.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => b.className.split(' ')[0]));
-	expect(order).toEqual(['da-teaser__open', 'da-launcher']);
+	const order = await page.evaluate(() => [...document.querySelector('flareo-chat')!.shadowRoot!.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => b.className.split(' ')[0]));
+	expect(order).toEqual(['flareo-teaser__open', 'flareo-launcher']);
 
 	// Second page of the same visit: the same teaser is still there (no new 3 s greeting).
 	await page.goto('/docs/header/?s=ok&teaser=1');
 	await expect(teaser(page)).toBeVisible({ timeout: 1500 });
 	// × ends it for the visit: a third page shows nothing.
-	await page.locator('.da-teaser__open').focus();
+	await page.locator('.flareo-teaser__open').focus();
 	await page.keyboard.press('Escape'); // §8.6: Escape replaces the ×
 	await expect(teaser(page)).toBeHidden();
 	await page.goto('/?s=ok&teaser=1');
@@ -95,7 +95,7 @@ test('teaser: a new visit shows it at 3 s, above the launcher, once; it stays op
 test('teaser: dismissed on page 1 → page 2 of the visit does not show it again @mobile', async ({ page }) => {
 	await page.goto('/?s=ok&teaser=1');
 	await expect(teaser(page)).toBeVisible({ timeout: 5000 });
-	await page.locator('.da-teaser__open').focus();
+	await page.locator('.flareo-teaser__open').focus();
 	await page.keyboard.press('Escape'); // §8.6: Escape replaces the ×
 	await page.goto('/docs/header/?s=ok&teaser=1');
 	await page.waitForTimeout(4000);
@@ -108,10 +108,10 @@ test('opening the chat ends the teaser for the visit and the pulse for this page
 	await page.goto('/?s=ok&teaser=1&pulse=1');
 	await page.clock.runFor(3500);
 	await expect(teaser(page)).toBeVisible();
-	await page.locator('.da-teaser__open').click();
-	await expect(page.locator('#da-panel')).toBeVisible();
-	await expect(page.locator('.da-greeting__title')).toBeVisible(); // home
-	await page.locator('#da-panel').getByRole('button', { name: 'Close help' }).click();
+	await page.locator('.flareo-teaser__open').click();
+	await expect(page.locator('#flareo-panel')).toBeVisible();
+	await expect(page.locator('.flareo-greeting__title')).toBeVisible(); // home
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Close help' }).click();
 	await page.locator('#lorem').click();
 	await countBursts(page);
 	await page.clock.runFor(40000);
@@ -133,10 +133,10 @@ test('Escape on the focused teaser hides it for the visit and stops the pulse fo
 	await page.goto('/?s=ok&teaser=1&pulse=1');
 	await page.clock.runFor(3500);
 	await expect(teaser(page)).toBeVisible();
-	await page.locator('.da-teaser__open').focus();
+	await page.locator('.flareo-teaser__open').focus();
 	await page.keyboard.press('Escape'); // §8.6: Escape replaces the ×
 	await expect(teaser(page)).toBeHidden();
-	await expect.poll(() => page.evaluate(() => (document.querySelector('sigma-chat')!.shadowRoot!.activeElement as HTMLElement)?.className)).toContain('da-launcher');
+	await expect.poll(() => page.evaluate(() => (document.querySelector('flareo-chat')!.shadowRoot!.activeElement as HTMLElement)?.className)).toContain('flareo-launcher');
 	await page.locator('#lorem').click(); // focus away from the launcher
 	await countBursts(page);
 	await page.clock.runFor(40000);
@@ -154,14 +154,14 @@ test('a new visit greets again, even after the previous visit opened the chat @m
 	const ctx1 = await browser.newContext(opts);
 	const p1 = await ctx1.newPage();
 	await p1.goto('/?s=ok&teaser=1');
-	await p1.locator('sigma-chat .da-launcher').click();
-	await expect(p1.locator('#da-panel')).toBeVisible();
+	await p1.locator('flareo-chat .flareo-launcher').click();
+	await expect(p1.locator('#flareo-panel')).toBeVisible();
 	const state = await ctx1.storageState(); // localStorage carries over (same browser); sessionStorage doesn't
 	await ctx1.close();
 	const ctx2 = await browser.newContext({ ...opts, storageState: state });
 	const p2 = await ctx2.newPage();
 	await p2.goto('/?s=ok&teaser=1');
-	await expect(p2.locator('sigma-chat .da-teaser')).toBeVisible({ timeout: 5000 });
+	await expect(p2.locator('flareo-chat .flareo-teaser')).toBeVisible({ timeout: 5000 });
 	if (shots) {
 		await p2.waitForTimeout(300);
 		for (const scheme of ['light', 'dark']) {
@@ -181,14 +181,14 @@ test('pulse: repeats every 12 s (≥ 4 bursts in 50 s) and pauses while the tab 
 	await page.clock.runFor(50000);
 	expect(await bursts(page)).toBeGreaterThanOrEqual(4); // 1, 13, 25, 37, 49 s
 	const anim = await page.evaluate(() => {
-		const l = document.querySelector('sigma-chat')!.shadowRoot!.querySelector('.da-launcher')!;
+		const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!;
 		l.setAttribute('data-pulse', '');
-		const cs = getComputedStyle(l.querySelector('.da-ring')!); // live object: read before removing the attribute
+		const cs = getComputedStyle(l.querySelector('.flareo-ring')!); // live object: read before removing the attribute
 		const out = { name: cs.animationName, count: cs.animationIterationCount, dur: cs.animationDuration };
 		l.removeAttribute('data-pulse');
 		return out;
 	});
-	expect(anim).toEqual({ name: 'da-ring', count: '2', dur: '1.2s' });
+	expect(anim).toEqual({ name: 'flareo-ring', count: '2', dur: '1.2s' });
 
 	await setHidden(page, true);
 	await countBursts(page);
@@ -206,9 +206,9 @@ test('pulse: none at all with reduced motion (no rings, no breathe) @mobile', as
 	await countBursts(p);
 	await p.waitForTimeout(5000);
 	expect(await bursts(p)).toBe(0);
-	expect(await p.locator('sigma-chat .da-ring').evaluate((r) => getComputedStyle(r).display)).toBe('none');
+	expect(await p.locator('flareo-chat .flareo-ring').evaluate((r) => getComputedStyle(r).display)).toBe('none');
 	expect(await p.evaluate(() => {
-		const l = document.querySelector('sigma-chat')!.shadowRoot!.querySelector('.da-launcher')!;
+		const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!;
 		l.setAttribute('data-arrive', '');
 		const name = getComputedStyle(l).animationName;
 		l.removeAttribute('data-arrive');
@@ -227,7 +227,7 @@ test('pulse (v1.15): arrival burst between 1 and 1.6 s with the breathe, then ev
 	expect(first).toBeLessThanOrEqual(1600);
 	const at = await pulseAt(page);
 	expect(at.length).toBe(1);
-	expect(await breathe(page)).toEqual(['da-breathe 0.6s']);
+	expect(await breathe(page)).toEqual(['flareo-breathe 0.6s']);
 	await page.clock.runFor(2000); // 3.6 s: the teaser is up
 	await expect(teaser(page)).toBeVisible();
 	await page.clock.runFor(10000); // 13.6 s: the second burst, while the teaser shows
@@ -271,12 +271,12 @@ test('pulse (v1.15): arrival burst on every load, including page 2 and after the
 	await arrival('/docs/header/?s=ok&pulse=1');
 	// Open the chat on this page, close it, go to the next page: it pulses again.
 	await launcher(page).click();
-	await expect(page.locator('#da-panel')).toBeVisible();
-	await page.locator('#da-panel').getByRole('button', { name: 'Close help' }).click();
+	await expect(page.locator('#flareo-panel')).toBeVisible();
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Close help' }).click();
 	// The closed state is saved in an effect on the next frame: let it land before navigating (review on #37),
 	// or the next page restores the open panel and the pulse is (correctly) stopped there.
 	await page.clock.runFor(100);
-	await expect.poll(() => page.evaluate(() => sessionStorage.getItem('delta-assistant:open'))).toBeNull();
+	await expect.poll(() => page.evaluate(() => sessionStorage.getItem('flareo:open'))).toBeNull();
 	expect(await visit(page)).toMatchObject({ opened: 1 });
 	await arrival('/?s=ok&pulse=1');
 });
@@ -286,8 +286,8 @@ test('hover (or focus on phones) holds the teaser past 18 s; leaving restarts th
 	await page.goto('/?s=ok&teaser=1&pulse=1');
 	await page.clock.runFor(3500);
 	await expect(teaser(page)).toBeVisible();
-	if (isMobile) await page.locator('.da-teaser__open').focus();
-	else await page.locator('.da-teaser__open').hover();
+	if (isMobile) await page.locator('.flareo-teaser__open').focus();
+	else await page.locator('.flareo-teaser__open').hover();
 	await page.clock.runFor(25000); // well past 18 s
 	await expect(teaser(page)).toBeVisible();
 	if (isMobile) await page.locator('#lorem').click();
@@ -349,13 +349,13 @@ test('pulse frame shots @mobile', async ({ page }, info) => {
 		await expect(launcher(page)).toBeVisible();
 		await page.mouse.move(0, 0);
 		await page.evaluate(() => {
-			const l = document.querySelector('sigma-chat')!.shadowRoot!.querySelector('.da-launcher')!;
+			const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!;
 			l.removeAttribute('data-pulse');
 			void (l as HTMLElement).offsetWidth;
 			l.setAttribute('data-pulse', '');
 		});
 		await page.waitForTimeout(380);
-		const r = await page.evaluate(() => document.querySelector('sigma-chat')!.shadowRoot!.querySelector('.da-launcher')!.getBoundingClientRect().toJSON());
+		const r = await page.evaluate(() => document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!.getBoundingClientRect().toJSON());
 		await page.screenshot({ path: `${shots}/pulse-v111-${info.project.name}-${scheme}.png`, clip: { x: r.left - 40, y: r.top - 40, width: r.width + 80, height: r.height + 80 } });
 	}
 });
@@ -364,9 +364,9 @@ test('pulse frame shots @mobile', async ({ page }, info) => {
 
 const geo = (p: Page) =>
 	p.evaluate(() => {
-		const sr = document.querySelector('sigma-chat')!.shadowRoot!;
-		const t = sr.querySelector('.da-teaser') as HTMLElement;
-		const l = sr.querySelector('.da-launcher') as HTMLElement;
+		const sr = document.querySelector('flareo-chat')!.shadowRoot!;
+		const t = sr.querySelector('.flareo-teaser') as HTMLElement;
+		const l = sr.querySelector('.flareo-launcher') as HTMLElement;
 		const card = document.querySelector('.test-cookie');
 		const btn = document.querySelector('.test-accept');
 		const b = btn?.getBoundingClientRect();
@@ -376,7 +376,7 @@ const geo = (p: Page) =>
 			l: l.getBoundingClientRect().toJSON(),
 			card: card?.getBoundingClientRect().toJSON() ?? null,
 			btnHit: b ? document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === btn : null,
-			side: document.querySelector('sigma-chat')!.getAttribute('data-teaser-at'),
+			side: document.querySelector('flareo-chat')!.getAttribute('data-teaser-at'),
 			vh: innerHeight,
 			vw: innerWidth,
 		};
@@ -384,8 +384,8 @@ const geo = (p: Page) =>
 
 const contrast = (p: Page) =>
 	p.evaluate(() => {
-		const sr = document.querySelector('sigma-chat')!.shadowRoot!;
-		const t = sr.querySelector('.da-teaser') as HTMLElement;
+		const sr = document.querySelector('flareo-chat')!.shadowRoot!;
+		const t = sr.querySelector('.flareo-teaser') as HTMLElement;
 		const rgb = (v: string) => (v.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
 		const lum = (c: number[]) => {
 			const [r, g, b] = c.map((v) => {
@@ -398,7 +398,7 @@ const contrast = (p: Page) =>
 			const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
 			return (x + 0.05) / (y + 0.05);
 		};
-		const m = sr.querySelector('.da-teaser__msg')!; // the message bubble carries the colours (§8.6)
+		const m = sr.querySelector('.flareo-teaser__msg')!; // the message bubble carries the colours (§8.6)
 		const bg = rgb(getComputedStyle(m).backgroundColor);
 		const fg = rgb(getComputedStyle(m).color);
 		const page = rgb(getComputedStyle(document.body).backgroundColor);
@@ -410,9 +410,9 @@ test('teaser bubble uses the launcher colours (background and text) @mobile', as
 		await page.goto(`/?s=ok&teaser=1${bg}`);
 		await expect(teaser(page)).toBeVisible({ timeout: 5000 });
 		const c = await page.evaluate(() => {
-			const sr = document.querySelector('sigma-chat')!.shadowRoot!;
+			const sr = document.querySelector('flareo-chat')!.shadowRoot!;
 			const cs = (sel: string) => getComputedStyle(sr.querySelector(sel)!);
-			return { tBg: cs('.da-teaser__msg').backgroundColor, lBg: cs('.da-launcher').backgroundColor, tFg: cs('.da-teaser__msg').color, lFg: cs('.da-launcher').color, x: cs('.da-teaser__msg').color };
+			return { tBg: cs('.flareo-teaser__msg').backgroundColor, lBg: cs('.flareo-launcher').backgroundColor, tFg: cs('.flareo-teaser__msg').color, lFg: cs('.flareo-launcher').color, x: cs('.flareo-teaser__msg').color };
 		});
 		expect(c.tBg).toBe(c.lBg);
 		expect(c.tFg).toBe(c.lFg);

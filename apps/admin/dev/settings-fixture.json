@@ -14,7 +14,7 @@
   "context_budget": 90000,
   "retrieval_budget": 25000,
   "support_email": "support@example.com",
-  "brand_name": "Delta help",
+  "brand_name": "Acme help",
   "logo_url": "",
   "color_light": "#26292a",
   "color_dark": "#ede8dd",
@@ -29,7 +29,7 @@
   "offset_y": 24,
   "font": "inherit",
   "greeting": "",
-  "intro": "Ask about Delta and get an answer from our docs, or leave a message for the team.",
+  "intro": "Ask about Acme and get an answer from our docs, or leave a message for the team.",
   "human_reply_text": "",
   "privacy_text_ai": "",
   "privacy_text_human": "",
@@ -43,7 +43,7 @@
    1
   ],
   "team_avatars": true,
-  "bot_name": "Sigma",
+  "bot_name": "Assistant",
   "bot_avatar": 95,
   "human_card_title": "",
   "bot_card_title": "",
@@ -62,7 +62,7 @@
   "smtp_auth": false,
   "smtp_username": "",
   "mail_from_email": "support@example.com",
-  "mail_from_name": "Delta help",
+  "mail_from_name": "Acme help",
   "delete_on_uninstall": false,
   "turnstile_enabled": false,
   "turnstile_site_key": "",
@@ -229,8 +229,8 @@
    {
     "id": 15,
     "type": "doc",
-    "url": "https://example.com/docs/delta-plugin/",
-    "title": "Delta Plugin",
+    "url": "https://example.com/docs/acme-plugin/",
+    "title": "Acme Plugin",
     "updated": "2026-11-18",
     "chars": 3362
    },
@@ -262,7 +262,7 @@
     "id": 19,
     "type": "doc",
     "url": "https://example.com/docs/connect-claude-desktop/",
-    "title": "Connect Claude Desktop to WordPress with Delta’s MCP server",
+    "title": "Connect Claude Desktop to WordPress with Acme’s MCP server",
     "updated": "2026-10-31",
     "chars": 4436
    },
@@ -270,7 +270,7 @@
     "id": 20,
     "type": "doc",
     "url": "https://example.com/docs/connect-cursor/",
-    "title": "Connect Cursor to WordPress with Delta’s MCP server",
+    "title": "Connect Cursor to WordPress with Acme’s MCP server",
     "updated": "2026-10-31",
     "chars": 3956
    },
@@ -278,7 +278,7 @@
     "id": 21,
     "type": "doc",
     "url": "https://example.com/docs/connect-claude-code/",
-    "title": "Connect Claude Code to WordPress with Delta’s MCP server",
+    "title": "Connect Claude Code to WordPress with Acme’s MCP server",
     "updated": "2026-10-31",
     "chars": 3884
    },
@@ -581,8 +581,8 @@
    {
     "id": 59,
     "type": "doc",
-    "url": "https://example.com/docs/delta-admin-tour/",
-    "title": "The Delta admin tour",
+    "url": "https://example.com/docs/acme-admin-tour/",
+    "title": "The Acme admin tour",
     "updated": "2026-08-28",
     "chars": 4448
    },
@@ -597,8 +597,8 @@
    {
     "id": 61,
     "type": "doc",
-    "url": "https://example.com/docs/what-is-delta/",
-    "title": "What Delta is",
+    "url": "https://example.com/docs/what-is-acme/",
+    "title": "What Acme is",
     "updated": "2026-08-28",
     "chars": 1087
    },
@@ -921,10 +921,10 @@
   }
  ],
  "bot_avatar": {
-  "url": "https://example.com/wp-content/uploads/delta-assistant/avatars/cjvhcih7fvjgzyejq643.webp",
+  "url": "https://example.com/wp-content/uploads/flareo/avatars/cjvhcih7fvjgzyejq643.webp",
   "default": false,
-  "default_url": "http://example.com:8453/wp-content/plugins/sigma/assets/remy-avatar.svg",
-  "preview": "https://example.com/wp-content/uploads/2026/11/remy-test-face-150x150.png",
+  "default_url": "http://example.com:8453/wp-content/plugins/flareo/assets/bot-avatar.svg",
+  "preview": "https://example.com/wp-content/uploads/2026/11/bot-test-face-150x150.png",
   "status": {
    "source": "media",
    "result": "unchanged",
@@ -934,9 +934,9 @@
   },
   "message": "Up to date: the chosen image has not changed."
  },
- "remy_icons": {
+ "bot_icons": {
   "assistant": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTIiIGZpbGw9IiMyNjI5MmEiLz48ZyB0cmFuc2Zvcm09InNjYWxlKDAuNzUpIj48cGF0aCBkPSJNMTUuNzUgOC4xN2EyLjE5IDIuMTkgMCAwIDEgMi4xOSAyLjE5djUuOThhMi4xOSAyLjE5IDAgMCAxLTQuMzkgMHYtNS45OGEyLjE5IDIuMTkgMCAwIDEgMi4xOS0yLjE5ek0yMy41MyA4LjE3YTIuMTkgMi4xOSAwIDAgMSAyLjE5IDIuMTl2NS45OGEyLjE5IDIuMTkgMCAwIDEtNC4zOSAwdi01Ljk4YTIuMTkgMi4xOSAwIDAgMSAyLjE5LTIuMTl6IiBmaWxsPSIjZmZmZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L2c+PC9zdmc+",
-  "remy": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTIiIGZpbGw9IiMyNjI5MmEiLz48ZyB0cmFuc2Zvcm09InNjYWxlKC4yNSkiPjxnIHRyYW5zZm9ybT0ibWF0cml4KDEuMTIgMCAwIDEuMTIgLTUuNzYgLTQuOCkiPjxwYXRoIGQ9Ik0zNiAyM2gyNGExNCAxNCAwIDAgMSAxNCAxNHYxMmExNCAxNCAwIDAgMS0xNCAxNEg0NGwtMTMgMTAgMi0xMS41QTE0IDE0IDAgMCAxIDIyIDQ5VjM3YTE0IDE0IDAgMCAxIDE0LTE0eiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik00MC41IDM5VjQ2IiBzdHJva2U9IiMyNjI5MmEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTU1LjUgMzlWNDYiIHN0cm9rZT0iIzI2MjkyYSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L2c+PC9nPjwvc3ZnPg==",
+  "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTIiIGZpbGw9IiMyNjI5MmEiLz48ZyB0cmFuc2Zvcm09InNjYWxlKC4yNSkiPjxnIHRyYW5zZm9ybT0ibWF0cml4KDEuMTIgMCAwIDEuMTIgLTUuNzYgLTQuOCkiPjxwYXRoIGQ9Ik0zNiAyM2gyNGExNCAxNCAwIDAgMSAxNCAxNHYxMmExNCAxNCAwIDAgMS0xNCAxNEg0NGwtMTMgMTAgMi0xMS41QTE0IDE0IDAgMCAxIDIyIDQ5VjM3YTE0IDE0IDAgMCAxIDE0LTE0eiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik00MC41IDM5VjQ2IiBzdHJva2U9IiMyNjI5MmEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTU1LjUgMzlWNDYiIHN0cm9rZT0iIzI2MjkyYSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L2c+PC9nPjwvc3ZnPg==",
   "chat": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTIiIGZpbGw9IiMyNjI5MmEiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0LjUgNC41KSBzY2FsZSgwLjYyNSkiPjxwYXRoIGQ9Ik00IDYuNUEyLjUgMi41IDAgMCAxIDYuNSA0aDExQTIuNSAyLjUgMCAwIDEgMjAgNi41djhhMi41IDIuNSAwIDAgMS0yLjUgMi41SDEwLjVMNiAyMC41VjE3aC41QTIuNSAyLjUgMCAwIDEgNCAxNC41eiIgZmlsbC1vcGFjaXR5PSIwIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMi43MiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjwvc3ZnPg==",
   "sparkles": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTIiIGZpbGw9IiMyNjI5MmEiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0LjUgNC41KSBzY2FsZSgwLjYyNSkiPjxwYXRoIGQ9Ik0xNiAxOGEyIDIgMCAwIDEgMiAyYTIgMiAwIDAgMSAyLTJhMiAyIDAgMCAxLTItMmEyIDIgMCAwIDEtMiAybTAtMTJhMiAyIDAgMCAxIDIgMmEyIDIgMCAwIDEgMi0yYTIgMiAwIDAgMS0yLTJhMiAyIDAgMCAxLTIgMk05IDE4YTYgNiAwIDAgMSA2LTZhNiA2IDAgMCAxLTYtNmE2IDYgMCAwIDEtNiA2YTYgNiAwIDAgMSA2IDYiIGZpbGwtb3BhY2l0eT0iMCIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjIuNzIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L3N2Zz4=",
   "help": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTIiIGZpbGw9IiMyNjI5MmEiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0LjUgNC41KSBzY2FsZSgwLjYyNSkiPjxwYXRoIGQ9Ik0zIDEyYTkgOSAwIDEgMCAxOCAwYTkgOSAwIDAgMC0xOCAwbTkgNHYuMDFNMTIgMTNhMiAyIDAgMCAwIC45MTQtMy43ODJhMS45OCAxLjk4IDAgMCAwLTIuNDE0LjQ4MyIgZmlsbC1vcGFjaXR5PSIwIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMi43MiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjwvc3ZnPg=="

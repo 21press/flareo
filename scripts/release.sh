@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# Build a release: dist/sigma-{version}.zip and dist/sigma-{version}.zip.sha256, the two assets the
-# GitHub updater reads (§19.2). It refuses unless the tree is clean and every version matches: the
-# plugin header, P21_SIGMA_VERSION, readme.txt's Stable tag, package.json, the top CHANGELOG entry
+# Build a release: dist/flareo-{version}.zip and dist/flareo-{version}.zip.sha256 (betas go to a GitHub
+# release; stable versions reach WordPress.org through the tag-triggered deploy workflow, not this script). It refuses unless the tree is clean and every version matches: the
+# plugin header, P21_FLAREO_VERSION, readme.txt's Stable tag, package.json, the top CHANGELOG entry
 # and, when given, the tag (which must point at HEAD). The build must not change tracked files (the
 # translation template and the widget's string table are checked). It does not tag, push or publish anything.
 #
@@ -15,15 +15,15 @@ fail() { echo "release: $*" >&2; exit 1; }
 
 [[ -z "$(git status --porcelain)" ]] || fail "the working tree is not clean; commit or stash first."
 
-HEADER="$(sed -n 's/^ \* Version: *//p' sigma.php | tr -d '[:space:]')"
-CONSTANT="$(sed -n "s/^define( 'P21_SIGMA_VERSION', '\([^']*\)' );/\1/p" sigma.php)"
+HEADER="$(sed -n 's/^ \* Version: *//p' flareo.php | tr -d '[:space:]')"
+CONSTANT="$(sed -n "s/^define( 'P21_FLAREO_VERSION', '\([^']*\)' );/\1/p" flareo.php)"
 STABLE="$(sed -n 's/^Stable tag: *//p' readme.txt | tr -d '[:space:]')"
 PACKAGE="$(node -p "require('./package.json').version")"
-CHANGELOG="$(sed -n 's/^## \([0-9][0-9.]*\).*/\1/p' CHANGELOG.md | head -1)"
+CHANGELOG="$(sed -n 's/^## \([0-9][0-9a-z.-]*\).*/\1/p' CHANGELOG.md | head -1)"
 VERSION="$HEADER"
 
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || fail "the header version '$VERSION' is not x.y.z."
-for pair in "P21_SIGMA_VERSION:$CONSTANT" "readme.txt Stable tag:$STABLE" "package.json:$PACKAGE" "CHANGELOG.md top entry:$CHANGELOG"; do
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-(alpha|beta|rc)\.[0-9]+)?$ ]] || fail "the header version '$VERSION' is not x.y.z (or x.y.z-alpha.n / -beta.n / -rc.n)."
+for pair in "P21_FLAREO_VERSION:$CONSTANT" "readme.txt Stable tag:$STABLE" "package.json:$PACKAGE" "CHANGELOG.md top entry:$CHANGELOG"; do
 	[[ "${pair##*:}" == "$VERSION" ]] || fail "${pair%:*} is '${pair##*:}', the header says '$VERSION'."
 done
 if grep -q "^## $VERSION .*not released" CHANGELOG.md; then
@@ -41,17 +41,17 @@ npm run -s build
 if [[ -f scripts/widget-strings.mjs ]]; then
 	node scripts/widget-strings.mjs --check || fail "includes/class-widget-strings.php is stale; run npm run build and commit it."
 fi
-# npm run build regenerates languages/sigma.pot when WP-CLI is installed; the clean-tree check below
+# npm run build regenerates languages/flareo.pot when WP-CLI is installed; the clean-tree check below
 # then catches a stale one.
 if [[ -f scripts/make-pot.mjs ]] && ! command -v wp >/dev/null 2>&1; then
-	echo "release: WP-CLI (wp) is not installed, so languages/sigma.pot was not checked." >&2
+	echo "release: WP-CLI (wp) is not installed, so languages/flareo.pot was not checked." >&2
 fi
 [[ -z "$(git status --porcelain)" ]] || fail "the build changed tracked files (a stale pot or string table?); commit them first:
 $(git status --porcelain)"
 bash scripts/zip.sh >/dev/null
-ZIP="dist/sigma-$VERSION.zip"
-mv -f dist/sigma.zip "$ZIP"
-(cd dist && shasum -a 256 "sigma-$VERSION.zip" > "sigma-$VERSION.zip.sha256")
+ZIP="dist/flareo-$VERSION.zip"
+mv -f dist/flareo.zip "$ZIP"
+(cd dist && shasum -a 256 "flareo-$VERSION.zip" > "flareo-$VERSION.zip.sha256")
 echo "$ZIP"
 echo "$ZIP.sha256: $(cut -d' ' -f1 "$ZIP.sha256")"
 echo "Upload both to the GitHub release for v$VERSION."

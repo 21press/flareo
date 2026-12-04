@@ -2,12 +2,12 @@
 /**
  * Per-conversation visitor secret (§8, §10).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Security;
+namespace P21\Flareo\Security;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 final class Visitor_Token {
 
 	/** Header the widget sends the secret in. */
-	public const HEADER = 'X-DA-Token';
+	public const HEADER = 'X-Flareo-Token';
 
 	/**
 	 * A new secret (64 hex characters).

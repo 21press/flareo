@@ -1,19 +1,19 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
 use Brain\Monkey\Functions;
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\Settings;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
- * @covers \TwentyOnePress\Sigma\Settings
+ * @covers \P21\Flareo\Settings
  */
 final class Settings_Test extends Unit_Test_Case {
 
@@ -103,7 +103,7 @@ final class Settings_Test extends Unit_Test_Case {
 	public function test_the_model_list_is_filterable_and_cleaned(): void {
 		Functions\when( 'apply_filters' )->alias(
 			static function ( string $hook, $value ) {
-				if ( 'sigma_models' !== $hook ) {
+				if ( 'p21_flareo_models' !== $hook ) {
 					return $value;
 				}
 				$value['anthropic'][] = array( 'id' => 'claude-custom-1', 'label' => '<b>Custom</b>' );
@@ -146,7 +146,7 @@ final class Settings_Test extends Unit_Test_Case {
 	}
 
 	public function test_port_and_encryption_hints_and_the_from_domain_warning(): void {
-		Functions\when( 'home_url' )->justReturn( 'https://deltatheme.com/' );
+		Functions\when( 'home_url' )->justReturn( 'https://acme.example/' );
 		Functions\when( 'wp_parse_url' )->alias( static fn( $u, $c = -1 ) => parse_url( $u, $c ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
 		$s = array(
 			'mail_transport'  => 'smtp',
@@ -154,19 +154,19 @@ final class Settings_Test extends Unit_Test_Case {
 			'smtp_encryption' => 'starttls',
 			'smtp_auth'       => true,
 			'smtp_username'   => 'apikey',
-			'mail_from_email' => 'help@deltatheme.com',
+			'mail_from_email' => 'help@acme.example',
 		);
 		$this->assertCount( 1, Settings::mail_warnings( $s ), '465 + starttls' );
 		$this->assertCount( 0, Settings::mail_warnings( array( 'smtp_port' => 587 ) + $s ) );
 		$this->assertCount( 1, Settings::mail_warnings( array( 'smtp_port' => 587, 'mail_from_email' => 'help@gmail.com' ) + $s ), 'From domain is neither the site nor the account' );
-		$this->assertCount( 0, Settings::mail_warnings( array( 'smtp_port' => 587, 'mail_from_email' => 'help@mail.deltatheme.com' ) + $s ), 'a subdomain of the site is fine' );
+		$this->assertCount( 0, Settings::mail_warnings( array( 'smtp_port' => 587, 'mail_from_email' => 'help@mail.acme.example' ) + $s ), 'a subdomain of the site is fine' );
 		$this->assertSame( array(), Settings::mail_warnings( array( 'mail_transport' => 'php' ) + $s ) );
 	}
 
-	public function test_the_bot_name_is_plain_text_up_to_30_and_empty_means_remy(): void {
+	public function test_the_bot_name_is_plain_text_up_to_30_and_empty_means_the_default(): void {
 		$this->assertSame( 'Ada', $this->sanitize( array( 'bot_name' => '<b>Ada</b>' ) )['bot_name'] );
-		$this->assertSame( 'Sigma', $this->sanitize( array( 'bot_name' => '  ' ) )['bot_name'] );
-		$this->assertSame( 'Sigma', Settings::defaults()['bot_name'] );
+		$this->assertSame( 'Assistant', $this->sanitize( array( 'bot_name' => '  ' ) )['bot_name'] );
+		$this->assertSame( 'Assistant', Settings::defaults()['bot_name'] );
 		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'bot_name' => str_repeat( 'x', 31 ) ) ) );
 		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'teaser_text' => str_repeat( 'x', 121 ) ) ), 'teaser max 120' );
 		$this->assertSame( '👋 Hi there', $this->sanitize( array( 'teaser_text' => '👋 Hi there' ) )['teaser_text'], 'emoji allowed' );
@@ -174,7 +174,7 @@ final class Settings_Test extends Unit_Test_Case {
 		$this->assertTrue( Settings::defaults()['teaser_enabled'] );
 	}
 
-	public function test_remy_and_home_texts_have_the_owners_defaults_and_caps(): void {
+	public function test_bot_and_home_texts_have_the_owners_defaults_and_caps(): void {
 		$defaults = Settings::text_defaults();
 		$this->assertSame( 'Talk to a human', $defaults['human_card_title'] );
 		$this->assertSame( 'Talk to {bot_name}', $defaults['bot_card_title'] );
@@ -249,16 +249,16 @@ final class Settings_Test extends Unit_Test_Case {
 	}
 
 	public function test_panel_colours_are_lowercase_hex_and_empty_means_deltas_own(): void {
-		$this->assertSame( '', Settings::defaults()['color_bg_light'], 'a fresh site keeps Delta\'s panel colours' );
+		$this->assertSame( '', Settings::defaults()['color_bg_light'], 'a fresh site keeps Acme\'s panel colours' );
 		$out = $this->sanitize( array( 'color_bg_light' => ' #0F2A44 ', 'color_text_light' => '#FFFFFF', 'color_bg_dark' => '' ) );
 		$this->assertSame( '#0f2a44', $out['color_bg_light'] );
 		$this->assertSame( '#ffffff', $out['color_text_light'] );
-		$this->assertSame( '', $out['color_bg_dark'], 'empty resets to Delta\'s colour' );
+		$this->assertSame( '', $out['color_bg_dark'], 'empty resets to Acme\'s colour' );
 	}
 
-	public function test_remys_icon_is_one_of_six_and_the_plugin_mark_by_default(): void {
+	public function test_the_bot_icon_is_one_of_six_and_the_plugin_mark_by_default(): void {
 		$this->assertSame( 'assistant', Settings::defaults()['launcher_icon'] );
-		foreach ( array( 'assistant', 'remy', 'chat', 'sparkles', 'help' ) as $icon ) {
+		foreach ( array( 'assistant', 'face', 'chat', 'sparkles', 'help' ) as $icon ) {
 			$this->assertSame( $icon, $this->sanitize( array( 'launcher_icon' => $icon ) )['launcher_icon'] );
 		}
 		$this->assertSame( 'image', Settings::sanitize( array( 'launcher_icon' => 'image' ), array( 'bot_avatar' => 12 ) + Settings::defaults() )['launcher_icon'], 'image with an uploaded avatar' );

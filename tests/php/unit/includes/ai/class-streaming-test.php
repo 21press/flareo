@@ -1,29 +1,29 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
 use Brain\Monkey\Functions;
-use TwentyOnePress\Sigma\AI\Anthropic_Provider;
-use TwentyOnePress\Sigma\AI\Answer;
-use TwentyOnePress\Sigma\AI\Holdback;
-use TwentyOnePress\Sigma\AI\OpenAI_Provider;
-use TwentyOnePress\Sigma\AI\Prompt;
-use TwentyOnePress\Sigma\AI\Sse_Parser;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\AI\Anthropic_Provider;
+use P21\Flareo\AI\Answer;
+use P21\Flareo\AI\Holdback;
+use P21\Flareo\AI\OpenAI_Provider;
+use P21\Flareo\AI\Prompt;
+use P21\Flareo\AI\Sse_Parser;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
  * Streaming (§8.3): the SSE parser, the marker hold-back, and both providers' stream formats.
  *
- * @covers \TwentyOnePress\Sigma\AI\Sse_Parser
- * @covers \TwentyOnePress\Sigma\AI\Holdback
- * @covers \TwentyOnePress\Sigma\AI\Anthropic_Provider::stream
- * @covers \TwentyOnePress\Sigma\AI\OpenAI_Provider::stream
+ * @covers \P21\Flareo\AI\Sse_Parser
+ * @covers \P21\Flareo\AI\Holdback
+ * @covers \P21\Flareo\AI\Anthropic_Provider::stream
+ * @covers \P21\Flareo\AI\OpenAI_Provider::stream
  */
 final class Streaming_Test extends Unit_Test_Case {
 
@@ -126,12 +126,12 @@ final class Streaming_Test extends Unit_Test_Case {
 	}
 
 	public function test_a_marker_at_the_start_or_middle_never_leaks_either(): void {
-		$this->assertStringNotContainsString( 'NOT_IN', self::hold( str_split( self::MARKER . "\nI can only help with Delta, so here is a long enough tail to release text." ) ) );
+		$this->assertStringNotContainsString( 'NOT_IN', self::hold( str_split( self::MARKER . "\nI can only help with Acme, so here is a long enough tail to release text." ) ) );
 		$this->assertStringNotContainsString( 'NOT_IN', self::hold( array( 'Some text ', '[[NOT_', 'IN_DOCS]]', ' and then a long enough tail to release everything before it.' ) ) );
 	}
 
 	public function test_plain_text_streams_at_once_in_order_and_only_an_open_marker_is_held(): void {
-		$text = 'Go to Delta → Features and switch on Snippets. Then click [Open](https://example.com/x).';
+		$text = 'Go to Acme → Features and switch on Snippets. Then click [Open](https://example.com/x).';
 		$hold = new Holdback();
 		$out  = '';
 		foreach ( mb_str_split( $text, 5 ) as $piece ) {
@@ -174,7 +174,7 @@ final class Streaming_Test extends Unit_Test_Case {
 	private function fake_transport( array $chunks, int $status = 200 ): void {
 		Functions\when( 'apply_filters' )->alias(
 			static function ( string $hook, $value ) use ( $chunks, $status ) {
-				if ( 'sigma_stream_transport' !== $hook ) {
+				if ( 'p21_flareo_stream_transport' !== $hook ) {
 					return $value;
 				}
 				return static function ( $url, $headers, $body, $on_chunk, $on_tick ) use ( $chunks, $status ) {

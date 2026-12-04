@@ -1,18 +1,18 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
-use TwentyOnePress\Sigma\Security\Visitor_Token;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\Security\Visitor_Token;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
- * @covers \TwentyOnePress\Sigma\Security\Visitor_Token
+ * @covers \P21\Flareo\Security\Visitor_Token
  */
 final class Visitor_Token_Test extends Unit_Test_Case {
 

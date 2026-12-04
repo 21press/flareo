@@ -10,12 +10,12 @@ import { __ } from '@wordpress/i18n';
 export function Icon( { name, size = 'sm' }: { name: IconName; size?: 'sm' | 'md' | 'lg' } ) {
 	return (
 		<svg className={ size === 'md' ? 'icon' : `icon icon--${ size }` } aria-hidden="true">
-			<use href={ `#da-i-${ name }` } />
+			<use href={ `#flareo-i-${ name }` } />
 		</svg>
 	);
 }
 
-const THEME_KEY = 'sigma-admin-theme';
+const THEME_KEY = 'flareo-admin-theme';
 
 function readTheme(): '' | 'dark' {
 	try {
@@ -51,7 +51,7 @@ export function Shell( { children, topbar = true }: { children: ReactNode; topba
 		}
 	};
 	return (
-		<div className="sigma-admin" data-theme={ theme === 'dark' ? 'dark' : 'light' } data-theme-switching={ switching ? '' : undefined }>
+		<div className="flareo-admin" data-theme={ theme === 'dark' ? 'dark' : 'light' } data-theme-switching={ switching ? '' : undefined }>
 			<div hidden aria-hidden="true">
 				<svg dangerouslySetInnerHTML={ { __html: SPRITE } } />
 			</div>
@@ -59,21 +59,21 @@ export function Shell( { children, topbar = true }: { children: ReactNode; topba
 				<header className="plugin__topbar">
 					<h1 className="plugin__brand">
 						<span className="cluster">
-							{ window.SigmaAdmin?.remyIcon?.url ? (
-								// Remy's icon (§8.8): the same one the chat box and the wp-admin menu show.
-								<img className="brand-mark brand-mark--remy" src={ window.SigmaAdmin.remyIcon.url } alt="" width={ 24 } height={ 24 } />
+							{ window.FlareoAdmin?.botIcon?.url ? (
+								// The bot's icon (§8.8): the same one the chat box shows.
+								<img className="brand-mark brand-mark--face" src={ window.FlareoAdmin.botIcon.url } alt="" width={ 24 } height={ 24 } />
 							) : (
 								<svg className="brand-mark" aria-hidden="true">
-									<use href="#da-i-assistant" />
+									<use href="#flareo-i-assistant" />
 								</svg>
 							) }
-							{ __( 'Sigma', 'sigma' ) }
+							{ __( 'Flareo AI', 'flareo' ) }
 						</span>
 					</h1>
 					<div className="plugin__topbar-actions">
 						{ /* Moon in light ("switch to dark"), sun in dark ("switch to light"): shown by CSS from data-theme,
 						     so the PHP frame (Admin_Page::skeleton) and the app agree on the first paint. */ }
-						<button className="plugin__theme-toggle" type="button" aria-label={ theme === 'dark' ? __( 'Switch to light look', 'sigma' ) : __( 'Switch to dark look', 'sigma' ) } onClick={ toggle }>
+						<button className="plugin__theme-toggle" type="button" aria-label={ theme === 'dark' ? __( 'Switch to light look', 'flareo' ) : __( 'Switch to dark look', 'flareo' ) } onClick={ toggle }>
 							<span className="theme-toggle__icon theme-toggle__icon--moon">
 								<Icon name="moon" />
 							</span>
@@ -185,7 +185,7 @@ export function Toast( { text, onDone }: { text: string; onDone: () => void } ) 
 	return (
 		<div className="toast toast--success" role="status">
 			<span className="toast__message">{ text }</span>
-			<button className="toast__dismiss" type="button" aria-label={ __( 'Dismiss', 'sigma' ) } onClick={ onDone }>
+			<button className="toast__dismiss" type="button" aria-label={ __( 'Dismiss', 'flareo' ) } onClick={ onDone }>
 				<Icon name="x" />
 			</button>
 		</div>
@@ -199,18 +199,18 @@ function withCode( text: string ) {
 
 /**
  * The plugin's own notices (0.2.5): the bot rename, a stale build, the Turnstile outage, old constant names, failed
- * handoff emails, failing mail. PHP sends them in window.SigmaAdmin.notices; they render here, first in the page
+ * handoff emails, failing mail. PHP sends them in window.FlareoAdmin.notices; they render here, first in the page
  * body, aligned with the cards, in light and dark. wp-admin's admin_notices would put them in the header instead.
  * Dismissing hides it at once and tells the server (POST /admin/notices/{id}/dismiss).
  */
 export function AppNotices() {
 	// The build notice is printed by PHP in the page frame (it must show even when this app is old or missing);
 	// when it is there, it is not drawn twice.
-	const [ list, setList ] = useState< AppNotice[] >( () => ( window.SigmaAdmin?.notices ?? [] ).filter( ( n ) => ! ( n.id === 'build-stale' && document.getElementById( 'sigma-build-notice' ) ) ) );
+	const [ list, setList ] = useState< AppNotice[] >( () => ( window.FlareoAdmin?.notices ?? [] ).filter( ( n ) => ! ( n.id === 'build-stale' && document.getElementById( 'flareo-build-notice' ) ) ) );
 	if ( ! list.length ) return null;
 	const dismiss = ( id: string ) => {
 		setList( ( l ) => l.filter( ( n ) => n.id !== id ) );
-		if ( window.SigmaAdmin?.notices ) window.SigmaAdmin.notices = window.SigmaAdmin.notices.filter( ( n ) => n.id !== id ); // gone on other screens of this page too
+		if ( window.FlareoAdmin?.notices ) window.FlareoAdmin.notices = window.FlareoAdmin.notices.filter( ( n ) => n.id !== id ); // gone on other screens of this page too
 		post( `/admin/notices/${ encodeURIComponent( id ) }/dismiss` ).catch( () => {} ); // hidden either way
 	};
 	return (
@@ -229,7 +229,7 @@ export function AppNotices() {
 								</a>
 							) }
 							{ n.dismissible && (
-								<button type="button" className="app-notice__dismiss" aria-label={ __( 'Dismiss this notice', 'sigma' ) } onClick={ () => dismiss( n.id ) }>
+								<button type="button" className="app-notice__dismiss" aria-label={ __( 'Dismiss this notice', 'flareo' ) } onClick={ () => dismiss( n.id ) }>
 									<Icon name="x" />
 								</button>
 							) }
@@ -245,7 +245,7 @@ export function AppNotices() {
 export function SkeletonRows( { rows = 5, label }: { rows?: number; label?: string } ) {
 	const widths = [ '', ' skeleton__line--half', '', ' skeleton__line--third', '' ];
 	return (
-		<div className="skeleton" role="status" aria-label={ label ?? __( 'Loading', 'sigma' ) }>
+		<div className="skeleton" role="status" aria-label={ label ?? __( 'Loading', 'flareo' ) }>
 			{ Array.from( { length: rows }, ( _, i ) => (
 				<span key={ i } className={ `skeleton__line${ widths[ i % widths.length ] }` } />
 			) ) }
@@ -260,7 +260,7 @@ export function LoadError( { message, onRetry }: { message: string; onRetry: () 
 			<span className="load-error">
 				<span>{ message }</span>
 				<button type="button" className="button button--small" onClick={ onRetry }>
-					{ __( 'Try again', 'sigma' ) }
+					{ __( 'Try again', 'flareo' ) }
 				</button>
 			</span>
 		</Notice>
@@ -268,35 +268,32 @@ export function LoadError( { message, onRetry }: { message: string; onRetry: () 
 }
 
 export function Spinner() {
-	return <span className="spinner spinner--sm" role="status" aria-label={ __( 'Loading', 'sigma' ) } />;
+	return <span className="spinner spinner--sm" role="status" aria-label={ __( 'Loading', 'flareo' ) } />;
 }
 
-/** The maker's card in every aside (§19.3 item 6): neutral, links to 21press and Delta. A plain card, no tint. */
+/** The maker's card in every aside (§19.3 item 6): neutral, links to 21press. A plain card, no tint. */
 export function MakerCard() {
 	return (
 		<section className="card">
 			<div className="card__header card__header--stacked">
 				<div className="card__icon card__icon--ink" aria-hidden="true">
-					<Icon name="delta" size="lg" />
+					<Icon name="sparkles" size="lg" />
 				</div>
 				<div className="card__heading">
-					<h3 className="card__title">{ __( 'Made by 21press', 'sigma' ) }</h3>
-					<p className="card__description">{ __( 'Sigma is free and open source. We also make Delta, the WordPress framework for AI agents.', 'sigma' ) }</p>
+					<h3 className="card__title">{ __( 'Made by 21press', 'flareo' ) }</h3>
+					<p className="card__description">{ __( 'Flareo AI is free and open source.', 'flareo' ) }</p>
 				</div>
 			</div>
 			<div className="card__footer cluster">
 				<a className="button button--primary" href="https://21press.com" target="_blank" rel="noopener noreferrer">
-					21press.com<span className="screen-reader-text">{ ' ' }{ __( '(opens in a new tab)', 'sigma' ) }</span>
-				</a>
-				<a className="button" href="https://deltatheme.com" target="_blank" rel="noopener noreferrer">
-					{ __( 'About Delta', 'sigma' ) }<span className="screen-reader-text">{ ' ' }{ __( '(opens in a new tab)', 'sigma' ) }</span>
+					21press.com<span className="screen-reader-text">{ ' ' }{ __( '(opens in a new tab)', 'flareo' ) }</span>
 				</a>
 			</div>
 		</section>
 	);
 }
 
-const FOCUSABLE = __( 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', 'sigma' );
+const FOCUSABLE = __( 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', 'flareo' );
 
 /**
  * A modal dialog's focus: moved in on open (to [data-autofocus], else the first control), kept inside with Tab,
@@ -363,7 +360,7 @@ export function Drawer( { title, wide, onClose, footer, children }: { title: str
 					<h3 className="drawer__title" id={ id }>
 						{ title }
 					</h3>
-					<button className="drawer__close" type="button" aria-label={ __( 'Close', 'sigma' ) } onClick={ onClose }>
+					<button className="drawer__close" type="button" aria-label={ __( 'Close', 'flareo' ) } onClick={ onClose }>
 						<Icon name="x" size="md" />
 					</button>
 				</div>
@@ -391,7 +388,7 @@ export function Modal( { title, onClose, footer, children }: { title: string; on
 					<h3 className="modal__title" id={ id }>
 						{ title }
 					</h3>
-					<button className="modal__close" type="button" aria-label={ __( 'Close', 'sigma' ) } onClick={ onClose }>
+					<button className="modal__close" type="button" aria-label={ __( 'Close', 'flareo' ) } onClick={ onClose }>
 						<Icon name="x" size="md" />
 					</button>
 				</div>

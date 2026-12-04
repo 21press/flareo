@@ -2,12 +2,12 @@
 /**
  * Anthropic Messages API over wp_remote_post, with prompt caching (§7.1).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\AI;
+namespace P21\Flareo\AI;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -80,7 +80,7 @@ final class Anthropic_Provider implements Streaming_Provider {
 		 *
 		 * @param array $body Body.
 		 */
-		return (array) \TwentyOnePress\Sigma\Hooks::filter( 'anthropic_request', $body );
+		return (array) \P21\Flareo\Hooks::filter( 'anthropic_request', $body );
 	}
 
 	/**
@@ -157,7 +157,7 @@ final class Anthropic_Provider implements Streaming_Provider {
 		if ( '' === $this->api_key ) {
 			return new \WP_Error(
 				'ai_unavailable',
-				__( 'No Anthropic API key is set.', 'sigma' ),
+				__( 'No Anthropic API key is set.', 'flareo' ),
 				array(
 					'status' => 503,
 					'reason' => 'no_key',
@@ -229,7 +229,7 @@ final class Anthropic_Provider implements Streaming_Provider {
 		if ( '' === $this->api_key ) {
 			return new \WP_Error(
 				'ai_unavailable',
-				__( 'No Anthropic API key is set.', 'sigma' ),
+				__( 'No Anthropic API key is set.', 'flareo' ),
 				array(
 					'status' => 503,
 					'reason' => 'no_key',
@@ -325,11 +325,11 @@ final class Anthropic_Provider implements Streaming_Provider {
 	 */
 	private static function fail( string $reason, string $detail, ?array $usage = null, string $model = '' ): \WP_Error {
 		if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-			error_log( sprintf( 'sigma: anthropic call failed (%s %s)', $reason, $detail ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Status only, never the key or the chat.
+			error_log( sprintf( 'flareo: anthropic call failed (%s %s)', $reason, $detail ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Status only, never the key or the chat.
 		}
 		return new \WP_Error(
 			'ai_unavailable',
-			__( 'The AI is not available right now.', 'sigma' ),
+			__( 'The AI is not available right now.', 'flareo' ),
 			array_filter(
 				array(
 					'status'      => 503,

@@ -1,25 +1,25 @@
 <?php
 /**
- * Visitor endpoints (§8), authenticated by the per-conversation X-DA-Token.
+ * Visitor endpoints (§8), authenticated by the per-conversation X-Flareo-Token.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Rest;
+namespace P21\Flareo\Rest;
 
-use TwentyOnePress\Sigma\AI\Answerer;
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Mail\Mailer;
-use TwentyOnePress\Sigma\Plugin;
-use TwentyOnePress\Sigma\Security\Ask_Slots;
-use TwentyOnePress\Sigma\Security\Rate_Limiter;
-use TwentyOnePress\Sigma\Security\Turnstile;
-use TwentyOnePress\Sigma\Security\Visitor_Token;
-use TwentyOnePress\Sigma\Settings;
-use TwentyOnePress\Sigma\Team\Avatars;
-use TwentyOnePress\Sigma\Team\Team;
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Mail\Mailer;
+use P21\Flareo\Plugin;
+use P21\Flareo\Security\Ask_Slots;
+use P21\Flareo\Security\Rate_Limiter;
+use P21\Flareo\Security\Turnstile;
+use P21\Flareo\Security\Visitor_Token;
+use P21\Flareo\Settings;
+use P21\Flareo\Team\Avatars;
+use P21\Flareo\Team\Team;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -29,7 +29,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Visitor_Controller {
 
-	public const NAMESPACE = 'sigma/v1';
+	public const NAMESPACE = 'p21-flareo/v1';
 
 	/** Longest visitor message (§10). */
 	public const MAX_TEXT = 2000;
@@ -190,7 +190,7 @@ final class Visitor_Controller {
 					'logo_url'      => '' !== $logo ? $logo : null,
 					'color_light'   => (string) Settings::get( 'color_light' ),
 					'color_dark'    => (string) Settings::get( 'color_dark' ),
-					// Panel palette and launcher icon (#41); empty colours = Delta's own.
+					// Panel palette and launcher icon (#41); empty colours = the defaults.
 					'bg_light'      => (string) Settings::get( 'color_bg_light' ),
 					'bg_dark'       => (string) Settings::get( 'color_bg_dark' ),
 					'text_light'    => (string) Settings::get( 'color_text_light' ),
@@ -222,10 +222,10 @@ final class Visitor_Controller {
 	 */
 	public function gate() {
 		if ( Plugin::killed() ) {
-			return new \WP_Error( 'disabled', __( 'The help chat is switched off.', 'sigma' ), array( 'status' => 503 ) );
+			return new \WP_Error( 'disabled', __( 'The help chat is switched off.', 'flareo' ), array( 'status' => 503 ) );
 		}
 		if ( Settings::get( 'admins_only' ) && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'not_available', __( 'The help chat is not available.', 'sigma' ), array( 'status' => 403 ) );
+			return new \WP_Error( 'not_available', __( 'The help chat is not available.', 'flareo' ), array( 'status' => 403 ) );
 		}
 		return true;
 	}
@@ -242,7 +242,7 @@ final class Visitor_Controller {
 			return $gate;
 		}
 		$uuid         = strtolower( (string) $request['uuid'] );
-		$token        = (string) $request->get_header( 'x_da_token' );
+		$token        = (string) $request->get_header( 'x_flareo_token' );
 		$conversation = $this->repo->find_by_uuid( $uuid );
 		if ( $conversation ) {
 			if ( ! Visitor_Token::verify( $token, (string) $conversation['token_hash'] ) ) {
@@ -340,7 +340,7 @@ final class Visitor_Controller {
 		}
 		$existing = $request['_conversation'];
 		if ( is_array( $existing ) && 'closed' === $existing['status'] ) {
-			return new \WP_Error( 'closed', __( 'This conversation is closed. Start a new one.', 'sigma' ), array( 'status' => 409 ) );
+			return new \WP_Error( 'closed', __( 'This conversation is closed. Start a new one.', 'flareo' ), array( 'status' => 409 ) );
 		}
 
 		// One answer in flight per conversation, 2 per IP, 4 on the site (§10b), before anything else.
@@ -488,7 +488,7 @@ final class Visitor_Controller {
 	 */
 	public function handoff( \WP_REST_Request $request ) {
 		if ( ! Settings::get( 'human_enabled' ) ) {
-			return new \WP_Error( 'human_unavailable', __( 'Contact by email is switched off.', 'sigma' ), array( 'status' => 403 ) );
+			return new \WP_Error( 'human_unavailable', __( 'Contact by email is switched off.', 'flareo' ), array( 'status' => 403 ) );
 		}
 		// Honeypot (§10): a bot that fills every field gets the normal answer and nothing is sent.
 		if ( '' !== trim( (string) $request['website'] ) ) {
@@ -497,16 +497,16 @@ final class Visitor_Controller {
 
 		$existing = $request['_conversation'];
 		if ( is_array( $existing ) && 'closed' === $existing['status'] ) {
-			return new \WP_Error( 'closed', __( 'This conversation is closed. Start a new one.', 'sigma' ), array( 'status' => 409 ) );
+			return new \WP_Error( 'closed', __( 'This conversation is closed. Start a new one.', 'flareo' ), array( 'status' => 409 ) );
 		}
 		$name  = Mailer::clean_name( sanitize_text_field( (string) $request['name'] ) );
 		$email = sanitize_email( Mailer::clean_line( (string) $request['email'] ) );
 		$text  = self::clean_text( (string) $request['text'] );
 		if ( '' === $name ) {
-			return self::invalid( 'name', __( 'Please enter your name.', 'sigma' ) );
+			return self::invalid( 'name', __( 'Please enter your name.', 'flareo' ) );
 		}
 		if ( ! is_email( $email ) ) {
-			return self::invalid( 'email', __( 'Please enter a valid email address.', 'sigma' ) );
+			return self::invalid( 'email', __( 'Please enter a valid email address.', 'flareo' ) );
 		}
 		$error = self::check_text( $text );
 		if ( $error ) {
@@ -518,7 +518,7 @@ final class Visitor_Controller {
 		if ( '' === $key ) {
 			$key = wp_generate_uuid4();
 		} elseif ( ! wp_is_uuid( $key ) ) {
-			return self::invalid( 'idempotency_key', __( 'The request key is not valid.', 'sigma' ) );
+			return self::invalid( 'idempotency_key', __( 'The request key is not valid.', 'flareo' ) );
 		}
 		if ( is_array( $existing ) ) {
 			$prior = $this->handoff_result( (int) $existing['id'], $key );
@@ -544,7 +544,7 @@ final class Visitor_Controller {
 		// Site-wide cap (§10b): a flood from many IPs can't fill the support inbox.
 		if ( Rate_Limiter::hit( 'handoff_global_hour', 'global' ) > 0 ) {
 			Rate_Limiter::refund_all( $ip_hits );
-			return new \WP_Error( 'handoff_busy', __( 'Our inbox is busy, try again later.', 'sigma' ), array( 'status' => 503 ) );
+			return new \WP_Error( 'handoff_busy', __( 'Our inbox is busy, try again later.', 'flareo' ), array( 'status' => 503 ) );
 		}
 		$conversation = $this->conversation_for( $request );
 		if ( is_wp_error( $conversation ) ) {
@@ -566,7 +566,7 @@ final class Visitor_Controller {
 				'email_status'  => 'sending',
 			)
 		) ) {
-			return $this->handoff_result( $id, $key ) ?? new \WP_Error( 'handoff_failed', __( 'Please try again.', 'sigma' ), array( 'status' => 500 ) );
+			return $this->handoff_result( $id, $key ) ?? new \WP_Error( 'handoff_failed', __( 'Please try again.', 'flareo' ), array( 'status' => 500 ) );
 		}
 
 		$this->repo->add_message(
@@ -589,7 +589,7 @@ final class Visitor_Controller {
 			)
 		);
 		/* translators: %s: visitor email. */
-		$this->repo->add_message( $id, 'system', sprintf( __( 'We got your message. We will reply to %s by email.', 'sigma' ), $email ) );
+		$this->repo->add_message( $id, 'system', sprintf( __( 'We got your message. We will reply to %s by email.', 'flareo' ), $email ) );
 
 		return self::response(
 			array(
@@ -625,7 +625,7 @@ final class Visitor_Controller {
 		// data.status is the HTTP code (WordPress), so the stored result goes under data.result.
 		return new \WP_Error(
 			'already_handed_off',
-			__( 'This conversation was already sent to the team.', 'sigma' ),
+			__( 'This conversation was already sent to the team.', 'flareo' ),
 			array(
 				'status' => 409,
 				'result' => $stored,
@@ -649,11 +649,11 @@ final class Visitor_Controller {
 	 */
 	private static function check_text( string $text ): ?\WP_Error {
 		if ( '' === $text ) {
-			return self::invalid( 'text', __( 'Please type a message.', 'sigma' ) );
+			return self::invalid( 'text', __( 'Please type a message.', 'flareo' ) );
 		}
 		if ( mb_strlen( $text ) > self::MAX_TEXT ) {
 			/* translators: %d: maximum characters. */
-			return new \WP_Error( 'text_too_long', sprintf( __( 'Please keep your message under %d characters.', 'sigma' ), self::MAX_TEXT ), array( 'status' => 400 ) );
+			return new \WP_Error( 'text_too_long', sprintf( __( 'Please keep your message under %d characters.', 'flareo' ), self::MAX_TEXT ), array( 'status' => 400 ) );
 		}
 		return null;
 	}
@@ -684,7 +684,7 @@ final class Visitor_Controller {
 	private static function rate_limited( int $seconds, string $scope = 'hour' ): \WP_Error {
 		return new \WP_Error(
 			'rate_limited',
-			__( 'Too many messages. Please wait a moment.', 'sigma' ),
+			__( 'Too many messages. Please wait a moment.', 'flareo' ),
 			array(
 				'status'      => 429,
 				'retry_after' => max( 1, $seconds ),
@@ -697,7 +697,7 @@ final class Visitor_Controller {
 	 * A 403 for a wrong token (also for an unknown uuid: never says whether it exists).
 	 */
 	private static function forbidden(): \WP_Error {
-		return new \WP_Error( 'invalid_token', __( 'This conversation belongs to someone else.', 'sigma' ), array( 'status' => 403 ) );
+		return new \WP_Error( 'invalid_token', __( 'This conversation belongs to someone else.', 'flareo' ), array( 'status' => 403 ) );
 	}
 
 	/**
@@ -706,7 +706,7 @@ final class Visitor_Controller {
 	private static function busy(): \WP_Error {
 		return new \WP_Error(
 			'busy',
-			__( 'The assistant is busy. Try again in a few seconds.', 'sigma' ),
+			__( 'The assistant is busy. Try again in a few seconds.', 'flareo' ),
 			array(
 				'status'      => 429,
 				'retry_after' => 5,

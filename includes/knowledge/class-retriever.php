@@ -2,12 +2,12 @@
 /**
  * Retrieval mode (§7.4): chunks, BM25 ranking, the doc map.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Knowledge;
+namespace P21\Flareo\Knowledge;
 
 defined( 'ABSPATH' ) || exit;
 

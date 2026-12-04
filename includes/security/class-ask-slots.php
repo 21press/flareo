@@ -2,20 +2,20 @@
 /**
  * Concurrency slots for AI answers (§10b): protect the site's PHP workers.
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Security;
+namespace P21\Flareo\Security;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
+use P21\Flareo\Conversations\Repository;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * One answer in flight per conversation, one per network (an IPv4 address or an IPv6 /64), two per IPv6 /48
- * (the same bucket pair the rate limiter uses) and 6 site-wide (filter `sigma_max_concurrent_asks`). So it takes
+ * (the same bucket pair the rate limiter uses) and 6 site-wide (filter `p21_flareo_max_concurrent_asks`). So it takes
  * six separate networks to make the AI busy for everyone, with headroom left for small hosts' PHP workers. MySQL named locks (GET_LOCK with no wait) are released by the
  * database when the connection ends, so a crashed worker can never keep a slot. Where GET_LOCK is not
  * available (it returns NULL), an atomic counter slot with a 90 s expiry stands in.
@@ -125,7 +125,7 @@ final class Ask_Slots {
 		 *
 		 * @param int $max Answers in flight.
 		 */
-		return max( 1, (int) \TwentyOnePress\Sigma\Hooks::filter( 'max_concurrent_asks', self::SITE ) );
+		return max( 1, (int) \P21\Flareo\Hooks::filter( 'max_concurrent_asks', self::SITE ) );
 	}
 
 	/**
@@ -159,6 +159,6 @@ final class Ask_Slots {
 	private static function scope(): string {
 		global $wpdb;
 		$db = defined( 'DB_NAME' ) ? (string) DB_NAME : '';
-		return 'da_' . substr( md5( $db . '|' . $wpdb->prefix ), 0, 8 ) . '_';
+		return 'flareo_' . substr( md5( $db . '|' . $wpdb->prefix ), 0, 8 ) . '_';
 	}
 }

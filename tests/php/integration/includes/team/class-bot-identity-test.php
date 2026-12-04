@@ -1,31 +1,31 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Team\Avatars;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
-use TwentyOnePress\Sigma\Widget;
+use P21\Flareo\Conversations\Repository;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Team\Avatars;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Widget;
 
 /**
- * Remy's identity and the home texts (plan §8.6, 0.1.4): settings, /config, inline data, the Remy
+ * Rio's identity and the home texts (plan §8.6, 0.1.4): settings, /config, inline data, the Rio
  * avatar through the local avatar pipeline, and the intro that never reaches the model.
  *
- * @covers \TwentyOnePress\Sigma\Settings
- * @covers \TwentyOnePress\Sigma\Team\Avatars
- * @covers \TwentyOnePress\Sigma\Rest\Visitor_Controller
+ * @covers \P21\Flareo\Settings
+ * @covers \P21\Flareo\Team\Avatars
+ * @covers \P21\Flareo\Rest\Visitor_Controller
  */
-final class Remy_Identity_Test extends Integration_Test_Case {
+final class Bot_Identity_Test extends Integration_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
-		update_option( 'blogname', 'Delta' );
+		update_option( 'blogname', 'Acme' );
 		$this->answer_http( static fn( string $url ) => new \WP_Error( 'not_in_tests', $url ) );
 	}
 
@@ -36,7 +36,7 @@ final class Remy_Identity_Test extends Integration_Test_Case {
 	 * @param int $h Height.
 	 */
 	private function image( int $w = 200, int $h = 200 ): int {
-		$file = trailingslashit( sys_get_temp_dir() ) . 'da-remy-' . wp_generate_password( 8, false ) . '.png';
+		$file = trailingslashit( sys_get_temp_dir() ) . 'flareo-bot-' . wp_generate_password( 8, false ) . '.png';
 		$img  = imagecreatetruecolor( $w, $h );
 		imagefill( $img, 0, 0, imagecolorallocate( $img, 30, 120, 90 ) );
 		imagepng( $img, $file );
@@ -52,11 +52,11 @@ final class Remy_Identity_Test extends Integration_Test_Case {
 		$config = $this->config();
 		$this->assertSame( 'Talk to a human', $config['human_card_title'] );
 		$this->assertSame( 'We reply by email', $config['human_reply_text'] );
-		$this->assertSame( 'Talk to Sigma', $config['bot_card_title'] );
+		$this->assertSame( 'Talk to Assistant', $config['bot_card_title'] );
 		$this->assertSame( 'Handles instant support', $config['bot_card_text'] );
-		$this->assertSame( "Hi, I'm Sigma. Ask me anything about Delta and I'll answer from our docs.", $config['bot_intro'] );
-		$this->assertSame( "Sigma's answers come from our docs and collective knowledge of Delta. Chats are stored for 90 days for better user experience.", $config['privacy_text_ai'] );
-		$this->assertSame( 'Continue with Sigma', $config['continue_card_title'] );
+		$this->assertSame( "Hi, I'm Assistant. Ask me anything about Acme and I'll answer from our docs.", $config['bot_intro'] );
+		$this->assertSame( "Assistant's answers come from our docs and collective knowledge of Acme. Chats are stored for 90 days for better user experience.", $config['privacy_text_ai'] );
+		$this->assertSame( 'Continue with Assistant', $config['continue_card_title'] );
 		$this->assertSame( 'Continue with the team', $config['continue_human_title'] );
 
 		$this->settings(
@@ -94,10 +94,10 @@ final class Remy_Identity_Test extends Integration_Test_Case {
 	}
 
 	public function test_without_an_image_the_bot_avatar_url_is_empty_in_config_and_inline_data(): void {
-		$this->assertSame( '', $this->config()['bot_avatar_url'], 'v1.12.1: the widget draws the default Remy inline' );
-		$this->assertFileExists( P21_SIGMA_DIR . '/assets/remy-avatar.svg', 'the default ships with the plugin (admin preview, widget build)' );
+		$this->assertSame( '', $this->config()['bot_avatar_url'], 'v1.12.1: the widget draws the default icon inline' );
+		$this->assertFileExists( P21_FLAREO_DIR . '/assets/bot-avatar.svg', 'the default ships with the plugin (admin preview)' );
 
-		if ( ! is_readable( P21_SIGMA_DIR . '/' . Widget::script_path() ) ) {
+		if ( ! is_readable( P21_FLAREO_DIR . '/' . Widget::script_path() ) ) {
 			$this->markTestSkipped( 'The inline data needs the built widget (npm run build:widget); /config is checked above.' );
 		}
 		wp_set_current_user( 0 );
@@ -113,7 +113,7 @@ final class Remy_Identity_Test extends Integration_Test_Case {
 		$image = $this->image( 300, 200 );
 		$this->assertSame( 200, $this->rest( 'POST', '/admin/settings', array( 'bot_avatar' => $image ) )->get_status() );
 		$url = $this->config()['bot_avatar_url'];
-		$this->assertMatchesRegularExpression( '#/uploads/delta-assistant/avatars/[a-z0-9]{20}\.(webp|png)$#', $url, 'a copy under a random name, not the upload' );
+		$this->assertMatchesRegularExpression( '#/uploads/flareo/avatars/[a-z0-9]{20}\.(webp|png)$#', $url, 'a copy under a random name, not the upload' );
 		$file = Avatars::dir()['path'] . '/' . basename( $url );
 		$this->assertSame( array( 96, 96 ), array_slice( (array) getimagesize( $file ), 0, 2 ) );
 		$this->assertSame( array( 'media', 'ok' ), array( Avatars::status( Avatars::BOT )['source'], Avatars::status( Avatars::BOT )['result'] ) );
@@ -144,7 +144,7 @@ final class Remy_Identity_Test extends Integration_Test_Case {
 		$file = Avatars::dir()['path'] . '/' . basename( $this->config()['bot_avatar_url'] );
 		touch( $file, time() - 3600 );
 		Avatars::refresh_team();
-		$this->assertFileExists( $file, 'in use by the bot: not an orphan' );
+		$this->assertFileExists( $file, 'in use by Rio: not an orphan' );
 		$this->assertSame( 'unchanged', Avatars::status( Avatars::BOT )['result'] );
 	}
 
@@ -155,11 +155,11 @@ final class Remy_Identity_Test extends Integration_Test_Case {
 		$this->assertSame( '', $this->config()['bot_avatar_url'], 'the inline default meanwhile' );
 		$this->assertIsInt( wp_next_scheduled( Avatars::CRON_SOON ) );
 		do_action( Avatars::CRON_SOON );
-		$this->assertStringContainsString( '/delta-assistant/avatars/', $this->config()['bot_avatar_url'] );
+		$this->assertStringContainsString( '/flareo/avatars/', $this->config()['bot_avatar_url'] );
 	}
 
 	public function test_the_intro_is_never_sent_to_the_model_nor_stored(): void {
-		$intro = 'INTRO-MARKER-7731 hello from the bot';
+		$intro = 'INTRO-MARKER-7731 hello from Rio';
 		self::factory()->post->create(
 			array(
 				'post_title'   => 'Snippets',
@@ -200,7 +200,7 @@ final class Remy_Identity_Test extends Integration_Test_Case {
 		$this->assertStringContainsString( 'INTRO-MARKER-7731', $this->config()['bot_intro'] );
 		[ $uuid, $token ] = $this->conversation();
 		foreach ( array( 'How do I switch on snippets?', 'And off again?' ) as $question ) {
-			$response = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => $question ), array( 'X-DA-Token' => $token ) );
+			$response = $this->rest( 'POST', "/conversations/{$uuid}/ask", array( 'text' => $question ), array( 'X-Flareo-Token' => $token ) );
 			$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
 		}
 		$calls = array_filter( $this->http, static fn( array $r ): bool => 'https://api.anthropic.com/v1/messages' === $r['url'] );

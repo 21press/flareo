@@ -114,7 +114,7 @@ export function consentGuard(host: HTMLElement, launcher: HTMLElement, probe: HT
 		const next = wall ? 0 : Math.max(0, Math.ceil(need));
 		if (next !== lift) {
 			lift = next;
-			host.style.setProperty('--da-lift', lift + 'px');
+			host.style.setProperty('--flareo-lift', lift + 'px');
 		}
 		if (wall !== covered) {
 			covered = wall;

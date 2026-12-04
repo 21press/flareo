@@ -2,12 +2,12 @@
 /**
  * Estimated cost of one AI call, for the spend cap (§10, §13).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma;
+namespace P21\Flareo;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * Prices in USD per million tokens, read from the providers' pricing pages on 2026-11-20 (§13.1).
  * An estimate for the cap, not a bill. A model not in the table is priced as the most expensive
  * known model, so a new model can never slip under the cap. Sites override with the
- * `sigma_model_prices` filter.
+ * `p21_flareo_model_prices` filter.
  */
 final class Pricing {
 
@@ -81,7 +81,7 @@ final class Pricing {
 		 *
 		 * @param array $table Prices by model id.
 		 */
-		return (array) \TwentyOnePress\Sigma\Hooks::filter( 'model_prices', $table );
+		return (array) \P21\Flareo\Hooks::filter( 'model_prices', $table );
 	}
 
 	/**

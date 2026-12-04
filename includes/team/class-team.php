@@ -2,31 +2,31 @@
 /**
  * The team that answers "Talk to a human" (§8.4, §9).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Team;
+namespace P21\Flareo\Team;
 
-use TwentyOnePress\Sigma\Plugin;
-use TwentyOnePress\Sigma\Settings;
+use P21\Flareo\Plugin;
+use P21\Flareo\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * An ordered list of user ids in the `team` setting. Only users who can publish_posts (Author and
  * above) can be on it, and the list is filtered on every read, so someone who loses that capability
- * drops out by itself. Saving grants `delta_assistant_reply` to the team and removes it from everyone
+ * drops out by itself. Saving grants `p21_flareo_reply` to the team and removes it from everyone
  * else (R2's live chat uses it).
  */
 final class Team {
 
 	/** Display name in chat (user meta). */
-	public const META_NAME = 'delta_assistant_chat_name';
+	public const META_NAME = 'p21_flareo_chat_name';
 
 	/** Chat avatar attachment id (user meta). */
-	public const META_AVATAR = 'delta_assistant_chat_avatar';
+	public const META_AVATAR = 'p21_flareo_chat_avatar';
 
 	/** Most members /config lists (§8.4). */
 	public const PUBLIC_MAX = 4;
@@ -104,7 +104,7 @@ final class Team {
 		}
 		if ( '' === $name || $name === $user->user_login || str_contains( $name, '@' ) ) {
 			// No usable name: a neutral word that reads well in "Team: Raj, Maya and Support".
-			$name = __( 'Support', 'sigma' );
+			$name = __( 'Support', 'flareo' );
 		}
 		return mb_substr( $name, 0, 40 );
 	}

@@ -2,14 +2,14 @@
 /**
  * The only code that touches the plugin's tables (AGENTS.md), and the MySQL named locks (§10b).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Conversations;
+namespace P21\Flareo\Conversations;
 
-use TwentyOnePress\Sigma\Schema;
+use P21\Flareo\Schema;
 
 defined( 'ABSPATH' ) || exit;
 

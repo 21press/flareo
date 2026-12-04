@@ -2,14 +2,14 @@
 /**
  * Rate limits per conversation, per IP and site-wide (§10, §10b).
  *
- * @package TwentyOnePress\Sigma
+ * @package P21\Flareo
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Security;
+namespace P21\Flareo\Security;
 
-use TwentyOnePress\Sigma\Conversations\Repository;
+use P21\Flareo\Conversations\Repository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -46,7 +46,7 @@ final class Rate_Limiter {
 	public static $clock = null;
 
 	/**
-	 * Default limits: [ max hits, window in seconds ]. Filter `sigma_rate_limits`.
+	 * Default limits: [ max hits, window in seconds ]. Filter `p21_flareo_rate_limits`.
 	 *
 	 * @return array<string, array{0: int, 1: int}>
 	 */
@@ -69,7 +69,7 @@ final class Rate_Limiter {
 		 *
 		 * @param array $limits [ max, window seconds ] by name.
 		 */
-		return (array) \TwentyOnePress\Sigma\Hooks::filter( 'rate_limits', $limits );
+		return (array) \P21\Flareo\Hooks::filter( 'rate_limits', $limits );
 	}
 
 	/**
@@ -203,12 +203,12 @@ final class Rate_Limiter {
 	/**
 	 * The client IP (§10, §10b). With ip_source `auto` (the default): CF-Connecting-IP when the
 	 * request comes from a Cloudflare edge address, else REMOTE_ADDR. `cloudflare` does the same;
-	 * `remote_addr` never reads the header. The `sigma_client_ip` filter has the last word.
+	 * `remote_addr` never reads the header. The `p21_flareo_client_ip` filter has the last word.
 	 */
 	public static function client_ip(): string {
 		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : '';
 		$header = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) : '';
-		$source = (string) \TwentyOnePress\Sigma\Settings::get( 'ip_source' );
+		$source = (string) \P21\Flareo\Settings::get( 'ip_source' );
 		if ( 'remote_addr' === $source ) {
 			Cloudflare::note_edge( $remote ); // For the Settings warning: every visitor would share a few addresses.
 		}
@@ -218,7 +218,7 @@ final class Rate_Limiter {
 		 *
 		 * @param string $ip The client IP.
 		 */
-		return self::normalize_ip( (string) \TwentyOnePress\Sigma\Hooks::filter( 'client_ip', $ip ) );
+		return self::normalize_ip( (string) \P21\Flareo\Hooks::filter( 'client_ip', $ip ) );
 	}
 
 	/**

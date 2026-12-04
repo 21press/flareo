@@ -22,7 +22,7 @@ export default defineConfig( {
 		cssCodeSplit: false,
 		lib: {
 			entry: path.resolve( root, 'src/main.tsx' ),
-			name: 'sigmaAdmin',
+			name: 'flareoAdmin',
 			formats: [ 'iife' ],
 			fileName: () => 'admin.js',
 			cssFileName: 'admin',

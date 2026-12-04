@@ -1,21 +1,21 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\AI\Answerer;
-use TwentyOnePress\Sigma\Knowledge\Corpus;
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\Knowledge\Corpus;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * The corpus from real posts: what goes in, when it rebuilds, which mode it picks (§7.3, §7.4).
  *
- * @covers \TwentyOnePress\Sigma\Knowledge\Corpus
- * @covers \TwentyOnePress\Sigma\Knowledge\Extractor
+ * @covers \P21\Flareo\Knowledge\Corpus
+ * @covers \P21\Flareo\Knowledge\Extractor
  */
 final class Corpus_Test extends Integration_Test_Case {
 
@@ -73,7 +73,7 @@ final class Corpus_Test extends Integration_Test_Case {
 				'context_budget' => 1000,
 			)
 		);
-		$this->doc( 'Fonts Manager', '<h2>Linking a font is refused</h2><p>Delta hosts fonts itself.</p>' );
+		$this->doc( 'Fonts Manager', '<h2>Linking a font is refused</h2><p>Acme hosts fonts itself.</p>' );
 		$this->doc( 'Filler', '<p>' . str_repeat( 'Unrelated words about something else. ', 300 ) . '</p>' );
 		$corpus = Corpus::build();
 		$prompt = Answerer::prompt(
@@ -88,8 +88,8 @@ final class Corpus_Test extends Integration_Test_Case {
 		)['prompt'];
 		$this->assertStringContainsString( '<doc_map>', $prompt->cached );
 		$this->assertStringContainsString( '- Fonts Manager: ', $prompt->cached );
-		$this->assertStringNotContainsString( 'Delta hosts fonts itself', $prompt->cached, 'chunks are not in the cached prefix' );
-		$this->assertStringContainsString( 'Delta hosts fonts itself', $prompt->dynamic );
+		$this->assertStringNotContainsString( 'Acme hosts fonts itself', $prompt->cached, 'chunks are not in the cached prefix' );
+		$this->assertStringContainsString( 'Acme hosts fonts itself', $prompt->dynamic );
 	}
 
 	public function test_the_exact_count_comes_from_count_tokens_and_decides_the_mode(): void {

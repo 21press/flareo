@@ -1,18 +1,18 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
-use TwentyOnePress\Sigma\Knowledge\Extractor;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\Knowledge\Extractor;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
- * @covers \TwentyOnePress\Sigma\Knowledge\Extractor
+ * @covers \P21\Flareo\Knowledge\Extractor
  */
 final class Extractor_Test extends Unit_Test_Case {
 
@@ -22,8 +22,8 @@ final class Extractor_Test extends Unit_Test_Case {
 	}
 
 	public function test_headings_lists_and_paragraphs_become_light_markdown(): void {
-		$html = '<h2 class="wp-block-heading">Switch it on</h2><ol><li>Go to <strong>Delta &rarr; Features</strong>.</li><li>Click <code>Open</code>.</li></ol><p>Done&nbsp;now.</p>';
-		$this->assertSame( "## Switch it on\n\n- Go to **Delta → Features**.\n- Click `Open`.\n\nDone now.", Extractor::from_html( $html ) );
+		$html = '<h2 class="wp-block-heading">Switch it on</h2><ol><li>Go to <strong>Acme &rarr; Features</strong>.</li><li>Click <code>Open</code>.</li></ol><p>Done&nbsp;now.</p>';
+		$this->assertSame( "## Switch it on\n\n- Go to **Acme → Features**.\n- Click `Open`.\n\nDone now.", Extractor::from_html( $html ) );
 	}
 
 	public function test_code_blocks_are_kept_verbatim_and_fenced(): void {

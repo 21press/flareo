@@ -1,9 +1,9 @@
 // The plugin's own notices (0.2.5, owner): rendered inside the app, first in the page body under the page header,
-// aligned with the cards (left edges equal ±1px), in light and dark, on every Sigma screen; none in or above the
+// aligned with the cards (left edges equal ±1px), in light and dark, on every Flareo AI screen; none in or above the
 // header. Dismiss hides at once and tells the server. The harness sends one of each type (?notices=all).
 import { expect, test, type Page } from '@playwright/test';
 
-const IDS = [ 'bot-renamed', 'build-stale', 'turnstile-outage', 'legacy-constants', 'handoffs-failed', 'mail-failing' ];
+const IDS = [ 'build-stale', 'turnstile-outage', 'handoffs-failed', 'mail-failing' ];
 
 async function placed( page: Page, where: string ) {
 	const notices = page.locator( '.app-notice' );
@@ -30,9 +30,9 @@ for ( const [ screen, url ] of [ [ 'Settings', '/?screen=settings&notices=all#ch
 		await page.goto( url );
 		await placed( page, `${ screen } light` );
 		await page.locator( '.plugin__theme-toggle' ).click();
-		await expect( page.locator( '.sigma-admin[data-theme="dark"]' ) ).toBeVisible();
+		await expect( page.locator( '.flareo-admin[data-theme="dark"]' ) ).toBeVisible();
 		await placed( page, `${ screen } dark` );
-		if ( process.env.DA_SHOTS ) await page.screenshot( { path: `${ process.env.DA_SHOTS }/notices-${ screen.toLowerCase() }-dark-${ test.info().project.name }.png`, fullPage: true } );
+		if ( process.env.FLAREO_SHOTS ) await page.screenshot( { path: `${ process.env.FLAREO_SHOTS }/notices-${ screen.toLowerCase() }-dark-${ test.info().project.name }.png`, fullPage: true } );
 	} );
 }
 
@@ -41,16 +41,16 @@ test( 'text: `code` marks render as code, the rest as plain text; an action is a
 	const stale = page.locator( '[data-notice="build-stale"]' );
 	await expect( stale.locator( 'code' ) ).toHaveText( 'npm run build' );
 	await expect( stale.locator( 'strong' ) ).toContainText( 'out of date' );
-	await expect( page.locator( '[data-notice="handoffs-failed"]' ).getByRole( 'link', { name: 'Conversations' } ) ).toHaveAttribute( 'href', /page=sigma-conversations/ );
+	await expect( page.locator( '[data-notice="handoffs-failed"]' ).getByRole( 'link', { name: 'Conversations' } ) ).toHaveAttribute( 'href', /page=flareo-conversations/ );
 } );
 
 test( 'dismiss hides the notice at once and tells the server @mobile', async ( { page } ) => {
 	await page.goto( '/?screen=knowledge&notices=all' );
-	await page.locator( '[data-notice="bot-renamed"]' ).getByRole( 'button', { name: 'Dismiss this notice' } ).click();
-	await expect( page.locator( '[data-notice="bot-renamed"]' ) ).toHaveCount( 0 );
+	await page.locator( '[data-notice="turnstile-outage"]' ).getByRole( 'button', { name: 'Dismiss this notice' } ).click();
+	await expect( page.locator( '[data-notice="turnstile-outage"]' ) ).toHaveCount( 0 );
 	await expect( page.locator( '.app-notice' ) ).toHaveCount( IDS.length - 1 );
 	const calls = await page.evaluate( () => ( window as any ).__kbCalls.filter( ( c: any ) => /\/admin\/notices\//.test( c.path ) ).map( ( c: any ) => `${ c.method } ${ c.path }` ) );
-	expect( calls ).toEqual( [ 'POST /sigma/v1/admin/notices/bot-renamed/dismiss' ] );
+	expect( calls ).toEqual( [ 'POST /p21-flareo/v1/admin/notices/turnstile-outage/dismiss' ] );
 } );
 
 test( 'no notices: nothing is drawn', async ( { page } ) => {

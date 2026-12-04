@@ -1,13 +1,13 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Integration;
+namespace P21\Flareo\Tests\Integration;
 
-use TwentyOnePress\Sigma\Tests\Support\Integration_Test_Case;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
  * REST requests and WP-Cron do not load wp-admin/includes. The test library does, so a call to,
@@ -82,7 +82,7 @@ final class Request_Context_Test extends Integration_Test_Case {
 		$this->assertArrayHasKey( 'wp_tempnam', $admin, 'the scan finds wp-admin functions' );
 		$root  = dirname( __DIR__, 4 );
 		$found = array();
-		$files = array_merge( array( $root . '/sigma.php' ), self::php_files( $root . '/includes' ) );
+		$files = array_merge( array( $root . '/flareo.php' ), self::php_files( $root . '/includes' ) );
 		foreach ( $files as $file ) {
 			$source = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading plugin source.
 			$tokens = token_get_all( $source );

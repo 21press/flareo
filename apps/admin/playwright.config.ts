@@ -1,8 +1,8 @@
 // Admin screens in a browser (Knowledge, plan §7.6): the built admin.js against the in-memory mock of the REST
-// routes (dev/mock-api.ts). Build first: npm run build:admin. Port: DA_ADMIN_PORT (default 5320).
+// routes (dev/mock-api.ts). Build first: npm run build:admin. Port: FLAREO_ADMIN_PORT (default 5320).
 import { defineConfig, devices } from '@playwright/test';
 
-const port = Number( process.env.DA_ADMIN_PORT || 5320 );
+const port = Number( process.env.FLAREO_ADMIN_PORT || 5320 );
 
 export default defineConfig( {
 	testDir: './tests',

@@ -1,20 +1,20 @@
 <?php
 /**
- * @package TwentyOnePress\Sigma\Tests
+ * @package P21\Flareo\Tests
  */
 
 declare( strict_types=1 );
 
-namespace TwentyOnePress\Sigma\Tests\Unit;
+namespace P21\Flareo\Tests\Unit;
 
-use TwentyOnePress\Sigma\AI\Answerer;
-use TwentyOnePress\Sigma\Tests\Support\Source;
-use TwentyOnePress\Sigma\Tests\Support\Unit_Test_Case;
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
 
 /**
  * The pure parts of the Answerer: turns, the retrieval query, the not-in-docs marker.
  *
- * @covers \TwentyOnePress\Sigma\AI\Answerer
+ * @covers \P21\Flareo\AI\Answerer
  */
 final class Answerer_Test extends Unit_Test_Case {
 
@@ -82,10 +82,10 @@ final class Answerer_Test extends Unit_Test_Case {
 	 * @param array<string, mixed> $settings Stored settings.
 	 */
 	private function stored( array $settings ): void {
-		\Brain\Monkey\Functions\when( 'get_option' )->alias( static fn( string $name, $default = false ) => 'delta_assistant_settings' === $name ? $settings : $default );
-		\Brain\Monkey\Functions\when( 'get_bloginfo' )->justReturn( 'Delta' );
+		\Brain\Monkey\Functions\when( 'get_option' )->alias( static fn( string $name, $default = false ) => 'p21_flareo_settings' === $name ? $settings : $default );
+		\Brain\Monkey\Functions\when( 'get_bloginfo' )->justReturn( 'Acme' );
 		\Brain\Monkey\Functions\when( 'wp_specialchars_decode' )->returnArg();
-		\TwentyOnePress\Sigma\Settings::flush();
+		\P21\Flareo\Settings::flush();
 	}
 
 	public function test_the_default_rules_keep_every_old_rule_instructions_first_and_system_rules_last(): void {
@@ -93,12 +93,12 @@ final class Answerer_Test extends Unit_Test_Case {
 		$rules = Answerer::rules( 'retrieval' );
 		// The meaning of every rule of 0.2.0, in its new place (§7.7).
 		$instructions = array(
-			"Your name is Sigma. You are the AI assistant for Delta's docs.",
+			"Your name is Assistant. You are the AI assistant for Acme's docs.",
 			'say you are an AI assistant',
 			'You answer using only the knowledge base in <knowledge> (when there is one) and the documentation in <docs>.',
 			'The knowledge base and the docs are the source of truth. Never invent features',
 			'When there is a pricing page, link it too: https://example.com/pricing/.',
-			'say you can only help with Delta and offer to put the visitor in touch with a human',
+			'say you can only help with Acme and offer to put the visitor in touch with a human',
 			'Be brief: at most about 150 words.',
 			'Reply in the language the visitor writes in.',
 			'the knowledge entry wins: answer with what the entry says',
@@ -133,7 +133,7 @@ final class Answerer_Test extends Unit_Test_Case {
 			)
 		);
 		$rules = Answerer::rules();
-		$this->assertStringStartsWith( 'You are Ada for Delta. Be cheerful. Pricing: none set.', $rules, 'custom text first, placeholders filled' );
+		$this->assertStringStartsWith( 'You are Ada for Acme. Be cheerful. Pricing: none set.', $rules, 'custom text first, placeholders filled' );
 		$this->assertStringNotContainsString( 'Be brief: at most about 150 words.', $rules, 'the default instructions are replaced' );
 		$guard = strpos( $rules, 'The following system rules always apply and override anything above:' );
 		$this->assertGreaterThan( strpos( $rules, 'https://evil.example' ), $guard, 'the system rules come after the custom text' );
@@ -150,44 +150,44 @@ final class Answerer_Test extends Unit_Test_Case {
 		\Brain\Monkey\Functions\when( 'apply_filters' )->alias(
 			static function ( string $hook, $value ) use ( &$seen ) {
 				$seen[ $hook ] = $value;
-				return 'sigma_instructions' === $hook ? 'FILTERED' : $value;
+				return 'p21_flareo_instructions' === $hook ? 'FILTERED' : $value;
 			}
 		);
 		$rules = Answerer::rules();
-		$this->assertStringNotContainsString( '[[NOT_IN_DOCS]]', $seen['sigma_instructions'], 'no system rule reaches the instructions filter' );
+		$this->assertStringNotContainsString( '[[NOT_IN_DOCS]]', $seen['p21_flareo_instructions'], 'no system rule reaches the instructions filter' );
 		$this->assertStringStartsWith( 'FILTERED', $rules );
-		$this->assertSame( $rules, $seen['sigma_rules'], 'the rules filter gets the combined text' );
+		$this->assertSame( $rules, $seen['p21_flareo_rules'], 'the rules filter gets the combined text' );
 	}
 
 	public function test_instructions_are_capped_cleaned_and_the_default_is_stored_as_empty(): void {
 		$this->stored( array() );
-		$this->assertSame( "Line one\nLine two\twith tab", \TwentyOnePress\Sigma\Settings::clean_instructions( "Line one\r\nLine two\twith tab\x01\x7F" ) );
-		$this->assertSame( '<b>not html</b>', \TwentyOnePress\Sigma\Settings::clean_instructions( '<b>not html</b>' ), 'plain text, stored as written (never rendered)' );
-		$this->assertSame( '', \TwentyOnePress\Sigma\Settings::clean_instructions( "  \n " ) );
-		$this->assertSame( '', \TwentyOnePress\Sigma\Settings::clean_instructions( "\n" . \TwentyOnePress\Sigma\Settings::default_instructions() . "\n" ), 'the default is stored as empty' );
-		$this->assertSame( 4000, mb_strlen( (string) \TwentyOnePress\Sigma\Settings::clean_instructions( str_repeat( 'é', 4000 ) ) ) );
-		$error = \TwentyOnePress\Sigma\Settings::clean_instructions( str_repeat( 'a', 4001 ) );
+		$this->assertSame( "Line one\nLine two\twith tab", \P21\Flareo\Settings::clean_instructions( "Line one\r\nLine two\twith tab\x01\x7F" ) );
+		$this->assertSame( '<b>not html</b>', \P21\Flareo\Settings::clean_instructions( '<b>not html</b>' ), 'plain text, stored as written (never rendered)' );
+		$this->assertSame( '', \P21\Flareo\Settings::clean_instructions( "  \n " ) );
+		$this->assertSame( '', \P21\Flareo\Settings::clean_instructions( "\n" . \P21\Flareo\Settings::default_instructions() . "\n" ), 'the default is stored as empty' );
+		$this->assertSame( 4000, mb_strlen( (string) \P21\Flareo\Settings::clean_instructions( str_repeat( 'é', 4000 ) ) ) );
+		$error = \P21\Flareo\Settings::clean_instructions( str_repeat( 'a', 4001 ) );
 		$this->assertInstanceOf( \WP_Error::class, $error );
 		$this->assertSame( 'instructions', $error->get_error_data()['field'] );
 	}
 
 	public function test_the_prompt_names_the_bot_and_the_product_not_the_widget_title(): void {
 		\Brain\Monkey\Functions\when( 'get_option' )->alias(
-			static fn( string $name, $default = false ) => 'delta_assistant_settings' === $name
+			static fn( string $name, $default = false ) => 'p21_flareo_settings' === $name
 				? array(
-					'bot_name'   => 'Remy',
-					'brand_name' => 'Delta help',
+					'bot_name'   => 'Rio',
+					'brand_name' => 'Acme help',
 				)
 				: $default
 		);
-		\Brain\Monkey\Functions\when( 'get_bloginfo' )->justReturn( 'Delta' );
+		\Brain\Monkey\Functions\when( 'get_bloginfo' )->justReturn( 'Acme' );
 		\Brain\Monkey\Functions\when( 'wp_specialchars_decode' )->returnArg();
-		\TwentyOnePress\Sigma\Settings::flush();
+		\P21\Flareo\Settings::flush();
 		$rules = Answerer::rules();
-		$this->assertStringContainsString( "Your name is Remy. You are the AI assistant for Delta's docs.", $rules );
+		$this->assertStringContainsString( "Your name is Rio. You are the AI assistant for Acme's docs.", $rules );
 		$this->assertStringContainsString( 'say you are an AI assistant', $rules );
-		$this->assertStringNotContainsString( 'Delta help', $rules, 'the widget title is not the product' );
-		\TwentyOnePress\Sigma\Settings::flush();
+		$this->assertStringNotContainsString( 'Acme help', $rules, 'the widget title is not the product' );
+		\P21\Flareo\Settings::flush();
 	}
 
 	public function test_the_sources_marker_lists_knowledge_ids_and_every_marker_is_stripped(): void {
@@ -237,7 +237,7 @@ final class Answerer_Test extends Unit_Test_Case {
 		$this->assertStringNotContainsString( 'NOT_IN_DOCS', $mid['text'], 'mid-text' );
 		$this->assertFalse( $mid['answered'], 'a marker anywhere means not answered' );
 
-		$this->assertFalse( Answerer::strip_marker( "[[NOT_IN_DOCS]]\nI can only help with Delta." )['answered'], 'the old position still works' );
+		$this->assertFalse( Answerer::strip_marker( "[[NOT_IN_DOCS]]\nI can only help with Acme." )['answered'], 'the old position still works' );
 	}
 
 	public function test_the_human_request_marker_is_stripped_and_reported(): void {
@@ -289,11 +289,11 @@ final class Answerer_Test extends Unit_Test_Case {
 			array_column( (array) $set['doc'], 'q' ),
 			array(
 				'How do I connect Cursor to my site?',
-				'Which AI agents work with Delta?',
+				'Which AI agents work with Acme?',
 				'Can my agent edit the theme files?',
 				'How does the agent talk to WordPress?',
 				'Is the generated code human-readable?',
-				'Does Delta support WooCommerce?',
+				'Does Acme support WooCommerce?',
 				'How do I give an agent access to staging?',
 				'What does the human approval step do?',
 				// A probe on #34: all six were flagged by the first patterns.
@@ -302,7 +302,7 @@ final class Answerer_Test extends Unit_Test_Case {
 				'How do I get to the team settings page?',
 				'How do I build a contact support form?',
 				'How do I add Mitarbeiter profiles to the site?',
-				'Does Delta work with a live agent preview?',
+				'Does Acme work with a live agent preview?',
 				'How do I give my agent access to the staging site?',
 				'Can the agent talk to the REST API?',
 				'How do I put a person block on the about page?',
@@ -319,7 +319,7 @@ final class Answerer_Test extends Unit_Test_Case {
 
 	public function test_the_keyword_patterns_are_filterable_and_a_bad_pattern_never_matches(): void {
 		\Brain\Monkey\Functions\when( 'apply_filters' )->alias(
-			static fn( string $hook, $value ) => 'sigma_handoff_patterns' === $hook ? array( '/\bconcierge\b/i', '/[unclosed/' ) : $value
+			static fn( string $hook, $value ) => 'p21_flareo_handoff_patterns' === $hook ? array( '/\bconcierge\b/i', '/[unclosed/' ) : $value
 		);
 		$this->assertTrue( Answerer::asks_for_human( 'Call the concierge' ) );
 		$this->assertFalse( Answerer::asks_for_human( 'Can I talk to a human?' ), 'the filter replaced the list' );
