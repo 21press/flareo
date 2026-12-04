@@ -169,7 +169,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			.config()
 			.then((c) => {
 				setConfig(c);
-				applyBrand(ctx.host, ctx.shadow, c.brand);
+				applyBrand(ctx.host, ctx.shadow, c.brand, c.theme);
 			applyPalette(ctx.host, ctx.shadow, c.brand);
 				ctx.setScheme(c.brand?.scheme || 'auto');
 				const saveView = saved?.view as View | undefined;
@@ -194,7 +194,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			if (!c || typeof c !== 'object') return;
 			previewConfig.current = c;
 			setConfig(c);
-			applyBrand(ctx.host, ctx.shadow, c.brand);
+			applyBrand(ctx.host, ctx.shadow, c.brand, c.theme);
 			applyPalette(ctx.host, ctx.shadow, c.brand);
 			ctx.setScheme(c.brand?.scheme || 'auto');
 			setView((v) => (!c.enabled || (!c.ai_enabled && !c.human_enabled) ? 'off' : v === 'off' || v === 'loading' ? 'home' : v));

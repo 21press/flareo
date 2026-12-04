@@ -29,6 +29,8 @@ export interface Settings {
 	/** The bot's icon (§8.8, 0.1.8): launcher, teaser, cards, chat, menu. `image` = the uploaded bot_avatar. */
 	launcher_icon?: 'assistant' | 'face' | 'chat' | 'sparkles' | 'help' | 'image';
 	scheme: 'auto' | 'light' | 'dark';
+	/** A1: the chat box theme. Optional until the server stores it: missing = Clean. */
+	theme?: 'clean' | 'bold';
 	position: 'right' | 'left';
 	offset_x: number;
 	offset_y: number;

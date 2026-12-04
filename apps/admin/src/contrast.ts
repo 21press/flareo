@@ -15,21 +15,30 @@ export function ratio( a: string, b: string ): number {
 
 /**
  * The best contrast text on a brand colour gets, with the widget's two text colours
- * (the design spec: #15171B or #FFFFFF). Under 4.5 the screen warns.
+ * (ink #1A120D or #FFFFFF, apps/widget color.ts). Under 4.5 the screen warns.
  */
 export function onBrandContrast( brand: string ): number {
 	if ( ! /^#[0-9a-fA-F]{6}$/.test( brand ) ) {
 		return 21;
 	}
-	return Math.max( ratio( brand, '#15171B' ), ratio( brand, '#FFFFFF' ) );
+	return Math.max( ratio( brand, '#1A120D' ), ratio( brand, '#FFFFFF' ) );
 }
 
-/** The neutral defaults: what the bubble shows when an owner hasn't picked colours (apps/widget bubble-css;
- *  brand = the color_light / color_dark defaults in includes/class-settings.php). */
-export const PALETTE_DEFAULTS = {
-	light: { bg: '#ffffff', text: '#1d1d1f', brand: '#1d1d1f' },
-	dark: { bg: '#1c1c1e', text: '#f5f5f7', brand: '#f5f5f7' },
+/** What the chat box shows when an owner hasn't picked colours: each theme's own (DSGN21000x's tokens, apps/widget
+ *  panel/theme.ts and bubble-css.ts). Bold has one look, so only "light". */
+export const THEME_DEFAULTS = {
+	clean: {
+		light: { bg: '#ffffff', text: '#1a1714', brand: '#b8360a' },
+		dark: { bg: '#1c1917', text: '#f5f2ee', brand: '#ff7a45' },
+	},
+	bold: {
+		light: { bg: '#ffffff', text: '#1a120d', brand: '#ff5a1f' },
+		dark: { bg: '#ffffff', text: '#1a120d', brand: '#ff5a1f' },
+	},
 } as const;
+
+/** Sigma's old neutral brand defaults: until the server defaults to '', they mean "the theme's colour" (as in the widget). */
+export const isLegacyBrand = ( v: string ) => /^#(1d1d1f|f5f5f7)$/i.test( v );
 
 /** Contrast of two #rrggbb colours; 21 when either isn't a full hex value (no warning). */
 export function pairContrast( a: string, b: string ): number {
