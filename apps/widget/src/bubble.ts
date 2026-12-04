@@ -39,10 +39,20 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 	const scriptUrl = (self && self.src) || '';
 
 	const start = () => {
+		// A2 modes: an embed from the shortcode or block (`[data-flareo-chat]`, data-mode inline|fullscreen) puts the chat in
+		// the page and replaces the popup there (one chat per page: they would share one conversation). Without one, the
+		// popup, unless placement rules hid it on this page (boot.popup false).
+		const embed = preview ? null : document.querySelector<HTMLElement>('[data-flareo-chat]');
+		if (!embed && boot.popup === false) return;
+		const mode = embed ? (embed.getAttribute('data-mode') === 'fullscreen' ? 'fullscreen' : 'inline') : 'popup';
 		const host = document.createElement('flareo-chat');
 		// Hard reset against theme rules that target any element (* {…}, body > * {…}).
-		// Fixed, max z-index, last child of <body> (PLAN v1.6 §8.1): above everything, ties won by DOM order.
-		host.setAttribute('style', 'all:initial!important;display:block!important;position:fixed!important;z-index:2147483647!important;top:0!important;left:0!important;width:0!important;height:0!important');
+		// Popup: fixed, max z-index, last child of <body> (PLAN v1.6 §8.1): above everything, ties won by DOM order.
+		// Embed: a block in the page's flow; fullscreen draws its panel fixed over the viewport from inside it.
+		host.setAttribute('style', embed ? 'all:initial!important;display:block!important;position:relative!important;width:100%!important' : 'all:initial!important;display:block!important;position:fixed!important;z-index:2147483647!important;top:0!important;left:0!important;width:0!important;height:0!important');
+		host.setAttribute('data-mode', mode);
+		const h = Math.min(1200, Math.max(320, parseInt(embed?.getAttribute('data-height') || '', 10) || 600));
+		if (mode === 'inline') host.style.setProperty('--flareo-embed-h', h + 'px');
 		const shadow = host.attachShadow({ mode: 'open' });
 
 		// Light/dark (SPEC §3): brand.scheme forces it; "auto" follows <html data-theme> (a theme's own toggle), else the OS.
@@ -81,7 +91,8 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 		launcher.setAttribute('aria-expanded', 'false');
 		launcher.innerHTML = ICONS_REST;
 		launcher.prepend(launcherIcon(boot));
-		shadow.appendChild(launcher);
+		// Embeds have no launcher: the panel stays open in the page. The button stays detached (the panel sets its state).
+		if (!embed) shadow.appendChild(launcher);
 		const probe = document.createElement('i');
 		probe.className = 'flareo-probe';
 		probe.setAttribute('aria-hidden', 'true');
@@ -89,8 +100,8 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 		// Admin preview: on the page like on the site (fixed, bottom corner), or inside #flareo-preview-stage when the
 		// screen provides one. On the page it keeps the site's stacking and lifts above fixed bars (the save bar).
 		const stage = preview && document.getElementById('flareo-preview-stage');
-		(stage || document.body).appendChild(host);
-		if (!stage) {
+		(embed || stage || document.body).appendChild(host);
+		if (!stage && !embed) {
 			keepOnTop(host, shadow);
 			consentGuard(host, launcher, probe);
 		}
@@ -125,12 +136,20 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 					panel = p;
 					launcher.removeAttribute('aria-busy');
 					launcher.removeAttribute('data-error');
+					if (embed) launcher.remove();
 					p.open(quiet);
 				})
 				.catch(() => {
 					launcher.removeAttribute('aria-busy');
 					launcher.setAttribute('data-error', '');
-					launcher.setAttribute('aria-label', t('Help could not load. Select to try again.'));
+					const msg = t('Help could not load. Select to try again.');
+					launcher.setAttribute('aria-label', msg);
+					// An embed has no launcher to carry the error dot: show the message itself as the retry button.
+					if (embed) {
+						launcher.className = 'flareo-launcher flareo-retry';
+						launcher.textContent = msg;
+						shadow.appendChild(launcher);
+					}
 				});
 		};
 
@@ -152,6 +171,18 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 			});
 			// On a phone the open panel is full-screen and would cover the settings: there it opens from the launcher.
 			if (!matchMedia('(max-width: 639.98px)').matches) void openPanel(true);
+			return;
+		}
+
+		if (embed) {
+			// Inline: load when it comes near the viewport (no panel bytes for a chat at the bottom of a long page).
+			// Fullscreen: at once. Opened quietly: the page keeps its focus.
+			const go = () => void openPanel(true);
+			if (mode === 'fullscreen' || !('IntersectionObserver' in window)) go();
+			else {
+				const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && (io.disconnect(), go()), { rootMargin: '300px' });
+				io.observe(host);
+			}
 			return;
 		}
 

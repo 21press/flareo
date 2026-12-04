@@ -98,6 +98,11 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 	const [lockedUntil, setLockedUntil] = useState(saved?.lockedUntil && saved.lockedUntil > Date.now() ? saved.lockedUntil : 0);
 	const [sent, setSent] = useState(saved?.sent ?? null);
 	const [mobile, setMobile] = useState(() => matchMedia(MOBILE).matches);
+	// A2: popup (launcher + panel), inline (in the page's flow, from the block or shortcode) or fullscreen (over the
+	// viewport). Embeds stay open: no close button, Escape doesn't close, no focus trap, nothing stored as "open".
+	const mode = (ctx.host.getAttribute('data-mode') || 'popup') as 'popup' | 'inline' | 'fullscreen';
+	const embedded = mode !== 'popup';
+	const modal = mobile && !embedded;
 	const session = useRef<Session | null>(store.loadToken());
 	const panelRef = useRef<HTMLDivElement>(null);
 	const quietOpen = useRef(false);
@@ -151,12 +156,12 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 		launcher.setAttribute('aria-label', open ? t('Close help') : name ? /* translators: %s: the chat box's name. */ t('Open %s', name) : t('Open help'));
 		launcher.setAttribute('aria-controls', 'flareo-panel');
 		host.toggleAttribute('data-open', open);
-		store.saveOpen(open);
+		if (!embedded) store.saveOpen(open);
 		const html = document.documentElement;
-		const lock = open && mobile;
+		const lock = open && (modal || mode === 'fullscreen');
 		const prev = html.style.overflow;
 		if (lock) html.style.overflow = 'hidden'; // full-screen panel on phones: stop the page scrolling behind it
-		if (!open && closedBy.current !== 'launcher') launcher.focus();
+		if (!open && closedBy.current !== 'launcher' && !embedded) launcher.focus();
 		return () => {
 			if (lock) html.style.overflow = prev;
 		};
@@ -425,14 +430,14 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 	}
 
 	function onKeyDown(e: KeyboardEvent) {
-		if (e.key === 'Escape' && !e.isComposing) {
+		if (e.key === 'Escape' && !e.isComposing && !embedded) {
 			e.preventDefault();
 			e.stopPropagation();
 			close('key');
 			return;
 		}
 		// Focus trap only for the full-screen (modal) panel on phones.
-		if (e.key !== 'Tab' || !mobile || !panelRef.current) return;
+		if (e.key !== 'Tab' || !modal || !panelRef.current) return;
 		const items = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getClientRects().length > 0);
 		if (!items.length) return;
 		const first = items[0];
@@ -449,7 +454,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 
 	// On phones a doc link would reopen the full-screen panel over the doc: let the next page start closed.
 	function onClickCapture(e: MouseEvent) {
-		if (mobile && (e.target as Element).closest?.('a[href]')) store.saveOpen(false);
+		if (modal && (e.target as Element).closest?.('a[href]')) store.saveOpen(false);
 	}
 
 	const c = config;
@@ -498,8 +503,8 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			ref={panelRef}
 			id="flareo-panel"
 			class="flareo-panel"
-			role="dialog"
-			aria-modal={mobile ? 'true' : 'false'}
+			role={embedded ? 'region' : 'dialog'}
+			aria-modal={embedded ? undefined : modal ? 'true' : 'false'}
 			aria-labelledby="flareo-title"
 			hidden={!open}
 			onKeyDown={onKeyDown}
@@ -534,9 +539,11 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 						<Icon n="newchat" />
 					</button>
 				) : null}
-				<button type="button" class="flareo-header__btn" aria-label={t('Close help')} onClick={() => close('button')}>
-					<Icon n="close" />
-				</button>
+				{embedded ? null : (
+					<button type="button" class="flareo-header__btn" aria-label={t('Close help')} onClick={() => close('button')}>
+						<Icon n="close" />
+					</button>
+				)}
 			</div>
 
 			{view === 'loading' ? (
