@@ -214,7 +214,7 @@ msgid "You can share basic usage data with 21Press through Freemius, the service
 msgstr ""
 
 #: includes/admin/class-optin.php:47
-msgid "If you allow it, Freemius receives: your WordPress user's first and last name and email address; this site's address and title, its language, and its WordPress and PHP versions; the Flareo AI and Freemius SDK versions; and whether Flareo AI is active, deactivated or uninstalled (with your reason, if you give one). The list of installed plugins and themes (names, versions, active or not) is shared only if you leave that switch on below."
+msgid "If you allow it, Freemius receives: your WordPress user's first and last name and email address; this site's address and title, its language, and its WordPress and PHP versions; the Flareo AI and Freemius SDK versions; and whether Flareo AI is active, deactivated or uninstalled (with your reason, if you give one). The list of installed plugins and themes (names, slugs, versions, active or not) is shared only if you leave that switch on below."
 msgstr ""
 
 #: includes/admin/class-optin.php:48
