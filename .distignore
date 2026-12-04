@@ -20,7 +20,6 @@
 /SECURITY.md
 /package.json
 /package-lock.json
-/composer.json
 /composer.lock
 /phpcs.xml.dist
 /build/widget/sizes.json

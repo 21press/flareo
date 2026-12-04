@@ -396,16 +396,15 @@ final class Knowledge_Base {
 		);
 		$query    = new \WP_Query(
 			array(
-				'post_type'        => self::POST_TYPE,
-				'post_status'      => $statuses[ $status ] ?? array( 'publish', 'draft' ),
-				's'                => $search,
-				'posts_per_page'   => max( 1, min( 100, $per_page ) ),
-				'paged'            => max( 1, $page ),
-				'orderby'          => array(
+				'post_type'      => self::POST_TYPE,
+				'post_status'    => $statuses[ $status ] ?? array( 'publish', 'draft' ),
+				's'              => $search,
+				'posts_per_page' => max( 1, min( 100, $per_page ) ),
+				'paged'          => max( 1, $page ),
+				'orderby'        => array(
 					'modified' => 'DESC',
 					'ID'       => 'DESC',
 				),
-				'suppress_filters' => true,
 			)
 		);
 		return array(
@@ -443,13 +442,12 @@ final class Knowledge_Base {
 		return array_values(
 			get_posts(
 				array(
-					'post_type'        => self::POST_TYPE,
-					'post_status'      => 'publish',
-					'numberposts'      => -1,
-					'orderby'          => 'ID',
-					'order'            => 'ASC',
-					'suppress_filters' => true,
-					'no_found_rows'    => true,
+					'post_type'     => self::POST_TYPE,
+					'post_status'   => 'publish',
+					'numberposts'   => -1,
+					'orderby'       => 'ID',
+					'order'         => 'ASC',
+					'no_found_rows' => true,
 				)
 			)
 		);
@@ -470,13 +468,12 @@ final class Knowledge_Base {
 	public static function titles(): array {
 		$posts = get_posts(
 			array(
-				'post_type'        => self::POST_TYPE,
-				'post_status'      => array( 'publish', 'draft' ),
-				'numberposts'      => -1,
-				'orderby'          => 'title',
-				'order'            => 'ASC',
-				'suppress_filters' => true,
-				'no_found_rows'    => true,
+				'post_type'     => self::POST_TYPE,
+				'post_status'   => array( 'publish', 'draft' ),
+				'numberposts'   => -1,
+				'orderby'       => 'title',
+				'order'         => 'ASC',
+				'no_found_rows' => true,
 			)
 		);
 		return array_map(

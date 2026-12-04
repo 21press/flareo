@@ -57,11 +57,10 @@ if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) :
 		// Knowledge base entries (§7.6), with their revisions and meta. Only here: kept data keeps them.
 		foreach ( get_posts(
 			array(
-				'post_type'        => 'p21_flareo_entry',
-				'post_status'      => 'any',
-				'numberposts'      => -1,
-				'fields'           => 'ids',
-				'suppress_filters' => true,
+				'post_type'   => 'p21_flareo_entry',
+				'post_status' => 'any',
+				'numberposts' => -1,
+				'fields'      => 'ids',
 			)
 		) as $p21_flareo_entry ) {
 			wp_delete_post( (int) $p21_flareo_entry, true );

@@ -44,7 +44,6 @@ final class Plugin {
 		add_action( 'plugins_loaded', array( Schema::class, 'maybe_upgrade' ) );
 		// On init, not plugins_loaded: spawn_cron() needs WP_CRON_LOCK_TIMEOUT, defined after plugins_loaded.
 		add_action( 'init', array( self::class, 'maybe_version_change' ), 20 );
-		add_action( 'init', array( self::class, 'load_textdomain' ) );
 		add_action( 'rest_api_init', array( self::class, 'register_routes' ) );
 		add_action( 'wp_enqueue_scripts', array( Widget::class, 'enqueue' ) );
 		add_action( self::CRON_PURGE, array( Privacy::class, 'purge' ) );
@@ -62,13 +61,6 @@ final class Plugin {
 		Admin_Page::hooks();
 		Admin\Build_Check::hooks();
 		Admin\Notices::hooks();
-	}
-
-	/**
-	 * Load translations.
-	 */
-	public static function load_textdomain(): void {
-		load_plugin_textdomain( 'flareo', false, dirname( plugin_basename( P21_FLAREO_FILE ) ) . '/languages' );
 	}
 
 	/**

@@ -31,7 +31,7 @@ trap 'rm -rf "$STAGE"' EXIT
 git archive --format=tar --prefix=flareo/ HEAD | tar -x -C "$STAGE"
 cp composer.json composer.lock "$STAGE/flareo/"
 composer install --no-dev --no-interaction --no-progress --optimize-autoloader --quiet --working-dir="$STAGE/flareo"
-rm -f "$STAGE/flareo/composer.json" "$STAGE/flareo/composer.lock"
+rm -f "$STAGE/flareo/composer.lock" # composer.json stays: wp.org asks for it next to vendor/.
 mkdir -p "$STAGE/flareo/build"
 cp -R build/admin "$STAGE/flareo/build/admin"
 cp build/version.txt "$STAGE/flareo/build/version.txt"
