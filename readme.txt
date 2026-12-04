@@ -83,10 +83,9 @@ Used when OpenAI is the AI provider chosen in Settings. When a visitor asks a qu
 Terms: https://openai.com/policies/business-terms
 Privacy: https://openai.com/policies/privacy-policy
 
-= Cloudflare Turnstile and IP ranges =
+= Cloudflare Turnstile =
 
-* Turnstile, only when you turn on Spam protection (off by default): the visitor's browser loads Cloudflare's Turnstile script from challenges.cloudflare.com when the contact form (or a check) needs it, and the site sends the resulting token, your Turnstile secret key and the visitor's IP address to Cloudflare's siteverify service to check it. "Test keys" in Settings sends your secret key with a dummy token.
-* IP ranges: only when you press "Refresh" next to the Cloudflare IP list in Settings, the site downloads Cloudflare's published IP ranges from www.cloudflare.com. Nothing is sent.
+Turnstile is used only when you turn on Spam protection (off by default): the visitor's browser loads Cloudflare's Turnstile script from challenges.cloudflare.com when the contact form (or a check) needs it, and the site sends the resulting token, your Turnstile secret key and the visitor's IP address to Cloudflare's siteverify service to check it. "Test keys" in Settings sends your secret key with a dummy token. Note for plugin reviewers: Plugin Check reports the siteverify address as offloaded content; it is Cloudflare's server-side token check, called only when Spam protection is on, not a hosted file. Cloudflare's IP ranges (used to read the visitor's IP behind Cloudflare) ship with the plugin; it never downloads them.
 Terms: https://www.cloudflare.com/website-terms/
 Privacy: https://www.cloudflare.com/privacypolicy/ and, for Turnstile, https://www.cloudflare.com/turnstile-privacy-policy/
 

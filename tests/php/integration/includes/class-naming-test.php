@@ -39,7 +39,7 @@ final class Naming_Test extends Integration_Test_Case {
 		);
 		$this->assertSame(
 			array(
-				'name'    => 'Flareo AI',
+				'name'    => 'Flareo AI – Chatbot & Knowledge Base',
 				'version' => P21_FLAREO_VERSION,
 				'domain'  => 'flareo',
 				'wp'      => '6.9',
@@ -103,6 +103,104 @@ final class Naming_Test extends Integration_Test_Case {
 		$icon = $fs->apply_filters( 'plugin_icon', false );
 		$this->assertSame( P21_FLAREO_DIR . '/assets/plugin-icon.svg', wp_normalize_path( (string) $icon ), 'a local icon: Freemius never downloads one before the opt-in' );
 		$this->assertFileExists( (string) $icon );
+	}
+
+	public function test_the_opt_in_says_what_is_shared_and_makes_no_offers(): void {
+		$fs      = p21_flareo_fs();
+		$message = (string) $fs->apply_filters( 'connect_message', 'SDK default: occasional offers' );
+		$this->assertSame( esc_html( \P21\Flareo\Admin\Optin::text() ), $message );
+		foreach ( array( 'first and last name and email address', 'address and title', 'WordPress and PHP versions', 'Freemius SDK versions', 'deactivated or uninstalled', 'plugins and themes', 'site content, your AI provider keys and your visitors&#039; chats are never shared', 'No offers and no marketing email', 'Skip shares nothing' ) as $part ) {
+			$this->assertStringContainsString( $part, $message );
+		}
+		$this->assertStringStartsWith( 'Flareo is now Flareo AI', (string) $fs->apply_filters( 'connect_message_on_update', 'SDK default' ) );
+		$this->assertStringContainsString( 'Share basic usage data with 21Press?', (string) $fs->apply_filters( 'connect-header', 'Never miss an important update' ) );
+		$this->assertStringNotContainsString( 'special offers', (string) $fs->apply_filters( 'permission_user_tooltip', 'special offers' ) );
+		$this->assertFalse( $fs->is_permission_requested( 'newsletter' ), 'no newsletter permission' );
+	}
+
+	/**
+	 * What Flareo 0.5.0 (the confetti plugin) left on a site.
+	 *
+	 * @return int[] Flare post ids.
+	 */
+	private function confetti_site(): array {
+		$ids = array();
+		foreach ( array( 'publish', 'draft', 'trash' ) as $status ) {
+			$id = (int) wp_insert_post(
+				array(
+					'post_type'   => 'p21-flareo-flare',
+					'post_status' => $status,
+					'post_title'  => "Flare ({$status})",
+				)
+			);
+			update_post_meta( $id, 'p21_flareo_flare_active', 'yes' );
+			update_post_meta( $id, 'p21_flareo_flare_version', '0.5.0' );
+			$ids[] = $id;
+		}
+		update_option( 'p21_flareo_options', array( 'p21_flareo_trigger_delay' => 2 ) );
+		update_option( 'p21_flareo_db_version', '0.5.0' );
+		update_option( 'p21_flareo_previous_db_version', '0.4.0' );
+		update_option( 'p21_flareo_queue_flush_rewrite_rules', 'yes' );
+		update_option( 'default_flare_color', '#6B4DEC' );
+		return $ids;
+	}
+
+	/**
+	 * Run uninstall.php for this site.
+	 */
+	private function uninstall(): void {
+		try {
+			if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) {
+				if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+					define( 'WP_UNINSTALL_PLUGIN', 'flareo/flareo.php' );
+				}
+				require dirname( __DIR__, 4 ) . '/uninstall.php';
+			} else {
+				p21_flareo_uninstall_site();
+			}
+		} finally {
+			get_role( 'administrator' )->add_cap( Plugin::CAP_VIEW );
+			Schema::maybe_upgrade();
+		}
+	}
+
+	public function test_1_0_names_never_collide_with_what_0_5_0_stored(): void {
+		$ours = array_merge( array( Settings::OPTION, Schema::OPTION, Plugin::VERSION_OPTION, Knowledge_Base::POST_TYPE ) );
+		foreach ( array( 'p21_flareo_options', 'p21_flareo_db_version', 'p21_flareo_previous_db_version', 'p21_flareo_queue_flush_rewrite_rules', 'p21-flareo-flare', 'default_flare_color' ) as $old ) {
+			$this->assertNotContains( $old, $ours );
+		}
+	}
+
+	public function test_uninstall_keeps_the_0_5_0_data_unless_delete_data_is_on(): void {
+		$ids = $this->confetti_site();
+		$this->settings( array( 'delete_on_uninstall' => false ) );
+		$this->uninstall();
+		foreach ( $ids as $id ) {
+			$this->assertNotNull( get_post( $id ), 'kept with the data' );
+		}
+		$this->assertSame( '0.5.0', get_option( 'p21_flareo_db_version' ) );
+		$this->assertSame( '#6B4DEC', get_option( 'default_flare_color' ) );
+	}
+
+	public function test_uninstall_with_delete_data_removes_the_0_5_0_flares_meta_and_options(): void {
+		global $wpdb;
+		$ids = $this->confetti_site();
+		$this->settings( array( 'delete_on_uninstall' => true ) );
+		$this->uninstall();
+		foreach ( $ids as $id ) {
+			$this->assertNull( get_post( $id ), 'every flare, trashed ones too' );
+		}
+		$this->assertSame( '0', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id IN (%d, %d, %d)", ...$ids ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		foreach ( array( 'p21_flareo_options', 'p21_flareo_db_version', 'p21_flareo_previous_db_version', 'p21_flareo_queue_flush_rewrite_rules', 'default_flare_color' ) as $option ) {
+			$this->assertFalse( get_option( $option ), $option );
+		}
+	}
+
+	public function test_an_unprefixed_default_flare_color_of_another_plugin_stays(): void {
+		update_option( 'default_flare_color', '#123456' ); // No p21_flareo_db_version: 0.5.0 never ran here.
+		$this->settings( array( 'delete_on_uninstall' => true ) );
+		$this->uninstall();
+		$this->assertSame( '#123456', get_option( 'default_flare_color' ) );
 	}
 
 	public function test_an_update_from_flareo_0_5_0_installs_the_tables_and_leaves_the_confetti_data_alone(): void {

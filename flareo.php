@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Flareo AI
+ * Plugin Name:       Flareo AI – Chatbot & Knowledge Base
  * Plugin URI:        https://21press.com/plugins/flareo/
  * Description:       A chat box for your site: AI answers drawn only from your own content and knowledge base, with links, and a "talk to a person" path that emails your support address.
  * Version:           1.0.0-alpha.1
@@ -82,6 +82,9 @@ if ( ! function_exists( 'p21_flareo_fs' ) && function_exists( 'fs_dynamic_init' 
 	// The opt-in screen shows the bundled icon. Without one, Freemius downloads an icon on local sites
 	// (api.freemius.com, then wordpress.org), which would be an outside request before the opt-in.
 	p21_flareo_fs()->add_filter( 'plugin_icon', static fn(): string => __DIR__ . '/assets/plugin-icon.svg' );
+	// The opt-in text: what is shared, what never is, no offers (PLAN §9).
+	require_once __DIR__ . '/includes/admin/class-optin.php';
+	\P21\Flareo\Admin\Optin::hooks( p21_flareo_fs() );
 	do_action( 'p21_flareo_fs_loaded' );
 }
 

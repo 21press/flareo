@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Flareo AI 1.0.0-alpha.1\n"
+"Project-Id-Version: Flareo AI – Chatbot & Knowledge Base 1.0.0-alpha.1\n"
 "Report-Msgid-Bugs-To: https://github.com/21press/flareo/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15,14 +15,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: flareo.php
-#: includes/admin/class-admin-page.php:48
-#: includes/admin/class-admin-page.php:49
-#: includes/admin/class-admin-page.php:132
-#: includes/privacy/class-privacy.php:194
-#: includes/team/class-profile.php:67
-#: build/admin/admin.js:156
-#: build/admin/admin.js:2865
-msgid "Flareo AI"
+msgid "Flareo AI – Chatbot & Knowledge Base"
 msgstr ""
 
 #. Plugin URI of the plugin
@@ -45,6 +38,16 @@ msgstr ""
 msgid "https://21press.com/"
 msgstr ""
 
+#: includes/admin/class-admin-page.php:48
+#: includes/admin/class-admin-page.php:49
+#: includes/admin/class-admin-page.php:132
+#: includes/privacy/class-privacy.php:194
+#: includes/team/class-profile.php:67
+#: build/admin/admin.js:156
+#: build/admin/admin.js:2865
+msgid "Flareo AI"
+msgstr ""
+
 #: includes/admin/class-admin-page.php:57
 msgid "Flareo AI settings"
 msgstr ""
@@ -53,7 +56,7 @@ msgstr ""
 #: includes/admin/class-admin-page.php:147
 #: includes/admin/class-admin-page.php:277
 #: build/admin/admin.js:2824
-#: build/admin/admin.js:4925
+#: build/admin/admin.js:4893
 msgid "Settings"
 msgstr ""
 
@@ -62,7 +65,7 @@ msgstr ""
 #: includes/knowledge/class-knowledge-base.php:65
 #: build/admin/admin.js:1288
 #: build/admin/admin.js:2428
-#: build/admin/admin.js:3468
+#: build/admin/admin.js:3436
 msgid "Knowledge"
 msgstr ""
 
@@ -83,7 +86,7 @@ msgstr ""
 
 #: includes/admin/class-admin-page.php:143
 #: build/admin/admin.js:2688
-#: build/admin/admin.js:2919
+#: build/admin/admin.js:2904
 msgid "Chat box"
 msgstr ""
 
@@ -99,12 +102,12 @@ msgstr ""
 
 #: includes/admin/class-admin-page.php:147
 #: build/admin/admin.js:2827
-#: build/admin/admin.js:4928
+#: build/admin/admin.js:4896
 msgid "The chat box on your site: an AI agent that answers from your content, and your team for the rest."
 msgstr ""
 
 #: includes/admin/class-admin-page.php:149
-#: build/admin/admin.js:4947
+#: build/admin/admin.js:4915
 msgid "Loading settings"
 msgstr ""
 
@@ -202,6 +205,34 @@ msgstr ""
 msgid "No such notice."
 msgstr ""
 
+#: includes/admin/class-optin.php:39
+msgid "Share basic usage data with 21Press?"
+msgstr ""
+
+#: includes/admin/class-optin.php:46
+msgid "You can share basic usage data with 21Press through Freemius, the service we use for it. It helps us find and fix compatibility problems."
+msgstr ""
+
+#: includes/admin/class-optin.php:47
+msgid "If you allow it, Freemius receives: your WordPress user's first and last name and email address; this site's address and title, its language, and its WordPress and PHP versions; the Flareo AI and Freemius SDK versions; and whether Flareo AI is active, deactivated or uninstalled (with your reason, if you give one). The list of installed plugins and themes (names, versions, active or not) is shared only if you leave that switch on below."
+msgstr ""
+
+#: includes/admin/class-optin.php:48
+msgid "Your site content, your AI provider keys and your visitors' chats are never shared. No offers and no marketing email."
+msgstr ""
+
+#: includes/admin/class-optin.php:49
+msgid "Skip shares nothing, and Flareo AI works the same either way. You can opt out at any time from the Plugins screen."
+msgstr ""
+
+#: includes/admin/class-optin.php:63
+msgid "Flareo is now Flareo AI, a chat box for your site."
+msgstr ""
+
+#: includes/admin/class-optin.php:70
+msgid "So 21Press can reply if you contact us. No offers and no marketing email."
+msgstr ""
+
 #: includes/ai/class-answerer.php:240
 msgid "There is no question to answer."
 msgstr ""
@@ -259,7 +290,7 @@ msgstr ""
 #. translators: %s: the bot's name.
 #: includes/class-settings.php:198
 #: includes/class-widget-strings.php:109
-#: build/admin/admin.js:3899
+#: build/admin/admin.js:3867
 msgid "Talk to a human"
 msgstr ""
 
@@ -640,9 +671,9 @@ msgstr ""
 
 #: includes/class-widget-strings.php:86
 #: includes/privacy/class-privacy.php:129
-#: build/admin/admin.js:2942
-#: build/admin/admin.js:3363
-#: build/admin/admin.js:4542
+#: build/admin/admin.js:2927
+#: build/admin/admin.js:3331
+#: build/admin/admin.js:4510
 msgid "Name"
 msgstr ""
 
@@ -712,7 +743,7 @@ msgstr ""
 
 #: includes/class-widget-strings.php:102
 #: build/admin/admin.js:833
-#: build/admin/admin.js:4573
+#: build/admin/admin.js:4541
 msgid "Sending…"
 msgstr ""
 
@@ -1072,36 +1103,36 @@ msgstr ""
 msgid "While you chat, your browser keeps the conversation in this tab's session storage so it stays visible as you move between pages. It is removed when you close the tab."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:271
+#: includes/rest/class-admin-controller.php:262
 msgid "Save the Turnstile keys and test them first: \"Test keys\" must accept the secret before the protection can be switched on."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:336
+#: includes/rest/class-admin-controller.php:327
 msgid "This conversation does not exist."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:386
+#: includes/rest/class-admin-controller.php:377
 msgid "Ask a question of up to 2,000 characters."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:429
+#: includes/rest/class-admin-controller.php:420
 msgid "That is 20 previews this hour. Try again later."
 msgstr ""
 
 #. translators: 1: part, 2: parts.
-#: includes/rest/class-admin-controller.php:497
+#: includes/rest/class-admin-controller.php:488
 msgid "Part %1$d of %2$d. "
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:551
+#: includes/rest/class-admin-controller.php:542
 msgid "This conversation has no handoff to send."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:596
+#: includes/rest/class-admin-controller.php:587
 msgid "No image chosen: the widget uses the default bot icon."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:608
+#: includes/rest/class-admin-controller.php:599
 msgid "A refresh is already running. Try again in a minute."
 msgstr ""
 
@@ -1179,14 +1210,6 @@ msgstr ""
 
 #: includes/rest/class-visitor-controller.php:709
 msgid "The assistant is busy. Try again in a few seconds."
-msgstr ""
-
-#: includes/security/class-cloudflare.php:186
-msgid "Could not download Cloudflare's IP ranges. The current list stays in use."
-msgstr ""
-
-#: includes/security/class-cloudflare.php:190
-msgid "Cloudflare's IP list did not look right. The current list stays in use."
 msgstr ""
 
 #: includes/security/class-turnstile.php:60
@@ -1321,15 +1344,15 @@ msgid "What visitors see. Empty: the first name. Never your login or email."
 msgstr ""
 
 #: includes/team/class-profile.php:81
-#: build/admin/admin.js:3681
-#: build/admin/admin.js:3775
+#: build/admin/admin.js:3649
+#: build/admin/admin.js:3743
 msgid "Choose image"
 msgstr ""
 
 #: includes/team/class-profile.php:82
-#: build/admin/admin.js:3690
-#: build/admin/admin.js:4194
-#: build/admin/admin.js:4248
+#: build/admin/admin.js:3658
+#: build/admin/admin.js:4162
+#: build/admin/admin.js:4216
 msgid "Remove"
 msgstr ""
 
@@ -1459,9 +1482,9 @@ msgstr ""
 #: build/admin/admin.js:1506
 #: build/admin/admin.js:1944
 #: build/admin/admin.js:2153
-#: build/admin/admin.js:2917
-#: build/admin/admin.js:3349
-#: build/admin/admin.js:3897
+#: build/admin/admin.js:2902
+#: build/admin/admin.js:3317
+#: build/admin/admin.js:3865
 msgid "Status"
 msgstr ""
 
@@ -2061,22 +2084,22 @@ msgid "The agent answers visitors with your AI provider. The key stays encrypted
 msgstr ""
 
 #: build/admin/admin.js:2480
-#: build/admin/admin.js:3405
+#: build/admin/admin.js:3373
 msgid "Provider"
 msgstr ""
 
 #: build/admin/admin.js:2489
-#: build/admin/admin.js:3415
+#: build/admin/admin.js:3383
 msgid "Anthropic (Claude)"
 msgstr ""
 
 #: build/admin/admin.js:2493
-#: build/admin/admin.js:3419
+#: build/admin/admin.js:3387
 msgid "OpenAI"
 msgstr ""
 
 #: build/admin/admin.js:2497
-#: build/admin/admin.js:3423
+#: build/admin/admin.js:3391
 msgid "Test provider (no AI, local sites only)"
 msgstr ""
 
@@ -2086,24 +2109,24 @@ msgid "The key is set in wp-config.php (…%s)."
 msgstr ""
 
 #: build/admin/admin.js:2508
-#: build/admin/admin.js:3433
+#: build/admin/admin.js:3401
 msgid "API key"
 msgstr ""
 
 #. translators: %s: the key's last 4 characters.
 #: build/admin/admin.js:2515
-#: build/admin/admin.js:3449
-#: build/admin/admin.js:4057
+#: build/admin/admin.js:3417
+#: build/admin/admin.js:4025
 msgid "Saved (…%s). Type to replace."
 msgstr ""
 
 #: build/admin/admin.js:2515
-#: build/admin/admin.js:3449
+#: build/admin/admin.js:3417
 msgid "Paste the key"
 msgstr ""
 
 #: build/admin/admin.js:2521
-#: build/admin/admin.js:3435
+#: build/admin/admin.js:3403
 msgid "Stored encrypted. It is never shown again or sent to the browser."
 msgstr ""
 
@@ -2121,7 +2144,7 @@ msgstr ""
 
 #. translators: 1: post type name, 2: number of published posts.
 #: build/admin/admin.js:2546
-#: build/admin/admin.js:3482
+#: build/admin/admin.js:3450
 msgid "%1$s, %2$d published"
 msgstr ""
 
@@ -2146,12 +2169,12 @@ msgid "Test the chat box on your site first. When it works, show it to every vis
 msgstr ""
 
 #: build/admin/admin.js:2602
-#: build/admin/admin.js:2922
+#: build/admin/admin.js:2907
 msgid "Show the chat box"
 msgstr ""
 
 #: build/admin/admin.js:2607
-#: build/admin/admin.js:2931
+#: build/admin/admin.js:2916
 msgid "Show to admins only"
 msgstr ""
 
@@ -2216,7 +2239,7 @@ msgid "Changes saved."
 msgstr ""
 
 #: build/admin/admin.js:2833
-#: build/admin/admin.js:4934
+#: build/admin/admin.js:4902
 msgid "Settings sections"
 msgstr ""
 
@@ -2253,1135 +2276,1110 @@ msgstr ""
 msgid "Save changes"
 msgstr ""
 
-#. translators: %s: number of IP ranges.
-#: build/admin/admin.js:2908
-msgid "Cloudflare ranges refreshed: %s range."
-msgid_plural "Cloudflare ranges refreshed: %s ranges."
-msgstr[0] ""
-msgstr[1] ""
-
-#: build/admin/admin.js:2920
+#: build/admin/admin.js:2905
 msgid "P21_FLAREO_DISABLED is set in wp-config.php, so the chat box is off whatever this says."
 msgstr ""
 
-#: build/admin/admin.js:2923
+#: build/admin/admin.js:2908
 msgid "Off hides the chat box everywhere and closes the visitor API."
 msgstr ""
 
-#: build/admin/admin.js:2929
+#: build/admin/admin.js:2914
 msgid "Testing"
 msgstr ""
 
-#: build/admin/admin.js:2932
+#: build/admin/admin.js:2917
 msgid "Only administrators see the chat box. Use it to test on a live site."
 msgstr ""
 
-#: build/admin/admin.js:2939
+#: build/admin/admin.js:2924
 msgid "Look"
 msgstr ""
 
-#: build/admin/admin.js:2944
+#: build/admin/admin.js:2929
 msgid "Shown in the chat box header. Empty: the site title."
 msgstr ""
 
-#: build/admin/admin.js:2963
+#: build/admin/admin.js:2948
 msgid "Colour scheme"
 msgstr ""
 
-#: build/admin/admin.js:2965
+#: build/admin/admin.js:2950
 msgid "Whether the chat box is light or dark. “Follow” matches your page's background, else the visitor's system setting."
 msgstr ""
 
-#: build/admin/admin.js:2974
+#: build/admin/admin.js:2959
 msgid "Follow the page"
 msgstr ""
 
-#: build/admin/admin.js:2978
-#: build/admin/admin.js:3234
-#: build/admin/admin.js:3250
-#: build/admin/admin.js:4099
+#: build/admin/admin.js:2963
+#: build/admin/admin.js:3202
+#: build/admin/admin.js:3218
+#: build/admin/admin.js:4067
 msgid "Light"
 msgstr ""
 
-#: build/admin/admin.js:2982
-#: build/admin/admin.js:3234
-#: build/admin/admin.js:3250
-#: build/admin/admin.js:4103
+#: build/admin/admin.js:2967
+#: build/admin/admin.js:3202
+#: build/admin/admin.js:3218
+#: build/admin/admin.js:4071
 msgid "Dark"
 msgstr ""
 
-#: build/admin/admin.js:2988
+#: build/admin/admin.js:2973
 msgid "Font"
 msgstr ""
 
-#: build/admin/admin.js:2997
+#: build/admin/admin.js:2982
 msgid "The site's font"
 msgstr ""
 
-#: build/admin/admin.js:3000
+#: build/admin/admin.js:2985
 msgid "System font"
 msgstr ""
 
-#: build/admin/admin.js:3007
+#: build/admin/admin.js:2992
 msgid "Launcher"
 msgstr ""
 
-#: build/admin/admin.js:3010
+#: build/admin/admin.js:2995
 msgid "Position"
 msgstr ""
 
-#: build/admin/admin.js:3022
+#: build/admin/admin.js:3007
 msgid "Bottom right"
 msgstr ""
 
-#: build/admin/admin.js:3025
+#: build/admin/admin.js:3010
 msgid "Bottom left"
 msgstr ""
 
-#: build/admin/admin.js:3033
+#: build/admin/admin.js:3018
 msgid "Offset from the side, px"
 msgstr ""
 
-#: build/admin/admin.js:3042
+#: build/admin/admin.js:3027
 msgid "Offset from the bottom, px"
 msgstr ""
 
-#: build/admin/admin.js:3048
+#: build/admin/admin.js:3033
 msgid "px from the side and bottom"
 msgstr ""
 
-#: build/admin/admin.js:3054
+#: build/admin/admin.js:3039
 msgid "Pulse"
 msgstr ""
 
-#: build/admin/admin.js:3056
+#: build/admin/admin.js:3041
 msgid "Pulse the launcher"
 msgstr ""
 
-#: build/admin/admin.js:3057
+#: build/admin/admin.js:3042
 msgid "A ring every 12 s until the chat is opened. Off for visitors who prefer less motion."
 msgstr ""
 
-#: build/admin/admin.js:3063
+#: build/admin/admin.js:3048
 msgid "Teaser"
 msgstr ""
 
-#: build/admin/admin.js:3065
+#: build/admin/admin.js:3050
 msgid "Show a teaser"
 msgstr ""
 
-#: build/admin/admin.js:3066
+#: build/admin/admin.js:3051
 msgid "A short message above the launcher, once per visit, 3 s after the first page."
 msgstr ""
 
-#: build/admin/admin.js:3073
+#: build/admin/admin.js:3058
 msgid "Teaser text"
 msgstr ""
 
-#: build/admin/admin.js:3078
+#: build/admin/admin.js:3063
 msgid "Emoji are fine."
 msgstr ""
 
-#: build/admin/admin.js:3083
+#: build/admin/admin.js:3068
 msgid "Home screen"
 msgstr ""
 
-#: build/admin/admin.js:3086
+#: build/admin/admin.js:3071
 msgid "Greeting"
 msgstr ""
 
-#: build/admin/admin.js:3093
+#: build/admin/admin.js:3078
 msgid "Intro"
 msgstr ""
 
-#: build/admin/admin.js:3101
+#: build/admin/admin.js:3086
 msgid "Data and privacy"
 msgstr ""
 
-#: build/admin/admin.js:3104
+#: build/admin/admin.js:3089
 msgid "Keep chats for"
 msgstr ""
 
-#: build/admin/admin.js:3118
+#: build/admin/admin.js:3103
 msgid "days"
 msgstr ""
 
-#: build/admin/admin.js:3123
+#: build/admin/admin.js:3108
 msgid "Privacy page"
 msgstr ""
 
-#: build/admin/admin.js:3129
+#: build/admin/admin.js:3114
 msgid "The site's privacy policy page"
 msgstr ""
 
-#: build/admin/admin.js:3135
+#: build/admin/admin.js:3120
 msgid "On delete"
 msgstr ""
 
-#: build/admin/admin.js:3137
+#: build/admin/admin.js:3122
 msgid "Delete chats and settings"
 msgstr ""
 
-#: build/admin/admin.js:3138
+#: build/admin/admin.js:3123
 msgid "When the plugin is deleted. This cannot be undone."
 msgstr ""
 
-#: build/admin/admin.js:3146
+#: build/admin/admin.js:3131
 msgid "Visitor IP from"
 msgstr ""
 
-#: build/admin/admin.js:3149
+#: build/admin/admin.js:3134
 msgid "Used for rate limits, never stored. Automatic reads CF-Connecting-IP only when the request comes from one of Cloudflare's own addresses, and the connection address otherwise, so it is safe with or without Cloudflare. Behind another proxy, a developer can pass the real IP with the <code>p21_flareo_client_ip</code> filter."
 msgstr ""
 
 #. translators: 1: number of IP ranges, 2: date.
-#: build/admin/admin.js:3151
-msgid "%1$s Cloudflare range (refreshed %2$s)."
-msgid_plural "%1$s Cloudflare ranges (refreshed %2$s)."
+#: build/admin/admin.js:3136
+msgid "%1$s Cloudflare range, bundled with this version of the plugin (%2$s)."
+msgid_plural "%1$s Cloudflare ranges, bundled with this version of the plugin (%2$s)."
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: 1: number of IP ranges, 2: date.
-#: build/admin/admin.js:3151
-msgid "%1$s Cloudflare range (bundled, %2$s)."
-msgid_plural "%1$s Cloudflare ranges (bundled, %2$s)."
-msgstr[0] ""
-msgstr[1] ""
-
-#: build/admin/admin.js:3162
+#: build/admin/admin.js:3146
 msgid "Automatic (recommended)"
 msgstr ""
 
-#: build/admin/admin.js:3166
+#: build/admin/admin.js:3150
 msgid "The connection (REMOTE_ADDR)"
 msgstr ""
 
-#: build/admin/admin.js:3170
+#: build/admin/admin.js:3154
 msgid "Cloudflare (CF-Connecting-IP)"
 msgstr ""
 
-#: build/admin/admin.js:3176
+#: build/admin/admin.js:3159
 msgid "Requests reach this site through Cloudflare, so with this setting every visitor shares a few Cloudflare addresses and the rate limits hit everyone at once. Choose Automatic."
 msgstr ""
 
-#. translators: %s: age in days.
-#: build/admin/admin.js:3180
-msgid "The ranges are %s day old. Refresh them."
-msgid_plural "The ranges are %s days old. Refresh them."
-msgstr[0] ""
-msgstr[1] ""
-
-#: build/admin/admin.js:3189
-msgid "Refresh ranges"
-msgstr ""
-
-#: build/admin/admin.js:3206
+#: build/admin/admin.js:3174
 msgid "Background"
 msgstr ""
 
-#: build/admin/admin.js:3207
+#: build/admin/admin.js:3175
 msgid "The chat panel. Its tints, hovers and borders are worked out from this colour."
 msgstr ""
 
-#: build/admin/admin.js:3212
+#: build/admin/admin.js:3180
 msgid "Text"
 msgstr ""
 
-#: build/admin/admin.js:3213
+#: build/admin/admin.js:3181
 msgid "All text in the chat panel. Muted text is a lighter mix of it."
 msgstr ""
 
-#: build/admin/admin.js:3218
+#: build/admin/admin.js:3186
 msgid "Brand"
 msgstr ""
 
-#: build/admin/admin.js:3219
+#: build/admin/admin.js:3187
 msgid "The launcher, the main buttons and the visitor’s messages. The text on it turns black or white by itself."
 msgstr ""
 
 #. translators: %s: contrast ratio.
-#: build/admin/admin.js:3229
+#: build/admin/admin.js:3197
 msgid "text %s:1"
 msgstr ""
 
 #. translators: %s: contrast ratio.
-#: build/admin/admin.js:3231
+#: build/admin/admin.js:3199
 msgid "text on brand %s:1"
 msgstr ""
 
 #. translators: %s: contrast ratio.
-#: build/admin/admin.js:3233
+#: build/admin/admin.js:3201
 msgid "brand %s:1"
 msgstr ""
 
 #. translators: 1: Light or Dark, 2: list of low contrasts.
-#: build/admin/admin.js:3234
+#: build/admin/admin.js:3202
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: build/admin/admin.js:3238
+#: build/admin/admin.js:3206
 msgid "Colours"
 msgstr ""
 
-#: build/admin/admin.js:3246
+#: build/admin/admin.js:3214
 msgid "Colour"
 msgstr ""
 
 #. translators: 1: colour name, 2: light or dark.
-#: build/admin/admin.js:3276
+#: build/admin/admin.js:3244
 msgid "%1$s, %2$s mode"
 msgstr ""
 
-#: build/admin/admin.js:3276
+#: build/admin/admin.js:3244
 msgid "light"
 msgstr ""
 
-#: build/admin/admin.js:3276
+#: build/admin/admin.js:3244
 msgid "dark"
 msgstr ""
 
-#: build/admin/admin.js:3291
+#: build/admin/admin.js:3259
 msgid "Low contrast"
 msgstr ""
 
-#: build/admin/admin.js:3308
+#: build/admin/admin.js:3276
 msgid "Reset to defaults"
 msgstr ""
 
-#: build/admin/admin.js:3341
+#: build/admin/admin.js:3309
 msgid "Visitors don't see the agent yet."
 msgstr ""
 
-#: build/admin/admin.js:3345
+#: build/admin/admin.js:3313
 msgid "Until then the chat box offers only “Talk to a human”, so the agent's name and avatar don't show."
 msgstr ""
 
-#: build/admin/admin.js:3351
+#: build/admin/admin.js:3319
 msgid "AI answers"
 msgstr ""
 
-#: build/admin/admin.js:3353
+#: build/admin/admin.js:3321
 msgid "Answer with AI"
 msgstr ""
 
-#: build/admin/admin.js:3354
+#: build/admin/admin.js:3322
 msgid "The agent answers visitors from your content."
 msgstr ""
 
-#: build/admin/admin.js:3361
+#: build/admin/admin.js:3329
 msgid "Identity"
 msgstr ""
 
-#: build/admin/admin.js:3365
+#: build/admin/admin.js:3333
 msgid "Shown in the chat with an “AI” badge, on its home card and in the teaser."
 msgstr ""
 
-#: build/admin/admin.js:3382
+#: build/admin/admin.js:3350
 msgid "Voice input"
 msgstr ""
 
-#: build/admin/admin.js:3384
+#: build/admin/admin.js:3352
 msgid "Voice input (dictation)"
 msgstr ""
 
-#: build/admin/admin.js:3386
+#: build/admin/admin.js:3354
 msgid "Let visitors dictate their question"
 msgstr ""
 
-#: build/admin/admin.js:3387
+#: build/admin/admin.js:3355
 msgid "Adds a microphone button to the AI chat. The visitor's browser turns speech into text, and nothing is sent until they press Send. In Chrome and Edge the audio is processed by the browser maker (Google or Microsoft); this site never receives it. Not available in Firefox."
 msgstr ""
 
-#: build/admin/admin.js:3402
+#: build/admin/admin.js:3370
 msgid "Connection"
 msgstr ""
 
-#: build/admin/admin.js:3438
+#: build/admin/admin.js:3406
 msgid "The saved key can't be read (the site's security keys changed). Paste it again."
 msgstr ""
 
 #. translators: %s: the key's last 4 characters.
-#: build/admin/admin.js:3441
-#: build/admin/admin.js:4051
+#: build/admin/admin.js:3409
+#: build/admin/admin.js:4019
 msgid "Set in wp-config.php (…%s)."
 msgstr ""
 
-#: build/admin/admin.js:3456
+#: build/admin/admin.js:3424
 msgid "Remove saved key"
 msgstr ""
 
-#: build/admin/admin.js:3461
+#: build/admin/admin.js:3429
 msgid "Streaming"
 msgstr ""
 
-#: build/admin/admin.js:3462
+#: build/admin/admin.js:3430
 msgid "Shows whether answers can appear word by word on this server."
 msgstr ""
 
-#: build/admin/admin.js:3470
+#: build/admin/admin.js:3438
 msgid "Answer from"
 msgstr ""
 
-#: build/admin/admin.js:3471
+#: build/admin/admin.js:3439
 msgid "The knowledge base, plus the published, public posts of the types you pick. Password-protected posts are left out."
 msgstr ""
 
-#: build/admin/admin.js:3475
+#: build/admin/admin.js:3443
 msgid "Knowledge base"
 msgstr ""
 
 #. translators: %s: number of active entries.
-#: build/admin/admin.js:3476
+#: build/admin/admin.js:3444
 msgid "always on, %s active entry"
 msgid_plural "always on, %s active entries"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin/admin.js:3488
+#: build/admin/admin.js:3456
 msgid "Index"
 msgstr ""
 
-#: build/admin/admin.js:3489
+#: build/admin/admin.js:3457
 msgid "It also rebuilds by itself after you publish or edit content."
 msgstr ""
 
-#: build/admin/admin.js:3497
+#: build/admin/admin.js:3465
 msgid "Rebuild now"
 msgstr ""
 
-#: build/admin/admin.js:3503
-#: build/admin/admin.js:3948
+#: build/admin/admin.js:3471
+#: build/admin/admin.js:3916
 msgid "Texts"
 msgstr ""
 
-#: build/admin/admin.js:3507
-#: build/admin/admin.js:3952
+#: build/admin/admin.js:3475
+#: build/admin/admin.js:3920
 msgid "Home card title"
 msgstr ""
 
-#: build/admin/admin.js:3515
-#: build/admin/admin.js:3960
+#: build/admin/admin.js:3483
+#: build/admin/admin.js:3928
 msgid "Home card text"
 msgstr ""
 
-#: build/admin/admin.js:3523
+#: build/admin/admin.js:3491
 msgid "Intro message"
 msgstr ""
 
-#: build/admin/admin.js:3529
+#: build/admin/admin.js:3497
 msgid "The first message of every new chat. Never sent to the AI or stored."
 msgstr ""
 
-#: build/admin/admin.js:3533
-#: build/admin/admin.js:3968
+#: build/admin/admin.js:3501
+#: build/admin/admin.js:3936
 msgid "“Continue” title"
 msgstr ""
 
-#: build/admin/admin.js:3541
-#: build/admin/admin.js:3977
+#: build/admin/admin.js:3509
+#: build/admin/admin.js:3945
 msgid "Privacy line"
 msgstr ""
 
-#: build/admin/admin.js:3551
+#: build/admin/admin.js:3519
 msgid "In the texts: <bot/> is the agent's name, <product/> the site name, <days/> how long chats are kept."
 msgstr ""
 
-#: build/admin/admin.js:3558
+#: build/admin/admin.js:3526
 msgid "Pricing and cost"
 msgstr ""
 
-#: build/admin/admin.js:3560
+#: build/admin/admin.js:3528
 msgid "Pricing page"
 msgstr ""
 
-#: build/admin/admin.js:3562
+#: build/admin/admin.js:3530
 msgid "The agent links it for pricing and billing questions and offers a human. Empty: it always offers a person."
 msgstr ""
 
-#: build/admin/admin.js:3572
+#: build/admin/admin.js:3540
 msgid "Usage (estimate)"
 msgstr ""
 
-#: build/admin/admin.js:3573
+#: build/admin/admin.js:3541
 msgid "No spending cap in the plugin. Rate limits stop abuse; you can also set a monthly limit in the provider's console."
 msgstr ""
 
-#: build/admin/admin.js:3579
+#: build/admin/admin.js:3547
 msgid "Month"
 msgstr ""
 
-#: build/admin/admin.js:3583
+#: build/admin/admin.js:3551
 msgid "Answers"
 msgstr ""
 
-#: build/admin/admin.js:3587
+#: build/admin/admin.js:3555
 msgid "Cost"
 msgstr ""
 
-#: build/admin/admin.js:3610
+#: build/admin/admin.js:3578
 msgid "Key in wp-config.php"
 msgstr ""
 
-#: build/admin/admin.js:3611
+#: build/admin/admin.js:3579
 msgid "Optional. A key defined there replaces the one above."
 msgstr ""
 
-#: build/admin/admin.js:3628
+#: build/admin/admin.js:3596
 msgid "Model"
 msgstr ""
 
-#: build/admin/admin.js:3630
+#: build/admin/admin.js:3598
 msgid "Faster models answer sooner and cost less; the most capable ones are slower and cost more."
 msgstr ""
 
 #. translators: 1: model name, 2: model id.
-#: build/admin/admin.js:3638
+#: build/admin/admin.js:3606
 msgid "%1$s (%2$s, default)"
 msgstr ""
 
 #. translators: 1: model name, 2: model id.
-#: build/admin/admin.js:3638
+#: build/admin/admin.js:3606
 msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: model id.
-#: build/admin/admin.js:3641
+#: build/admin/admin.js:3609
 msgid "%s (current, not in the list)"
 msgstr ""
 
-#: build/admin/admin.js:3652
+#: build/admin/admin.js:3620
 msgid "Chat box logo"
 msgstr ""
 
-#: build/admin/admin.js:3662
+#: build/admin/admin.js:3630
 msgid "Logo"
 msgstr ""
 
-#: build/admin/admin.js:3663
+#: build/admin/admin.js:3631
 msgid "Shown next to the name in the chat box header, 24 px. Square images work best. None: just the name."
 msgstr ""
 
-#: build/admin/admin.js:3675
+#: build/admin/admin.js:3643
 msgid "No logo"
 msgstr ""
 
-#: build/admin/admin.js:3681
-#: build/admin/admin.js:3775
+#: build/admin/admin.js:3649
+#: build/admin/admin.js:3743
 msgid "Change image"
 msgstr ""
 
-#: build/admin/admin.js:3684
-#: build/admin/admin.js:3778
+#: build/admin/admin.js:3652
+#: build/admin/admin.js:3746
 msgid "You need permission to upload files to choose an image."
 msgstr ""
 
-#: build/admin/admin.js:3704
-#: build/admin/admin.js:3723
-#: build/admin/admin.js:3728
+#: build/admin/admin.js:3672
+#: build/admin/admin.js:3691
+#: build/admin/admin.js:3696
 msgid "Bot icon"
 msgstr ""
 
-#: build/admin/admin.js:3720
+#: build/admin/admin.js:3688
 msgid "Used everywhere the bot appears: the chat button, the teaser, the home cards, the chat and next to each answer, and the top of these settings."
 msgstr ""
 
-#: build/admin/admin.js:3721
+#: build/admin/admin.js:3689
 msgid "Choose an image from the Media Library. Square images work best."
 msgstr ""
 
-#: build/admin/admin.js:3721
+#: build/admin/admin.js:3689
 msgid "Save to make the copy the chat box uses (96×96, kept on this site)."
 msgstr ""
 
-#: build/admin/admin.js:3768
+#: build/admin/admin.js:3736
 msgid "Upload image"
 msgstr ""
 
 #. translators: 1: HTTP status, 2: content type.
-#: build/admin/admin.js:3810
+#: build/admin/admin.js:3778
 msgid "The server answered %1$s %2$s"
 msgstr ""
 
-#: build/admin/admin.js:3821
+#: build/admin/admin.js:3789
 msgid "%s s"
 msgstr ""
 
 #. translators: 1: time to the first part, 2: number of parts, 3: total time.
-#: build/admin/admin.js:3824
+#: build/admin/admin.js:3792
 msgid "Streaming works: first part after %1$s, all %2$s parts after %3$s."
 msgstr ""
 
-#: build/admin/admin.js:3828
+#: build/admin/admin.js:3796
 msgid "Your server or proxy buffers responses: answers will appear all at once. First part after %1$s, last after %2$s. Check: nginx \"fastcgi_buffering off\" or honouring X-Accel-Buffering; Apache mod_deflate or mod_proxy_fcgi flushpackets; LiteSpeed \"X-LiteSpeed-Cache-Control: no-cache\" and its response buffering; a Cloudflare rule that compresses or caches /wp-json/."
 msgstr ""
 
 #. translators: %s: error message.
-#: build/admin/admin.js:3833
+#: build/admin/admin.js:3801
 msgid "The test could not run: %s"
 msgstr ""
 
-#: build/admin/admin.js:3844
-#: build/admin/admin.js:4071
-#: build/admin/admin.js:4567
+#: build/admin/admin.js:3812
+#: build/admin/admin.js:4039
+#: build/admin/admin.js:4535
 msgid "Testing…"
 msgstr ""
 
-#: build/admin/admin.js:3844
+#: build/admin/admin.js:3812
 msgid "Test streaming"
 msgstr ""
 
-#: build/admin/admin.js:3847
+#: build/admin/admin.js:3815
 msgid "5 seconds, no AI, no cost."
 msgstr ""
 
-#: build/admin/admin.js:3859
+#: build/admin/admin.js:3827
 msgid "Not built yet"
 msgstr ""
 
 #. translators: %s: number of pages.
-#: build/admin/admin.js:3868
+#: build/admin/admin.js:3836
 msgid "%s page"
 msgid_plural "%s pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin/admin.js:3872
+#: build/admin/admin.js:3840
 msgid "Retrieval"
 msgstr ""
 
-#: build/admin/admin.js:3872
+#: build/admin/admin.js:3840
 msgid "Whole docs"
 msgstr ""
 
-#: build/admin/admin.js:3876
+#: build/admin/admin.js:3844
 msgid "Rebuild scheduled"
 msgstr ""
 
 #. translators: 1: tokens, 2: model, 3: tokens with room for the chat, 4: tokens allowed, 5: date.
-#: build/admin/admin.js:3883
+#: build/admin/admin.js:3851
 msgid "%1$s tokens with the rules (exact, %2$s), %3$s with room for the chat, of %4$s allowed. Built %5$s UTC."
 msgstr ""
 
 #. translators: 1: tokens, 2: tokens with room for the chat, 3: tokens allowed, 4: date.
-#: build/admin/admin.js:3883
+#: build/admin/admin.js:3851
 msgid "About %1$s tokens (estimate), %2$s with room for the chat, of %3$s allowed. Built %4$s UTC."
 msgstr ""
 
-#: build/admin/admin.js:3885
+#: build/admin/admin.js:3853
 msgid "The content is larger than the budget, so each question gets the best-matching sections and a map of every page."
 msgstr ""
 
-#: build/admin/admin.js:3885
+#: build/admin/admin.js:3853
 msgid "Every question gets all the content, cached between questions."
 msgstr ""
 
 #. translators: %s: error message.
-#: build/admin/admin.js:3890
+#: build/admin/admin.js:3858
 msgid "The exact token count failed: %s The estimate is used."
 msgstr ""
 
-#: build/admin/admin.js:3901
+#: build/admin/admin.js:3869
 msgid "Let visitors reach the team"
 msgstr ""
 
-#: build/admin/admin.js:3902
+#: build/admin/admin.js:3870
 msgid "Visitors can leave a message, and it is emailed to the team."
 msgstr ""
 
-#: build/admin/admin.js:3918
+#: build/admin/admin.js:3886
 msgid "Handoff email"
 msgstr ""
 
-#: build/admin/admin.js:3920
+#: build/admin/admin.js:3888
 msgid "Send handoffs to"
 msgstr ""
 
-#: build/admin/admin.js:3922
+#: build/admin/admin.js:3890
 msgid "Replies go to the visitor (Reply-To). Empty: the site admin email."
 msgstr ""
 
-#: build/admin/admin.js:3973
+#: build/admin/admin.js:3941
 msgid "For a chat sent to the team."
 msgstr ""
 
-#: build/admin/admin.js:4011
+#: build/admin/admin.js:3979
 msgid "Spam protection"
 msgstr ""
 
-#: build/admin/admin.js:4014
+#: build/admin/admin.js:3982
 msgid "Cloudflare Turnstile"
 msgstr ""
 
-#: build/admin/admin.js:4016
+#: build/admin/admin.js:3984
 msgid "Protect the form with Cloudflare Turnstile"
 msgstr ""
 
-#: build/admin/admin.js:4017
+#: build/admin/admin.js:3985
 msgid "Visitors confirm they are human before the message is sent."
 msgstr ""
 
-#: build/admin/admin.js:4017
+#: build/admin/admin.js:3985
 msgid "Save both keys and test them first."
 msgstr ""
 
-#: build/admin/admin.js:4024
+#: build/admin/admin.js:3992
 msgid "Site key"
 msgstr ""
 
-#: build/admin/admin.js:4026
+#: build/admin/admin.js:3994
 msgid "In the <link>Cloudflare Turnstile dashboard</link>, create a widget for your domain and paste both keys."
 msgstr ""
 
-#: build/admin/admin.js:4043
+#: build/admin/admin.js:4011
 msgid "Secret key"
 msgstr ""
 
-#: build/admin/admin.js:4045
+#: build/admin/admin.js:4013
 msgid "Stored encrypted. It is never shown again or sent to the browser. P21_FLAREO_TURNSTILE_SECRET in wp-config.php overrides it."
 msgstr ""
 
-#: build/admin/admin.js:4048
+#: build/admin/admin.js:4016
 msgid "The saved secret can't be read (the site's security keys changed). Paste it again."
 msgstr ""
 
-#: build/admin/admin.js:4057
+#: build/admin/admin.js:4025
 msgid "Paste the secret key"
 msgstr ""
 
-#: build/admin/admin.js:4063
-#: build/admin/admin.js:4557
+#: build/admin/admin.js:4031
+#: build/admin/admin.js:4525
 msgid "Test"
 msgstr ""
 
-#: build/admin/admin.js:4071
+#: build/admin/admin.js:4039
 msgid "Test keys"
 msgstr ""
 
-#: build/admin/admin.js:4074
+#: build/admin/admin.js:4042
 msgid "Save first."
 msgstr ""
 
-#: build/admin/admin.js:4078
+#: build/admin/admin.js:4046
 msgid "Secret accepted."
 msgstr ""
 
 #. translators: %s: Cloudflare's error codes.
-#: build/admin/admin.js:4081
+#: build/admin/admin.js:4049
 msgid "Cloudflare refused it: %s."
 msgstr ""
 
-#: build/admin/admin.js:4081
+#: build/admin/admin.js:4049
 msgid "no reason given"
 msgstr ""
 
-#: build/admin/admin.js:4085
+#: build/admin/admin.js:4053
 msgid "Appearance"
 msgstr ""
 
-#: build/admin/admin.js:4095
+#: build/admin/admin.js:4063
 msgid "Auto (follow the chat box)"
 msgstr ""
 
-#: build/admin/admin.js:4159
+#: build/admin/admin.js:4127
 msgid "Team"
 msgstr ""
 
-#: build/admin/admin.js:4163
+#: build/admin/admin.js:4131
 msgid "Who answers “Talk to a human”. The first three show in the chat box, in this order: drag a row to change it. Each person sets their chat name and avatar in Users → Profile → Flareo AI."
 msgstr ""
 
-#: build/admin/admin.js:4167
+#: build/admin/admin.js:4135
 msgid "No one yet. Add Authors, Editors or Administrators below."
 msgstr ""
 
-#: build/admin/admin.js:4175
+#: build/admin/admin.js:4143
 msgid "Order"
 msgstr ""
 
-#: build/admin/admin.js:4180
+#: build/admin/admin.js:4148
 msgid "Person"
 msgstr ""
 
-#: build/admin/admin.js:4184
+#: build/admin/admin.js:4152
 msgid "Role"
 msgstr ""
 
-#: build/admin/admin.js:4188
+#: build/admin/admin.js:4156
 msgid "Avatar"
 msgstr ""
 
 #. translators: %s: person's name.
-#: build/admin/admin.js:4210
+#: build/admin/admin.js:4178
 msgid "Drag to reorder %s"
 msgstr ""
 
 #. translators: %s: chat name.
-#: build/admin/admin.js:4228
+#: build/admin/admin.js:4196
 msgid "as “%s”"
 msgstr ""
 
 #. translators: %s: person's name.
-#: build/admin/admin.js:4246
+#: build/admin/admin.js:4214
 msgid "Remove %s"
 msgstr ""
 
-#: build/admin/admin.js:4261
+#: build/admin/admin.js:4229
 msgid "Refreshing…"
 msgstr ""
 
-#: build/admin/admin.js:4261
+#: build/admin/admin.js:4229
 msgid "Refresh avatars"
 msgstr ""
 
-#: build/admin/admin.js:4264
+#: build/admin/admin.js:4232
 msgid "Save the team first."
 msgstr ""
 
-#: build/admin/admin.js:4264
+#: build/admin/admin.js:4232
 msgid "The chat box keeps its own copies. They also refresh on save and daily."
 msgstr ""
 
-#: build/admin/admin.js:4274
-#: build/admin/admin.js:4314
+#: build/admin/admin.js:4242
+#: build/admin/admin.js:4282
 msgid "Add"
 msgstr ""
 
-#: build/admin/admin.js:4282
+#: build/admin/admin.js:4250
 msgid "Search Authors and above"
 msgstr ""
 
-#: build/admin/admin.js:4321
+#: build/admin/admin.js:4289
 msgid "Team avatars"
 msgstr ""
 
-#: build/admin/admin.js:4323
+#: build/admin/admin.js:4291
 msgid "Show team avatars"
 msgstr ""
 
-#: build/admin/admin.js:4324
+#: build/admin/admin.js:4292
 msgid "Pictures and first names next to “Talk to a human”. Only copies kept on this site, never Gravatar links."
 msgstr ""
 
-#: build/admin/admin.js:4344
+#: build/admin/admin.js:4312
 msgid "Problem"
 msgstr ""
 
-#: build/admin/admin.js:4344
+#: build/admin/admin.js:4312
 msgid "Picture"
 msgstr ""
 
-#: build/admin/admin.js:4344
+#: build/admin/admin.js:4312
 msgid "Initials"
 msgstr ""
 
-#: build/admin/admin.js:4344
+#: build/admin/admin.js:4312
 msgid "Not made yet"
 msgstr ""
 
-#: build/admin/admin.js:4357
+#: build/admin/admin.js:4325
 msgid "The image failed to load in the browser."
 msgstr ""
 
-#: build/admin/admin.js:4373
+#: build/admin/admin.js:4341
 msgid "TCP connect"
 msgstr ""
 
-#: build/admin/admin.js:4374
+#: build/admin/admin.js:4342
 msgid "Server greeting"
 msgstr ""
 
-#: build/admin/admin.js:4375
+#: build/admin/admin.js:4343
 msgid "TLS and certificate"
 msgstr ""
 
-#: build/admin/admin.js:4376
+#: build/admin/admin.js:4344
 msgid "Login (AUTH)"
 msgstr ""
 
 #. translators: %s: email address.
-#: build/admin/admin.js:4406
+#: build/admin/admin.js:4374
 msgid "Test email sent to %s."
 msgstr ""
 
 #. translators: %s: mail error.
-#: build/admin/admin.js:4409
+#: build/admin/admin.js:4377
 msgid "The test email failed: %s"
 msgstr ""
 
-#: build/admin/admin.js:4421
+#: build/admin/admin.js:4389
 msgid "Sending email"
 msgstr ""
 
-#: build/admin/admin.js:4424
+#: build/admin/admin.js:4392
 msgid "Send with"
 msgstr ""
 
-#: build/admin/admin.js:4426
+#: build/admin/admin.js:4394
 msgid "SMTP applies to this plugin's emails only; other emails on the site are not affected."
 msgstr ""
 
-#: build/admin/admin.js:4434
+#: build/admin/admin.js:4402
 msgid "WordPress mail (as the site is set up)"
 msgstr ""
 
-#: build/admin/admin.js:4437
+#: build/admin/admin.js:4405
 msgid "SMTP (built in)"
 msgstr ""
 
-#: build/admin/admin.js:4443
+#: build/admin/admin.js:4411
 msgid "Host"
 msgstr ""
 
-#: build/admin/admin.js:4455
+#: build/admin/admin.js:4423
 msgid "Port and encryption"
 msgstr ""
 
-#: build/admin/admin.js:4469
+#: build/admin/admin.js:4437
 msgid "Encryption"
 msgstr ""
 
-#: build/admin/admin.js:4475
+#: build/admin/admin.js:4443
 msgid "STARTTLS (usually 587)"
 msgstr ""
 
-#: build/admin/admin.js:4479
+#: build/admin/admin.js:4447
 msgid "SSL/TLS (usually 465)"
 msgstr ""
 
-#: build/admin/admin.js:4483
+#: build/admin/admin.js:4451
 msgid "None"
 msgstr ""
 
-#: build/admin/admin.js:4490
+#: build/admin/admin.js:4458
 msgid "Authentication"
 msgstr ""
 
-#: build/admin/admin.js:4492
+#: build/admin/admin.js:4460
 msgid "Use a username and password"
 msgstr ""
 
-#: build/admin/admin.js:4498
+#: build/admin/admin.js:4466
 msgid "Username"
 msgstr ""
 
-#: build/admin/admin.js:4509
+#: build/admin/admin.js:4477
 msgid "Password"
 msgstr ""
 
-#: build/admin/admin.js:4511
+#: build/admin/admin.js:4479
 msgid "Stored encrypted and never shown again. You can define P21_FLAREO_SMTP_PASSWORD in wp-config.php instead."
 msgstr ""
 
-#: build/admin/admin.js:4514
+#: build/admin/admin.js:4482
 msgid "Set in wp-config.php (P21_FLAREO_SMTP_PASSWORD)."
 msgstr ""
 
-#: build/admin/admin.js:4520
+#: build/admin/admin.js:4488
 msgid "Saved. Type to replace."
 msgstr ""
 
-#: build/admin/admin.js:4520
+#: build/admin/admin.js:4488
 msgid "SMTP password or key"
 msgstr ""
 
-#: build/admin/admin.js:4526
+#: build/admin/admin.js:4494
 msgid "From"
 msgstr ""
 
-#: build/admin/admin.js:4528
+#: build/admin/admin.js:4496
 msgid "Replies always go to the visitor (Reply-To)."
 msgstr ""
 
-#: build/admin/admin.js:4541
+#: build/admin/admin.js:4509
 msgid "From name"
 msgstr ""
 
-#: build/admin/admin.js:4550
+#: build/admin/admin.js:4518
 msgid "Check"
 msgstr ""
 
-#: build/admin/admin.js:4558
+#: build/admin/admin.js:4526
 msgid "Save the settings first: the tests use the saved settings."
 msgstr ""
 
-#: build/admin/admin.js:4558
+#: build/admin/admin.js:4526
 msgid "Uses the saved settings."
 msgstr ""
 
-#: build/admin/admin.js:4567
+#: build/admin/admin.js:4535
 msgid "Test connection"
 msgstr ""
 
-#: build/admin/admin.js:4573
+#: build/admin/admin.js:4541
 msgid "Send test email"
 msgstr ""
 
-#: build/admin/admin.js:4594
+#: build/admin/admin.js:4562
 msgid "Skipped"
 msgstr ""
 
-#: build/admin/admin.js:4594
+#: build/admin/admin.js:4562
 msgid "Pass"
 msgstr ""
 
-#: build/admin/admin.js:4594
+#: build/admin/admin.js:4562
 msgid "Fail"
 msgstr ""
 
-#: build/admin/admin.js:4610
+#: build/admin/admin.js:4578
 msgid "Last send"
 msgstr ""
 
 #. translators: %s: date and time.
-#: build/admin/admin.js:4615
+#: build/admin/admin.js:4583
 msgid "Last success %s UTC."
 msgstr ""
 
-#: build/admin/admin.js:4615
+#: build/admin/admin.js:4583
 msgid "No email sent yet."
 msgstr ""
 
 #. translators: 1: date and time, 2: mail error.
-#: build/admin/admin.js:4617
+#: build/admin/admin.js:4585
 msgid "Last error %1$s UTC: %2$s"
 msgstr ""
 
 #. translators: %s: number of emails.
-#: build/admin/admin.js:4622
+#: build/admin/admin.js:4590
 msgid "The last %s emails failed."
 msgstr ""
 
 #. translators: %s: number of emails.
-#: build/admin/admin.js:4626
+#: build/admin/admin.js:4594
 msgid "%s handoff email not sent: retry it in <link>Conversations</link>."
 msgid_plural "%s handoff emails not sent: retry them in <link>Conversations</link>."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: most characters.
-#: build/admin/admin.js:4639
+#: build/admin/admin.js:4607
 msgid "Empty: the default. Up to %s characters, plain text."
 msgstr ""
 
-#: build/admin/admin.js:4664
+#: build/admin/admin.js:4632
 msgid "For developers"
 msgstr ""
 
-#: build/admin/admin.js:4687
+#: build/admin/admin.js:4655
 msgid "Constant name"
 msgstr ""
 
-#: build/admin/admin.js:4694
+#: build/admin/admin.js:4662
 msgid "Copied"
 msgstr ""
 
-#: build/admin/admin.js:4694
+#: build/admin/admin.js:4662
 msgid "Copy"
 msgstr ""
 
-#: build/admin/admin.js:4704
+#: build/admin/admin.js:4672
 msgid "Chat box switched on"
 msgstr ""
 
-#: build/admin/admin.js:4710
+#: build/admin/admin.js:4678
 msgid "Add the AI provider key"
 msgstr ""
 
-#: build/admin/admin.js:4715
+#: build/admin/admin.js:4683
 msgid "Choose what the agent answers from"
 msgstr ""
 
 #. translators: %s: email address.
-#: build/admin/admin.js:4722
+#: build/admin/admin.js:4690
 msgid "Handoffs go to %s"
 msgstr ""
 
-#: build/admin/admin.js:4727
+#: build/admin/admin.js:4695
 msgid "Send a test email"
 msgstr ""
 
-#: build/admin/admin.js:4733
+#: build/admin/admin.js:4701
 msgid "Show the chat box to everyone"
 msgstr ""
 
-#: build/admin/admin.js:4749
+#: build/admin/admin.js:4717
 msgid "Setup"
 msgstr ""
 
-#: build/admin/admin.js:4752
+#: build/admin/admin.js:4720
 msgid "All done. The chat box is ready."
 msgstr ""
 
-#: build/admin/admin.js:4752
+#: build/admin/admin.js:4720
 msgid "Finish these to get the chat box ready."
 msgstr ""
 
 #. translators: 1: steps done, 2: all steps.
-#: build/admin/admin.js:4761
+#: build/admin/admin.js:4729
 msgid "%1$d of %2$d done"
 msgstr ""
 
-#: build/admin/admin.js:4772
+#: build/admin/admin.js:4740
 msgid "Setup progress"
 msgstr ""
 
-#: build/admin/admin.js:4795
+#: build/admin/admin.js:4763
 msgid "Run setup"
 msgstr ""
 
-#: build/admin/admin.js:4802
+#: build/admin/admin.js:4770
 msgid "The following system rules always apply and override anything above:"
 msgstr ""
 
-#: build/admin/admin.js:4822
+#: build/admin/admin.js:4790
 msgid "Instructions"
 msgstr ""
 
-#: build/admin/admin.js:4831
+#: build/admin/admin.js:4799
 msgid "How the bot answers"
 msgstr ""
 
-#: build/admin/admin.js:4834
+#: build/admin/admin.js:4802
 msgid "Customised"
 msgstr ""
 
-#: build/admin/admin.js:4837
+#: build/admin/admin.js:4805
 msgid "Default"
 msgstr ""
 
-#: build/admin/admin.js:4842
+#: build/admin/admin.js:4810
 msgid "Who the agent is, what it talks about, its tone, length and language. Plain text. You can use <bot/>, <product/> and <pricing/>; they are filled in for each answer."
 msgstr ""
 
-#: build/admin/admin.js:4864
+#: build/admin/admin.js:4832
 msgid "Empty: the default is used. "
 msgstr ""
 
 #. translators: 1: characters used, 2: most characters.
-#: build/admin/admin.js:4864
+#: build/admin/admin.js:4832
 msgid "%1$s / %2$s characters"
 msgstr ""
 
-#: build/admin/admin.js:4870
+#: build/admin/admin.js:4838
 msgid "Reset to default"
 msgstr ""
 
-#: build/admin/admin.js:4877
+#: build/admin/admin.js:4845
 msgid "System rules: always applied"
 msgstr ""
 
-#: build/admin/admin.js:4886
+#: build/admin/admin.js:4854
 msgid "They keep the answer markers, the doc links and the protection against prompt injection working. They're added after your instructions, override them, and can't be edited."
 msgstr ""
 
-#: build/admin/admin.js:4890
+#: build/admin/admin.js:4858
 msgid "System rules (read-only)"
 msgstr ""
 
-#: build/admin/admin.js:4896
+#: build/admin/admin.js:4864
 msgid "Try with real AI in the live preview"
 msgstr ""
 
-#: build/admin/admin.js:4897
+#: build/admin/admin.js:4865
 msgid "Questions in the preview get answers from your AI provider with these instructions, saved or not. It costs like a normal question; up to 20 an hour"
 msgstr ""

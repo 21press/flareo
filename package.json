@@ -23,7 +23,9 @@
 		"evals": "node tests/evals/run.mjs",
 		"audit": "node scripts/audit.mjs",
 		"i18n:pot": "node scripts/make-pot.mjs",
-		"i18n:check": "node scripts/widget-strings.mjs --check"
+		"i18n:check": "node scripts/widget-strings.mjs --check",
+		"cloudflare-ips": "node scripts/cloudflare-ips.mjs",
+		"check:workflows": "node scripts/check-workflows.mjs"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",
@@ -36,7 +38,8 @@
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"typescript": "7.0.2",
-		"vite": "8.3.8"
+		"vite": "8.3.8",
+		"yaml": "^2.9.1"
 	},
 	"overrides": {
 		"@wordpress/env": {

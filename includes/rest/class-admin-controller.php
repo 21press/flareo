@@ -163,15 +163,6 @@ final class Admin_Controller {
 		);
 		register_rest_route(
 			$ns,
-			'/admin/cloudflare-ranges/refresh',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( $this, 'refresh_cloudflare' ),
-				'permission_callback' => array( $this, 'can_manage' ),
-			)
-		);
-		register_rest_route(
-			$ns,
 			'/admin/preview/ask',
 			array(
 				'methods'             => 'POST',
@@ -608,16 +599,6 @@ final class Admin_Controller {
 			return new \WP_Error( 'refresh_running', __( 'A refresh is already running. Try again in a minute.', 'flareo' ), array( 'status' => 409 ) );
 		}
 		return new \WP_REST_Response( array_map( array( Team::class, 'describe' ), Team::ids() ) );
-	}
-
-	/**
-	 * POST /admin/cloudflare-ranges/refresh: download Cloudflare's current IP ranges.
-	 *
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	public function refresh_cloudflare() {
-		$status = Cloudflare::refresh();
-		return is_wp_error( $status ) ? $status : new \WP_REST_Response( $status );
 	}
 
 	/**

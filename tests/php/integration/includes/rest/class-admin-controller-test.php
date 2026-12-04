@@ -74,16 +74,19 @@ final class Admin_Controller_Test extends Integration_Test_Case {
 		$this->assertStringNotContainsString( 'sk-ant-secret', (string) get_option( 'p21_flareo_settings' )['anthropic_key_enc'], 'stored encrypted' );
 	}
 
-	public function test_cloudflare_ranges_refresh_and_a_bad_download_keeps_the_old_list(): void {
-		$this->answer_http( fn( string $url ) => array( 'headers' => array(), 'cookies' => array(), 'response' => array( 'code' => 200, 'message' => '' ), 'body' => str_ends_with( $url, 'v4' ) ? "1.2.3.0/24\n" : "2001:db8::/32\n" ) );
-		$data = $this->rest( 'POST', '/admin/cloudflare-ranges/refresh' )->get_data();
-		$this->assertSame( 'refreshed', $data['source'] );
-		$this->assertSame( array( '1.2.3.0/24', '2001:db8::/32' ), \P21\Flareo\Security\Cloudflare::ranges() );
-
-		remove_all_filters( 'pre_http_request' );
-		$this->answer_http( fn() => array( 'headers' => array(), 'cookies' => array(), 'response' => array( 'code' => 200, 'message' => '' ), 'body' => '<html>oops</html>' ) );
-		$this->assertSame( 502, $this->rest( 'POST', '/admin/cloudflare-ranges/refresh' )->get_status() );
-		$this->assertSame( array( '1.2.3.0/24', '2001:db8::/32' ), \P21\Flareo\Security\Cloudflare::ranges(), 'the old list stays' );
+	public function test_cloudflare_ranges_are_bundled_only_and_never_downloaded(): void {
+		$requests = 0;
+		$this->answer_http(
+			function () use ( &$requests ) {
+				++$requests;
+				return new \WP_Error( 'blocked', 'no outside requests' );
+			}
+		);
+		$this->assertSame( 404, $this->rest( 'POST', '/admin/cloudflare-ranges/refresh' )->get_status(), 'no refresh route (wp.org: no offloading)' );
+		$status = $this->rest( 'GET', '/admin/settings' )->get_data()['cloudflare'];
+		$this->assertSame( array( 'count', 'fetched_at', 'behind' ), array_keys( $status ) );
+		$this->assertSame( \P21\Flareo\Security\Cloudflare::BUNDLED_AT, $status['fetched_at'] );
+		$this->assertSame( 0, $requests );
 	}
 
 	public function test_the_client_ip_follows_the_setting_and_the_filter_has_the_last_word(): void {

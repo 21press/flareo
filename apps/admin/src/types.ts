@@ -117,7 +117,7 @@ export interface SettingsResponse {
 	system_rules?: string;
 	instructions_max?: number;
 	corpus: Corpus;
-	cloudflare: { source: 'bundled' | 'refreshed'; count: number; fetched_at: string; age_days: number; stale: boolean; behind: boolean };
+	cloudflare: { count: number; fetched_at: string; behind: boolean };
 	ai_status: string;
 	killed: boolean;
 }
