@@ -334,6 +334,32 @@ final class Index_Test extends Integration_Test_Case {
 		}
 	}
 
+	public function test_a_question_with_a_short_word_or_no_fulltext_rows_falls_back_to_bm25(): void {
+		global $wpdb;
+		remove_all_filters( 'p21_flareo_keyword_engine' );
+		$this->assertTrue( Search::has_short_term( 'Can I add JS?' ) );
+		$this->assertTrue( Search::has_short_term( 'AI?' ) );
+		$this->assertFalse( Search::has_short_term( 'Can I add CSS?' ), '3 characters is enough for FULLTEXT' );
+		$this->assertFalse( Search::has_short_term( 'Is it on?' ), 'stop words do not count' );
+		Chunks::replace( 'post', 990011, array( self::row( 'Snippets', '', 'Add PHP, CSS or JS to your pages.' ) ) );
+		Chunks::replace( 'post', 990012, array( self::row( 'Pages', '', 'Add a page and add blocks to it.' ) ) );
+		$this->commit_transaction();
+		try {
+			$ranked = Search::keyword( 'Can I add JS?', 10 );
+			$this->assertSame( 'short_terms', Search::$last['fallback'] ?? '' );
+			$this->assertSame( 'Snippets', Chunks::get( array( array_key_first( $ranked ) ) )[ array_key_first( $ranked ) ]['title'], 'BM25 counts "js"' );
+			$this->assertNotEmpty( Search::keyword( 'snippets', 10 ) );
+			$this->assertArrayNotHasKey( 'fallback', Search::$last, 'a FULLTEXT hit needs no fallback' );
+			$this->assertSame( array(), Search::keyword( 'zebra', 10 ) );
+			$this->assertSame( 'no_rows', Search::$last['fallback'] ?? '' );
+		} finally {
+			foreach ( array( 990011, 990012 ) as $source ) {
+				Chunks::delete_source( 'post', $source );
+			}
+			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
 	public function test_the_vector_scan_of_3000_chunks_at_512_dims_stays_under_16_mb(): void {
 		global $wpdb;
 		$table = Schema::chunks();

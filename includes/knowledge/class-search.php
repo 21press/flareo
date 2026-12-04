@@ -16,7 +16,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * - Keyword: MySQL FULLTEXT on title ×3, heading ×2, content (Chunks::fulltext). Without FULLTEXT
- *   (MySQL < 5.6), BM25 in PHP over keyset batches.
+ *   (MySQL < 5.6), BM25 in PHP over keyset batches. BM25 also answers a question FULLTEXT cannot:
+ *   one with a content word under 3 characters, or one FULLTEXT finds no rows for (D1).
  * - Vector: cosine over the stored vectors, read in keyset batches of 500 with a running top-k (S4),
  *   so memory stays flat. Up to 3,000 chunks every vector is scanned; above that, the FULLTEXT top
  *   300 is reranked.
@@ -32,6 +33,9 @@ final class Search {
 
 	/** Rows per keyset batch (S4). */
 	public const SCAN_BATCH = 500;
+
+	/** The shortest word InnoDB FULLTEXT indexes (innodb_ft_min_token_size, MySQL and MariaDB default). */
+	public const FULLTEXT_MIN = 3;
 
 	/**
 	 * What the last search did, for the answer's meta and the evals.
@@ -87,14 +91,41 @@ final class Search {
 	 * @return array<int, float> Score by chunk id, best first.
 	 */
 	public static function keyword( string $query, int $limit ): array {
+		unset( self::$last['fallback'] );
 		$words = self::fulltext_words( $query );
 		if ( '' === $words ) {
 			return array();
 		}
 		if ( 'fulltext' === self::engine() ) {
-			return Chunks::fulltext( $words, $limit );
+			// D1: InnoDB FULLTEXT skips words under 3 characters (innodb_ft_min_token_size), so in
+			// "Can I add JS?" or "AI?" the word that matters is lost. Such a question, and one
+			// FULLTEXT finds nothing for, goes to BM25 instead (this question only).
+			if ( ! self::has_short_term( $query ) ) {
+				$hits = Chunks::fulltext( $words, $limit );
+				if ( $hits ) {
+					return $hits;
+				}
+				self::$last['fallback'] = 'no_rows';
+			} else {
+				self::$last['fallback'] = 'short_terms';
+			}
 		}
 		return self::bm25( $query, $limit );
+	}
+
+	/**
+	 * Whether the question has a content word FULLTEXT cannot index (shorter than 3 characters,
+	 * such as "AI", "WP" or "JS"). Stop words do not count. Pure.
+	 *
+	 * @param string $query Question.
+	 */
+	public static function has_short_term( string $query ): bool {
+		foreach ( Retriever::terms( $query ) as $term ) {
+			if ( mb_strlen( $term ) < self::FULLTEXT_MIN ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
