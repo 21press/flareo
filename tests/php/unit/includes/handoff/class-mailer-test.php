@@ -19,7 +19,7 @@ final class Mailer_Test extends Unit_Test_Case {
 
 	protected function set_up(): void {
 		parent::set_up();
-		Source::load( 'includes/class-settings.php', 'includes/mail/class-mailer.php' );
+		Source::load( 'includes/ai/class-registry.php', 'includes/class-connectors.php', 'includes/class-settings.php', 'includes/mail/class-mailer.php' );
 		Functions\when( 'is_email' )->alias( static fn( $e ) => false !== filter_var( $e, FILTER_VALIDATE_EMAIL ) ? $e : false );
 	}
 

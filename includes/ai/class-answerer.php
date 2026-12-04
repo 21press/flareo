@@ -89,9 +89,11 @@ final class Answerer {
 			return $custom;
 		}
 		return match ( $id ) {
-			'openai' => new OpenAI_Provider( Settings::api_key( 'openai' ) ),
-			'mock'   => new Mock_Provider(),
-			default  => new Anthropic_Provider( Settings::api_key( 'anthropic' ) ),
+			'openai'     => new OpenAI_Provider( Settings::api_key( 'openai' ) ),
+			'google'     => new Google_Provider( Settings::api_key( 'google' ) ),
+			'compatible' => OpenAI_Provider::compatible( (array) Settings::get( 'compatible' ), Settings::api_key( 'compatible' ) ),
+			'mock'       => new Mock_Provider(),
+			default      => new Anthropic_Provider( Settings::api_key( 'anthropic' ) ),
 		};
 	}
 
@@ -126,10 +128,33 @@ final class Answerer {
 		if ( ! (array) Settings::get( 'sources' ) && ! Knowledge_Base::has_active() ) {
 			return 'no_sources'; // The knowledge base is always a source (§7.6): only both empty stop the AI.
 		}
+		if ( 'compatible' === $provider ) {
+			return self::compatible_ready() ? '' : 'no_key';
+		}
 		if ( 'mock' !== $provider && '' === Settings::api_key( $provider ) ) {
 			return 'no_key';
 		}
 		return '';
+	}
+
+	/**
+	 * Whether the OpenAI-compatible profile is complete (W4): a base URL and a model (Azure: a
+	 * deployment and an api-version), and a key unless the preset runs without one (a local server).
+	 */
+	public static function compatible_ready(): bool {
+		$profile = (array) Settings::get( 'compatible' );
+		$preset  = Registry::preset( (string) ( $profile['preset'] ?? '' ) );
+		if ( '' === (string) ( $profile['base_url'] ?? '' ) ) {
+			return false;
+		}
+		if ( 'azure' === ( $profile['preset'] ?? '' ) ) {
+			if ( '' === (string) ( $profile['deployment'] ?? '' ) || '' === (string) ( $profile['api_version'] ?? '' ) ) {
+				return false;
+			}
+		} elseif ( '' === (string) ( $profile['model'] ?? '' ) ) {
+			return false;
+		}
+		return ! ( ( $preset['needs_key'] ?? true ) && '' === Settings::api_key( 'compatible' ) );
 	}
 
 	/**

@@ -18,7 +18,7 @@ final class Pricing_Test extends Unit_Test_Case {
 
 	protected function set_up(): void {
 		parent::set_up();
-		Source::load( 'includes/class-pricing.php' );
+		Source::load( 'includes/ai/class-registry.php', 'includes/class-connectors.php', 'includes/class-pricing.php' );
 	}
 
 	public function test_a_warm_haiku_question(): void {
@@ -40,7 +40,7 @@ final class Pricing_Test extends Unit_Test_Case {
 	}
 
 	public function test_every_model_in_settings_has_a_price(): void {
-		\P21\Flareo\Tests\Support\Source::load( 'includes/class-settings.php' );
+		\P21\Flareo\Tests\Support\Source::load( 'includes/ai/class-registry.php', 'includes/class-connectors.php', 'includes/class-settings.php' );
 		foreach ( \P21\Flareo\Settings::models() as $provider => $list ) {
 			foreach ( $list as $m ) {
 				$this->assertArrayHasKey( $m['id'], Pricing::table(), "{$provider} {$m['id']} is priced" );

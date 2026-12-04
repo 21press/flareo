@@ -33,7 +33,7 @@ final class Streaming_Test extends Unit_Test_Case {
 		parent::set_up();
 		Source::load(
 			'includes/class-settings.php',
-			'includes/class-pricing.php',
+			'includes/ai/class-registry.php', 'includes/class-connectors.php', 'includes/class-pricing.php',
 			'includes/class-usage.php',
 			'includes/conversations/class-repository.php',
 			'includes/knowledge/class-retriever.php',

@@ -46,6 +46,7 @@ abstract class Unit_Test_Case extends TestCase {
 				'apply_filters'           => static fn( string $hook, $value ) => $value,
 				'do_action'               => null,
 				'wp_salt'                 => static fn( string $scheme = 'auth' ): string => 'unit-test-salt-' . $scheme,
+				'get_option'              => static fn( string $name, $fallback = false ) => $fallback, // An empty site; tests that need settings alias it.
 			)
 		);
 	}
