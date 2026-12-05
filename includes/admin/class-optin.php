@@ -312,6 +312,11 @@ final class Optin {
 		}
 		if ( ! $ok ) {
 			self::$installing = false;
+			// The SDK's API cache now holds the new user's and install's answers, secret keys included; they
+			// are of no use after a failed opt-in (WAD re-audit 3, N-b).
+			if ( class_exists( '\FS_Api' ) ) {
+				\FS_Api::clear_cache();
+			}
 			self::back_to_optin( 'flareo-optin-failed' );
 		}
 	}
@@ -331,7 +336,9 @@ final class Optin {
 	public static function allows( string $action ): bool {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- This is the check.
 		$asked = static fn( string $key ): string => isset( $_REQUEST[ $key ] ) && is_string( $_REQUEST[ $key ] ) ? strtolower( sanitize_key( wp_unslash( $_REQUEST[ $key ] ) ) ) : '';
-		if ( ! is_admin() || ( $action !== $asked( 'action' ) && $action !== $asked( 'fs_action' ) ) ) {
+		// No is_admin() shortcut (WAD re-audit 3, L3): the SDK installs on admin_menu wherever that fires,
+		// and the guard runs only there.
+		if ( $action !== $asked( 'action' ) && $action !== $asked( 'fs_action' ) ) {
 			return true;
 		}
 		if ( ! self::sdk_acts() ) {
