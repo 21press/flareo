@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { adminPage, errorText, get, post } from './api';
-import { isLegacyBrand, onBrandContrast, pairContrast, THEME_DEFAULTS } from './contrast';
+import { onBrandContrast, pairContrast, THEME_DEFAULTS } from './contrast';
 import { LivePreview, pickedThumbs } from './Preview';
 import { SetupScreen } from './SetupScreen';
 import type { IconName } from './icons';
@@ -349,10 +349,10 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 	const theme = s.theme === 'bold' ? 'bold' : 'clean';
 	const defaults = THEME_DEFAULTS[ theme ];
 	const schemes = theme === 'bold' || s.scheme === 'light' ? ( [ 'light' ] as const ) : s.scheme === 'dark' ? ( [ 'dark' ] as const ) : ( [ 'light', 'dark' ] as const );
-	/** The stored colour, else the theme's own (empty = the theme's colour; Sigma's old neutral brand defaults too). */
+	/** The stored colour, else the theme's own (empty = the theme's colour). */
 	const value = ( key: ColourKey, scheme: 'light' | 'dark', kind: 'bg' | 'text' | 'brand' ): string => {
 		const v = ( s[ key ] as string | undefined ) || '';
-		return v && ! ( kind === 'brand' && isLegacyBrand( v ) ) ? v : defaults[ scheme ][ kind ];
+		return v || defaults[ scheme ][ kind ];
 	};
 	const rows: { label: string; tip: string; kind: 'bg' | 'text' | 'brand'; key: ( sc: 'light' | 'dark' ) => ColourKey }[] = [
 		{ label: __( 'Background', 'flareo' ), tip: __( 'The chat panel. Its tints, hovers and borders are worked out from this colour.', 'flareo' ), kind: 'bg', key: ( sc ) => `color_bg_${ sc }` as ColourKey },
@@ -376,7 +376,7 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 		.filter( Boolean );
 	// Any colour off its default, in either scheme (hidden columns count too: reset covers both).
 	const custom = ( [ 'light', 'dark' ] as const ).some(
-		( sc ) => s[ `color_bg_${ sc }` as ColourKey ] || s[ `color_text_${ sc }` as ColourKey ] || ( ( s[ `color_${ sc }` as ColourKey ] || '' ) && ! isLegacyBrand( s[ `color_${ sc }` as ColourKey ] as string ) )
+		( sc ) => s[ `color_bg_${ sc }` as ColourKey ] || s[ `color_text_${ sc }` as ColourKey ] || s[ `color_${ sc }` as ColourKey ]
 	);
 	return (
 		<Row
