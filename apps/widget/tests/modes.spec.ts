@@ -32,7 +32,7 @@ test('popup: launcher opens a floating panel; full screen on a phone (≤ 480 px
 		near([b.x, b.y, b.width, b.height], [0, 0, width, height]);
 		await expect(panel(page)).toHaveAttribute('aria-modal', 'true');
 	} else {
-		expect(b.width).toBeLessThanOrEqual(380);
+		expect(b.width).toBeLessThanOrEqual(400); // 1.0: 400px panel
 		await expect(panel(page)).toHaveAttribute('aria-modal', 'false');
 	}
 	await expect(panel(page).getByRole('button', { name: 'Close chat' })).toBeVisible();
@@ -150,11 +150,13 @@ test('embed whose panel chunk fails to load shows a visible retry button', async
 	await expect(retry).toHaveCount(0);
 });
 
-test('Bold works in every mode', async ({ page }) => {
+test('1.0 Soft in every mode; a stored "bold" theme is ignored (R3 decision 2)', async ({ page }) => {
 	for (const embed of ['inline', 'fullscreen']) {
 		await page.goto(`/?s=${sc('boldmode')}&theme=bold&embed=${embed}`);
 		await expect(panel(page)).toBeVisible();
-		await expect(page.locator('.flareo-header__status')).toBeVisible();
-		expect(await page.locator('.flareo-header').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 90, 31)');
+		await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-theme', /.*/);
+		await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+		expect(await panel(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(244, 241, 232)');
+		expect(await page.locator('.flareo-greeting').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(20, 27, 60)');
 	}
 });

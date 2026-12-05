@@ -4,8 +4,8 @@ Third-party notices
 Flareo AI is released under the GNU General Public License, version 2 or later (see LICENSE). It includes the
 following works under their own licenses, which are compatible with the GPL:
 
-- Alpha admin kit (AnalogWP): styles and components used by the admin screens (build/admin/admin.css).
-  MIT License.
+- Alpha admin kit (AnalogWP): the admin screens' class names and markup patterns, and a few rules
+  (the wp-admin reset) kept in apps/admin/src/base.css (build/admin/admin.css). MIT License.
 - Tabler Icons (https://tabler.io/icons): icons in the admin screens and the chat box. MIT License.
 - Preact (https://preactjs.com): the chat box's UI library, bundled in build/widget. MIT License.
 - Freemius WordPress SDK (https://github.com/Freemius/wordpress-sdk): the opt-in usage data screen,

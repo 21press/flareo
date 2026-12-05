@@ -1,8 +1,8 @@
 # The bot's icons
 
-Placeholder art until the Flareo AI brand lands. One source for every place the bot's icon shows: the widget (launcher, teaser, cards, chat header, "{name} · AI" labels), the wp-admin menu and the Settings header.
+The Flareo AI 1.0 marks (design/v2/final). One source for every place the bot's icon shows: the widget (launcher, teaser, cards, chat header, "{name} · AI" labels), the wp-admin menu and the Settings header.
 
-- `assistant.svg`: the plugin mark (default), a neutral four-point star. `viewBox` 0 0 32 32, drawn to fill a circle.
+- `assistant.svg`: the plugin mark (default), the "Solar flare" (`logo/mark-mono.svg`): a disc and a flare arc. `viewBox` 0 0 128 128, two `currentColor` fills. The widget draws it in the brand colour on the deep tile (avatars) and in the on-brand colour on the launcher tab.
 - `chat.svg`, `sparkles.svg`, `help.svg`: 1.5 px line icons, `viewBox` 0 0 24 24.
 - `face`: `../bot-face.svg`, a speech bubble with three dots, with its own disc (`--flareo-face-fill`) and mark (`currentColor`).
 

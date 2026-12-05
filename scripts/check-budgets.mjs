@@ -4,6 +4,7 @@
  *   build/widget/widget.js      loader, on every page with a chat     ≤ 8 KB gzip
  *   build/widget/panel-*.js     panel, lazy, on first open            ≤ 30 KB gzip
  *   build/block/index.js        block editor script (editor only)     ≤ 15 KB gzip, once apps/block exists
+ *   build/admin/admin.css       admin styles (base.css + styles.css)  ≤ 12,773 B gzip (R4: no larger than with Alpha)
  * gzip level 9, the same as apps/widget/build.mjs. Exit 1 when a file is over or missing. Writes a Markdown table
  * to $GITHUB_STEP_SUMMARY when CI sets it. Run after `npm run build`.
  */
@@ -17,6 +18,7 @@ const budgets = [
 	{ name: 'widget.js (loader)', dir: 'build/widget', match: /^widget\.js$/, gzip: 8 * KB, required: true },
 	{ name: 'panel-*.js (panel)', dir: 'build/widget', match: /^panel-[0-9a-f]+\.js$/, gzip: 30 * KB, required: true },
 	{ name: 'block index.js (editor)', dir: 'build/block', match: /^index\.js$/, gzip: 15 * KB, required: existsSync( join( ROOT, 'apps/block' ) ) },
+	{ name: 'admin.css (admin)', dir: 'build/admin', match: /^admin\.css$/, gzip: 12773, required: existsSync( join( ROOT, 'apps/admin' ) ) },
 ];
 
 const rows = [];
@@ -36,7 +38,7 @@ for ( const b of budgets ) {
 	const gz = gzipSync( buf, { level: 9 } ).length;
 	const ok = gz <= b.gzip;
 	failed ||= ! ok;
-	const line = `${ ok ? 'ok  ' : 'OVER' } ${ b.name.padEnd( 26 ) } ${ ( buf.length / KB ).toFixed( 1 ).padStart( 6 ) } KB raw ${ ( gz / KB ).toFixed( 2 ).padStart( 6 ) } KB gzip (budget ${ ( b.gzip / KB ).toFixed( 0 ) } KB)`;
+	const line = `${ ok ? 'ok  ' : 'OVER' } ${ b.name.padEnd( 26 ) } ${ ( buf.length / KB ).toFixed( 1 ).padStart( 6 ) } KB raw ${ ( gz / KB ).toFixed( 2 ).padStart( 6 ) } KB gzip (budget ${ ( b.gzip / KB ).toFixed( b.gzip % KB ? 2 : 0 ) } KB)`;
 	( ok ? console.log : console.error )( line );
 	rows.push( `| ${ b.name } | ${ ( buf.length / KB ).toFixed( 1 ) } KB | ${ ( gz / KB ).toFixed( 2 ) } KB | ${ ( b.gzip / KB ).toFixed( 0 ) } KB | ${ ok ? 'ok' : 'OVER' } |` );
 }

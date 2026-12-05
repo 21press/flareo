@@ -61,14 +61,16 @@ function BotAvatar({ size }: { size: number }) {
 	}, [name, url]);
 	return <span ref={el} class="flareo-bot-av" aria-hidden="true" style={{ width: size + 'px', height: size + 'px' }} />;
 }
-/** AI message head: the bot avatar (24 px) and "the bot · AI" (the badge stays the AI disclosure). */
-const AiLabel = () => (
+/** AI message head: the bot avatar, "the bot · AI" (the badge stays the AI disclosure), and while it writes, the
+ *  status at the right (1.0: "Writing…" moved here from the panel header, widget-spec §3). */
+const AiLabel = ({ status }: { status?: string }) => (
 	<span class="flareo-msg__head">
-		<BotAvatar size={24} />
+		<BotAvatar size={22} />
 		<span class="flareo-msg__label">
 			{botName}
 			<span class="flareo-ai">{t('AI')}</span>
 		</span>
+		{status ? <span class="flareo-msg__status">{status}</span> : null}
 	</span>
 );
 const pageLocale = () => document.documentElement.lang || navigator.language || 'en';
@@ -192,7 +194,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			.config()
 			.then((c) => {
 				setConfig(c);
-				applyBrand(ctx.host, ctx.shadow, c.brand, c.theme);
+				applyBrand(ctx.host, ctx.shadow, c.brand);
 			applyPalette(ctx.host, ctx.shadow, c.brand);
 				ctx.setScheme(c.brand?.scheme || 'auto');
 				const saveView = saved?.view as View | undefined;
@@ -228,7 +230,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			if (!c || typeof c !== 'object') return;
 			previewConfig.current = c;
 			setConfig(c);
-			applyBrand(ctx.host, ctx.shadow, c.brand, c.theme);
+			applyBrand(ctx.host, ctx.shadow, c.brand);
 			applyPalette(ctx.host, ctx.shadow, c.brand);
 			ctx.setScheme(c.brand?.scheme || 'auto');
 			setView((v) => (!c.enabled || (!c.ai_enabled && !c.human_enabled) ? 'off' : v === 'off' || v === 'loading' ? 'home' : v));
@@ -538,9 +540,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 	const status =
 		view === 'handoff' || view === 'sent'
 			? humanText
-			: view === 'chat' && busy
-				? t('Writing…')
-				: view === 'chat' && aiDown
+			: view === 'chat' && aiDown
 					? t('Chatbot unavailable')
 					: aiOn
 						? t('Answers from this site')
@@ -573,6 +573,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			ref={panelRef}
 			id="flareo-panel"
 			class="flareo-panel"
+			data-view={view}
 			role={embedded ? 'region' : 'dialog'}
 			aria-modal={embedded ? undefined : modal ? 'true' : 'false'}
 			aria-labelledby="flareo-title"
@@ -588,7 +589,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 				) : null}
 				<div class="flareo-header__id">
 					{/* No logo set: no icon, just the name (2026-11-21). */}
-					{view === 'chat' ? <BotAvatar size={24} /> : logo ? <img class="flareo-header__logo" src={logo} alt="" width={24} height={24} /> : null}
+					{view === 'chat' ? <BotAvatar size={30} /> : logo ? <img class="flareo-header__logo" src={logo} alt="" width={24} height={24} /> : null}
 					<div class="flareo-header__text">
 						<h2 class="flareo-header__name" id="flareo-title">
 							{title}
@@ -638,7 +639,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 				<>
 					<div class="flareo-body flareo-body--home">
 						<div class="flareo-greeting">
-							<span class="flareo-eyebrow">{name}</span>
+							<BotAvatar size={44} />
 							<p class="flareo-greeting__title">{c.greeting || /* translators: %s: the site or chat box name. */ t('Hi! Ask me about %s.', name)}</p>
 							<p class="flareo-greeting__intro">{aiOn ? c.intro : t('Leave a message and the team will reply by email.')}</p>
 						</div>
@@ -651,6 +652,9 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 								aria-label={handedOff ? `${humanTitle}: ${handedQuestion}` : teamLabel(c)}
 								onClick={() => (handedOff ? go('sent', 'home-human') : toHandoff('home-human'))}
 							>
+								<span class="flareo-option__icon">
+									<Icon n="person" />
+								</span>
 								<span class="flareo-option__text">
 									<span class="flareo-option__title">{humanTitle}</span>
 									<span class={`flareo-option__desc${handedOff ? ' flareo-option__desc--clip' : ''}`}>
@@ -670,11 +674,12 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 								aria-label={aiConvo ? `${botTitle}: ${lastQuestion}` : undefined}
 								onClick={() => (aiConvo ? go('chat', 'home-bot') : startBotChat())}
 							>
+								{/* §8.8: the bot's own icon (the deep tile with its mark, or the owner's upload) is the option's icon. */}
+								<BotAvatar size={36} />
 								<span class="flareo-option__text">
 									<span class="flareo-option__title">{botTitle}</span>
 									<span class={`flareo-option__desc${aiConvo ? ' flareo-option__desc--clip' : ''}`}>{aiConvo ? lastQuestion : c.bot_card_text || t('Handles instant support')}</span>
 								</span>
-								<BotAvatar size={28} />
 								<Icon n="right" />
 							</button>
 						) : null}
@@ -1022,7 +1027,7 @@ function Chat(props: {
 				</div>
 				{busy && stream ? (
 					<div class="flareo-msg flareo-msg--ai flareo-stream" aria-busy="true">
-						<AiLabel />
+						<AiLabel status={t('Writing…')} />
 						{/* Plain text while streaming (links are validated at the end, §8.3), with [n] chips only for the found
 						    pages (A4); a marker still arriving is held back. The final message re-renders with sources ∪ cited. */}
 						<div class="flareo-msg__body flareo-stream__text">{streamCites(stream, liveCites)}</div>
@@ -1033,8 +1038,6 @@ function Chat(props: {
 						<AiLabel />
 						<span class="flareo-typing-row">
 							<span class="flareo-typing">
-								<i />
-								<i />
 								<i />
 							</span>
 							{thinking ? (
@@ -1254,7 +1257,6 @@ function Sources({ items, pending }: { items: Source[]; pending?: boolean }) {
 								<span class="flareo-src__t">{s.title || (href ? shortUrl(href) : '')}</span>
 								{href ? <span class="flareo-src__u">{shortUrl(href)}</span> : null}
 							</span>
-							{href ? <Icon n="ext" /> : null}
 						</>
 					);
 					return <li key={s.n}>{href ? <a class="flareo-src" href={href} rel={REL}>{inner}</a> : <div class="flareo-src">{inner}</div>}</li>;

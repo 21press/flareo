@@ -127,6 +127,11 @@
 		if (q2.get('popup') === '0') window.FlareoWidget.popup = false;
 		// A1: ?theme=bold|clean prints brand.theme inline, like the plugin does (the launcher has it before /config).
 		if (q2.get('theme')) window.FlareoWidget.brand = Object.assign(window.FlareoWidget.brand || {}, { theme: q2.get('theme') });
+		// R4: ?side=left and ?ox=<px> print brand.position / brand.offset_x inline, like the plugin does.
+		if (q2.get('side')) window.FlareoWidget.brand = Object.assign(window.FlareoWidget.brand || {}, { position: q2.get('side') });
+		if (q2.get('ox')) window.FlareoWidget.brand = Object.assign(window.FlareoWidget.brand || {}, { offset_x: Number(q2.get('ox')) });
+		// R4: ?dir=rtl, a right-to-left site (the tab and the panel mirror).
+		if (q2.get('dir')) document.documentElement.dir = q2.get('dir');
 		// §19.3: ?lang=de prints a few translated strings, as the plugin does in a non-English site language.
 		if (q2.get('lang') === 'de') window.FlareoWidget.i18n = { 'Open chat': 'Hilfe öffnen', 'Ask a question…': 'Stellen Sie eine Frage', 'Talk to a human': 'Mit einem Menschen sprechen', 'Talk to %s': 'Mit %s sprechen', 'Back': 'Zurück' };
 		if (q2.get('icon') === 'image') window.FlareoWidget.bot_avatar_url = q2.get('av') === 'bad' ? '/avatars/missing.svg' : '/avatars/leo.svg';

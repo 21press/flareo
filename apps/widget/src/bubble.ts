@@ -1,7 +1,7 @@
 // The bubble: the only script on every page. Deferred, no REST call, no layout shift.
 // It draws a fixed launcher inside a shadow root and loads the panel chunk on first use, or right away
 // when the panel was open on the previous page of this tab (PLAN §8.1, transcript between pages).
-import { applyBrand, themeOf } from './color';
+import { applyBrand } from './color';
 import { launcherCss } from './bubble-css';
 import { OFF_KEY, OPEN_KEY } from './keys';
 import { consentGuard, keepOnTop } from './stacking';
@@ -15,8 +15,7 @@ declare const __PANEL_FILE__: string;
 type PanelGlobal = { mount(ctx: MountContext): PanelApi };
 type Win = Window & { FlareoWidget?: BootData; FlareoPanel?: PanelGlobal; __daBooted?: 1 };
 
-const SVG = (cls: string, d: string, w = '1.5') =>
-	`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
 /** The launcher shows the bot's icon (plan §8.8): one span.i-chat painted by bot-icon.ts, like every other place. */
 const launcherIcon = (boot: BootData, name?: string | null, url?: string | null) => {
 	const el = document.createElement('span');
@@ -24,7 +23,9 @@ const launcherIcon = (boot: BootData, name?: string | null, url?: string | null)
 	paintBotIcon(el, name ?? boot.brand?.launcher_icon, url ?? boot.bot_avatar_url);
 	return el;
 };
-const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flareo-spin" aria-hidden="true"></span>';
+// While open, the tab shows a chevron (the 1.0 icon set: 2px round strokes).
+const ICONS_REST =
+	'<svg class="i-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="flareo-spin" aria-hidden="true"></span>';
 
 (() => {
 	const w = window as Win;
@@ -72,11 +73,8 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 				const t = (root.getAttribute('data-theme') || '').toLowerCase();
 				s = t === 'light' || t === 'dark' ? t : root.classList.contains('dark') ? 'dark' : pageTone() || (mq.matches ? 'light' : 'dark');
 			}
-			// Bold has one look for light and dark sites (DSGN21000x): always the light tokens under it.
-			if (host.getAttribute('data-theme') === 'bold') s = 'light';
 			host.setAttribute('data-scheme', s);
 		};
-		host.setAttribute('data-theme', themeOf(boot.brand?.theme)); // before setScheme: Bold is always light
 		setScheme();
 		addEventListener('load', () => setScheme());
 		new MutationObserver(() => setScheme()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
@@ -169,7 +167,7 @@ const ICONS_REST = SVG('i-open', 'M6 9.5l6 6 6-6', '1.75') + '<span class="flare
 			addEventListener('flareo:preview', (e) => {
 				const c = (e as CustomEvent<typeof preview>).detail;
 				if (!c || typeof c !== 'object') return;
-				applyBrand(host, shadow, c.brand, c.theme);
+				applyBrand(host, shadow, c.brand);
 				setScheme(c.brand?.scheme || 'auto');
 				// Swap the launcher icon (the bot's icon, §8.8): bundled marks, or the uploaded image by src.
 				launcher.querySelector('.i-chat')?.replaceWith(launcherIcon(boot, c.brand?.launcher_icon || 'assistant', c.bot_avatar_url || ''));
