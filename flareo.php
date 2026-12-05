@@ -3,7 +3,7 @@
  * Plugin Name:       Flareo AI – Chatbot & Knowledge Base
  * Plugin URI:        https://21press.com/plugins/flareo/
  * Description:       A chat box for your site: AI answers drawn only from your own content and knowledge base, with links, and a "talk to a person" path that emails your support address.
- * Version:           1.0.0-rc.1
+ * Version:           1.0.0-rc.2
  * Requires at least: 6.9
  * Requires PHP:      8.2
  * Author:            21Press
@@ -34,7 +34,7 @@ if ( defined( 'P21_FLAREO_VERSION' ) ) {
 	return;
 }
 
-define( 'P21_FLAREO_VERSION', '1.0.0-rc.1' );
+define( 'P21_FLAREO_VERSION', '1.0.0-rc.2' );
 define( 'P21_FLAREO_FILE', __FILE__ );
 define( 'P21_FLAREO_DIR', __DIR__ );
 
