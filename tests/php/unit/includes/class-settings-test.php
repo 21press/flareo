@@ -354,7 +354,7 @@ final class Settings_Test extends Unit_Test_Case {
 		$this->assertSame( '', $d['color_dark'] );
 		$this->assertSame( 'clean', $d['theme'], 'R4: a legacy value, kept so a rollback to rc.2 reads a theme it knows' );
 		$this->assertSame( 'soft', Settings::THEME, 'R4: the one theme the chat box gets' );
-		$this->assertSame( array( 0, 0 ), array( $d['offset_x'], $d['offset_y'] ), 'R4: 0 docks the tab to the screen edge' );
+		$this->assertSame( array( 0, 28 ), array( $d['offset_x'], $d['offset_y'] ), 'R4: 0 docks the tab to the screen edge; 28 above the bottom (the design)' );
 		$this->assertSame( 'popup', $d['mode_default'] );
 		$this->assertSame(
 			array(

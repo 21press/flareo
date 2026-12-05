@@ -14,7 +14,7 @@ Flareo AI's history starts here. Flareo 0.5.0 and earlier were a different plugi
 - Tested on PHP 8.2, 8.3 and 8.4 (CI runs unit and integration tests on each).
 - Published by AnalogWP: the author, the plugin and author links, the opt-in screen and the security contact (hello@analogwp.com). Code names (`p21_flareo_*`, `P21\Flareo`, `p21-flareo/v1`) are unchanged.
 - New look: one chat box theme (light, dark or auto, plus the brand colour) replaces Clean and Bold. The stored theme setting is kept, unused, so a rollback still reads it. New Flareo AI mark for the admin menu, the default bot avatar, the Freemius opt-in and the WordPress.org icon and banners.
-- The chat tab docks to the screen edge: the side offset default is now 0. Sites that kept the old default, 24, move to 0 once; other values stay.
+- The chat tab docks to the screen edge: the side offset default is now 0, and the bottom offset 28 (the design's height). Sites that kept the old default, 24, move to the new one once; other values stay.
 
 ## 1.0.0-rc.1 (release candidate, 2026-12-05; never deployed to WordPress.org)
 
