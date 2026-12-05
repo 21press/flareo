@@ -49,15 +49,19 @@ root.dataset.screen = screen;
 
 // The screen's first requests, answered from the page as Admin_Page::preload_paths() + rest_preload_api_request do
 // (?preload=0: no preload, every request goes to the "server").
-const PRELOAD: Record< string, string > = {
-	settings: '/p21-flareo/v1/admin/settings',
-	knowledge: '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all',
-	conversations: '/p21-flareo/v1/admin/conversations?page=1&per_page=20&search=&status=',
+// Stage 1 A7 adds /admin/providers and /admin/usage (Settings) and /admin/index/status (Knowledge): the app asks for
+// exactly these paths first, so the PHP list can preload them too (asked of WPD21000x; until then they are two
+// ordinary requests after load).
+const PRELOAD: Record< string, string[] > = {
+	settings: [ '/p21-flareo/v1/admin/settings', '/p21-flareo/v1/admin/providers', '/p21-flareo/v1/admin/usage' ],
+	knowledge: [ '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all', '/p21-flareo/v1/admin/index/status' ],
+	conversations: [ '/p21-flareo/v1/admin/conversations?page=1&per_page=20&search=&status=' ],
 };
 ( async () => {
 	if ( q.get( 'preload' ) !== '0' && PRELOAD[ screen ] ) {
-		const body = await mockApiFetch( { path: PRELOAD[ screen ] } );
-		apiFetch.use( apiFetch.createPreloadingMiddleware( { [ PRELOAD[ screen ] ]: { body, headers: {} } } ) );
+		const cache: Record< string, { body: unknown; headers: Record< string, string > } > = {};
+		for ( const path of PRELOAD[ screen ] ) cache[ path ] = { body: await mockApiFetch( { path } ), headers: {} };
+		apiFetch.use( apiFetch.createPreloadingMiddleware( cache ) );
 		( window as unknown as { __kbCalls: unknown[] } ).__kbCalls.length = 0; // the page's own preload is not a request
 	}
 	const s = document.createElement( 'script' );

@@ -365,3 +365,41 @@ html[data-theme="dark"] body.wp-admin #wpfooter {
 .flareo-admin.flareo-admin .theme-picker__label { font-weight: 600; }
 .flareo-admin.flareo-admin .theme-picker__desc { color: var(--color-text-secondary); font-size: var(--font-size-12); line-height: var(--line-height-tight); }
 @media (forced-colors: active) { .flareo-admin.flareo-admin .theme-picker__option.is-selected { outline: 2px solid Highlight; } }
+
+/* ----- A7: index status, usage chart, placement ----- */
+.flareo-admin.flareo-admin .index-card { margin-bottom: var(--space-lg, 24px); }
+.flareo-admin.flareo-admin .index-status__why { margin: 0; max-width: 60ch; color: var(--color-text-primary); }
+.flareo-admin.flareo-admin .progress--warning .progress__bar { background: var(--color-warning); }
+.flareo-admin.flareo-admin .usage__controls { display: flex; flex-wrap: wrap; gap: var(--space-sm, 8px); }
+/* Segmented control: radios styled as one row of buttons (Usage period and metric). */
+.flareo-admin.flareo-admin .segmented { display: inline-flex; padding: 2px; gap: 2px; background: var(--color-bg-muted); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); }
+.flareo-admin.flareo-admin .segmented__option { position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-12); border-radius: calc(var(--radius-control) - 2px); font-size: var(--font-size-13); color: var(--color-text-secondary); cursor: pointer; user-select: none; transition: background-color .15s, color .15s; }
+.flareo-admin.flareo-admin .segmented__option:hover { color: var(--color-text-primary); }
+.flareo-admin.flareo-admin .segmented__option--current { background: var(--color-bg-surface); color: var(--color-text-heading); font-weight: 600; box-shadow: 0 0 0 1px var(--color-border-default); }
+.flareo-admin.flareo-admin .segmented__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.flareo-admin.flareo-admin .segmented__option:has(.segmented__input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+@media (forced-colors: active) { .flareo-admin.flareo-admin .segmented__option--current { outline: 2px solid CanvasText; } }
+.flareo-admin.flareo-admin .usage__chart { margin: 0; }
+.flareo-admin.flareo-admin .usage__chart svg { display: block; width: 100%; height: 180px; }
+.flareo-admin.flareo-admin .usage__bar { fill: var(--color-action-primary); }
+.flareo-admin.flareo-admin .usage__bar:hover { fill: var(--color-action-primary-hover, var(--color-action-primary)); }
+.flareo-admin.flareo-admin .usage__axis { stroke: var(--color-border-strong, #8c8f94); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.flareo-admin.flareo-admin .usage__axis-labels { display: flex; justify-content: space-between; gap: var(--space-sm, 8px); font-size: var(--text-sm, 13px); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.flareo-admin.flareo-admin .usage__empty { margin: 0; color: var(--color-text-secondary); }
+.flareo-admin.flareo-admin .usage__caption { text-align: start; font-weight: 600; padding-bottom: var(--space-xs, 4px); }
+.flareo-admin.flareo-admin .usage__table .table, .flareo-admin.flareo-admin .usage__models { width: 100%; }
+.flareo-admin.flareo-admin .usage__table .disclosure__body { max-height: 320px; overflow: auto; }
+.flareo-admin.flareo-admin .stat__value--small { font-size: var(--heading-sm, 18px); }
+.flareo-admin.flareo-admin .placement__types { border: 0; margin: var(--space-sm, 8px) 0 0; padding: 0 0 0 28px; }
+.flareo-admin.flareo-admin .placement__types legend { padding: 0; margin-bottom: var(--space-xs, 4px); }
+.flareo-admin.flareo-admin .field__message--warning { color: var(--color-text-primary); padding-inline-start: var(--space-8); border-inline-start: 3px solid var(--color-warning); }
+.flareo-admin.flareo-admin .field__message--error { color: var(--color-danger); }
+@media (prefers-reduced-motion: reduce) { .flareo-admin.flareo-admin .progress__bar { transition: none; } }
+
+/* Wide tables scroll inside their row on a phone instead of widening the page (colours, usage). */
+.flareo-admin.flareo-admin .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.flareo-admin.flareo-admin .table-scroll > .table { min-width: max-content; }
+/* Index facts in a row of four on wide screens, two on a phone; the model names in Usage line up left. */
+.flareo-admin.flareo-admin .index-status .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-md) var(--space-lg); padding: var(--space-md) 0; border-block: 1px solid var(--color-border-muted); }
+.flareo-admin.flareo-admin .index-status .facts dd { font-size: var(--text-md); }
+.flareo-admin.flareo-admin .usage__models th[scope="row"], .flareo-admin.flareo-admin .usage__table th[scope="row"] { text-align: start; font-weight: 400; }
