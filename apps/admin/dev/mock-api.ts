@@ -86,6 +86,17 @@ let previewAsks = 0;
 const st = settingsState.settings;
 if ( q.get( 'keys' ) === 'connectors' ) st.anthropic_key = { set: true, source: 'connectors', last4: '9f3a' };
 if ( q.get( 'keys' ) === 'constant' ) st.google_key = { set: true, source: 'constant', last4: '77c1' };
+// D13 (audit M1): the compatible key from wp-config, locked to a host (P21_FLAREO_COMPATIBLE_HOST) or not.
+if ( q.get( 'keys' ) === 'compat-pinned' || q.get( 'keys' ) === 'compat-unpinned' ) {
+	st.provider = 'compatible';
+	st.compatible = { ...st.compatible, preset: 'mistral', base_url: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' };
+	st.compatible_key = { set: true, source: 'constant', last4: 'c0de', host: 'api.mistral.ai', host_pinned: q.get( 'keys' ) === 'compat-pinned' };
+}
+if ( q.get( 'keys' ) === 'compat-saved' ) {
+	st.provider = 'compatible';
+	st.compatible = { ...st.compatible, preset: 'custom', base_url: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' };
+	st.compatible_key = { set: true, source: 'settings', last4: '5a5a' };
+}
 if ( q.get( 'provider' ) ) st.provider = q.get( 'provider' );
 if ( q.get( 'usage' ) === 'budget' ) st.budget_month_usd = 5;
 const INDEX_PRESETS: Record< string, object > = {
