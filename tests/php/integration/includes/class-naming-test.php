@@ -152,7 +152,8 @@ final class Naming_Test extends Integration_Test_Case {
 		$action = $fs->get_unique_affix() . '_activate_new';
 		$optin  = \P21\Flareo\Admin\Optin::class;
 		$this->assertSame( 'flareo_activate_new', $action );
-		$this->assertSame( 0, has_action( 'init', array( $optin, 'guard' ) ), 'on init: core fires admin_menu, where the SDK installs, before admin_init' );
+		$this->assertSame( 999999998, has_action( 'admin_menu', array( $optin, 'guard' ) ), 'on admin_menu just before the SDK (core fires admin_menu before admin_init)' );
+		$this->assertFalse( has_action( 'init', array( $optin, 'guard' ) ) );
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		$other = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		wp_set_current_user( $admin );
