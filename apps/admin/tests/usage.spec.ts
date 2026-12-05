@@ -48,7 +48,9 @@ test( 'Answers instead of cost; the numbers as a table; the chart has a text sum
 test( 'the tallest bar fills the chart, also when every day costs under a cent', async ( { page } ) => {
 	for ( const query of [ '', '&usage=cheap' ] ) {
 		await open( page, query );
-		const bars = page.getByRole( 'img', { name: 'Estimated cost per day' } ).locator( 'rect.usage__bar' );
+		await expect( page.getByRole( 'img', { name: 'Estimated cost per day' } ) ).toBeVisible();
+		// CSS, not a role chain: evaluateAll through getByRole on the chart's SVG crashes Firefox's page under Playwright.
+		const bars = page.locator( '.usage__chart rect.usage__bar' );
 		await expect( bars ).toHaveCount( 30 );
 		const tallest = Math.max( ...( await bars.evaluateAll( ( r ) => r.map( ( x ) => Number( x.getAttribute( 'height' ) ) ) ) ) );
 		expect( tallest, query || 'default' ).toBe( 156 ); // H - 4 in the viewBox
