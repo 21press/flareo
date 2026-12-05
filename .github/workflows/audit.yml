@@ -2,7 +2,7 @@ name: Dependency audit
 # Zero known vulnerabilities in any lockfile, dev dependencies included (npm run audit).
 on:
   push:
-    branches: [ main, develop, flareo-ai ] # flareo-ai: until the rename to develop
+    branches: [ main, develop ]
   pull_request:
   schedule:
     - cron: '17 6 * * 1'
