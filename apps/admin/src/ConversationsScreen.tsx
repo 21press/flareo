@@ -22,8 +22,8 @@ const STATUS_LABELS: Record< string, string > = {
 };
 
 const STATUS_BADGE: Record< string, string > = {
-	open: 'badge',
-	emailed: 'badge badge--accent',
+	open: 'badge badge--accent', // admin-spec §7: AI only = accent; Emailed to support = success
+	emailed: 'badge badge--success',
 	closed: 'badge',
 };
 

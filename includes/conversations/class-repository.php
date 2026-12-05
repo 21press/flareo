@@ -566,6 +566,16 @@ final class Repository {
 	}
 
 	/**
+	 * Questions the chatbot has answered on this site, all time: chatbot calls in the usage rollup that
+	 * finished (an aborted stream, `estimated`, is not an answer). The rollup is never purged with the logs.
+	 */
+	public static function answered_count(): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A small rollup table (one row per day and model); read only on Flareo AI's screens.
+		return max( 0, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(calls - estimated), 0) FROM ' . Schema::usage() . ' WHERE surface = %s', 'chatbot' ) ) );
+	}
+
+	/**
 	 * Usage rollup rows between two days (inclusive), oldest first.
 	 *
 	 * @param string $from YYYY-MM-DD.

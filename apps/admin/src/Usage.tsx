@@ -140,7 +140,7 @@ export function UsageReportView( { report, metric }: { report: UsageReport; metr
 				</div>
 				<div className="stat">
 					<span className="stat__label">{ __( 'Tokens in / out', 'flareo' ) }</span>
-					<span className="stat__value stat__value--small" data-stat="tokens">{ `${ compact( t.tokens_in ) } / ${ compact( t.tokens_out ) }` }</span>
+					<span className="stat__value" data-stat="tokens">{ `${ compact( t.tokens_in ) } / ${ compact( t.tokens_out ) }` }</span>
 				</div>
 			</div>
 			<Chart days={ report.days } metric={ metric } />
