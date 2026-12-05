@@ -7,7 +7,7 @@ name: Front end
 
 on:
     pull_request:
-        branches: [ develop, flareo-ai, main ] # flareo-ai: until the rename to develop
+        branches: [ develop, main ]
     push:
         branches: [ develop ]
 
