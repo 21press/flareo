@@ -203,6 +203,20 @@ final class Privacy {
 	}
 
 	/**
+	 * Whether a provider runs on this server (the compatible profile on localhost, 127.0.0.1 or ::1),
+	 * so nothing goes to an outside AI company (SMM 07-privacy-text, string 1b).
+	 *
+	 * @param string $provider Provider id.
+	 */
+	public static function runs_here( string $provider ): bool {
+		if ( 'compatible' !== $provider ) {
+			return false;
+		}
+		$host = trim( Settings::compatible_host(), '[]' );
+		return in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true );
+	}
+
+	/**
 	 * Suggested privacy policy text, naming the AI provider (and the embeddings provider and
 	 * Cloudflare Turnstile when they are used) as processors.
 	 */
@@ -215,17 +229,44 @@ final class Privacy {
 		$embed    = (string) Settings::get( 'embed_provider' );
 		$embed    = '' === $embed ? $chat : $embed;
 		$embedder = 'none' !== $embed && null !== Embeddings::current() ? self::processor( $embed ) : '';
-		$days     = (int) Settings::get( 'retention_days' );
-		$text     = '<p>' . sprintf(
-			/* translators: 1: AI provider, 2: days. */
-			esc_html__( 'Our help chat answers questions with AI using our public documentation. The text you type in the chat is sent to %1$s, which processes it on our behalf to write an answer; your name and email are not sent to them. Chats are stored on this site for %2$d days after the last message, then deleted.', 'flareo' ),
-			esc_html( '' !== $provider ? $provider : __( 'our AI provider', 'flareo' ) ),
-			$days
-		) . '</p>' . ( '' !== $embedder && $embedder !== $provider ? '<p>' . sprintf(
-			/* translators: %s: embeddings provider. */
-			esc_html__( 'To find the right part of our documentation, the text you type is also sent to %s, which turns it into numbers used for search.', 'flareo' ),
-			esc_html( $embedder )
-		) . '</p>' : '' ) . ( Settings::turnstile_on() ? '<p>' . esc_html__( 'To keep out spam, the chat uses Cloudflare Turnstile. Your browser sends Cloudflare your IP address and some browser details so it can check that you are a person.', 'flareo' ) . '</p>' : '' ) . ( Settings::get( 'voice_input' ) ? '<p>' . esc_html__( 'You can dictate a question instead of typing it. Your browser turns your speech into text; in some browsers (such as Chrome and Edge) the audio is sent to the browser maker\'s speech service (Google or Microsoft) for this. This site never receives the audio, only the text you choose to send.', 'flareo' ) . '</p>' : '' ) . '<p>' . esc_html__( 'If you ask to talk to a human, we store your name and email with the chat and email the conversation to our support team, who reply to you by email. You can ask us to export or erase your chats.', 'flareo' ) . '</p><p>' . esc_html__( 'While you chat, your browser keeps the conversation in this tab\'s session storage so it stays visible as you move between pages. It is removed when you close the tab.', 'flareo' ) . '</p>';
+		$days     = max( 1, (int) Settings::get( 'retention_days' ) ); // As the purge counts it.
+		$local    = self::runs_here( $chat );
+		$p        = static fn( string $html ): string => '<p>' . $html . '</p>';
+
+		$parts   = array();
+		$parts[] = $p(
+			$local
+				? sprintf(
+					/* translators: %d: number of days. */
+					esc_html__( 'Our chat answers your questions with AI, using information from this site. The AI model runs on the same server as this site, so what you type is not sent to an outside AI company. We keep the chat and the page you started it on for %d days after the last message, then delete them.', 'flareo' ),
+					$days
+				)
+				: sprintf(
+					/* translators: 1: AI provider name, 2: number of days. */
+					esc_html__( 'Our chat answers your questions with AI, using information from this site. When you ask a question, we send %1$s what you type, the earlier messages in that chat and the address of the page you are on, and %1$s processes them on our behalf to write the answer. We don\'t send them the name or email address you give us, unless you type them into a question. We keep the chat and the page you started it on for %2$d days after the last message, then delete them.', 'flareo' ),
+					esc_html( '' !== $provider ? $provider : __( 'our AI provider', 'flareo' ) ),
+					$days
+				)
+		);
+		$parts[] = $p( esc_html__( 'To limit how many questions can be asked, we use a scrambled form of your IP address that changes every day. We don\'t store your IP address itself.', 'flareo' ) );
+		if ( '' !== $embedder && $embedder !== $provider && ! self::runs_here( $embed ) ) {
+			$parts[] = $p(
+				sprintf(
+					/* translators: %s: embeddings provider name. */
+					esc_html__( 'To find the right part of this site, your question (and your previous question in that chat) may also be sent to %s, which turns it into numbers used for search.', 'flareo' ),
+					esc_html( $embedder )
+				)
+			);
+		}
+		if ( Settings::turnstile_on() ) {
+			$parts[] = $p( esc_html__( 'To keep out spam, the chat may ask Cloudflare Turnstile to check that you are a person, for example when you send a message to our team. Your browser loads Turnstile from Cloudflare and sends it your IP address and some browser details, and this site sends Cloudflare the result and your IP address to confirm the check.', 'flareo' ) );
+		}
+		if ( Settings::get( 'voice_input' ) ) {
+			$parts[] = $p( esc_html__( 'You can dictate a question instead of typing it. Your browser turns your speech into text: depending on the browser, on your device or with the browser maker\'s speech service (Google for Chrome, Microsoft for Edge, Apple for Safari). This site never receives the audio, only the text you choose to send.', 'flareo' ) );
+		}
+		$parts[] = $p( esc_html__( 'If you send a message to our team from the chat, we store your name and email address with the chat and email the conversation to our team, so they can reply to you by email. If you gave us your email address, you can ask us to export or erase your chats. Chats without an email address can\'t be linked to you; they are deleted after the period above.', 'flareo' ) );
+		$parts[] = $p( esc_html__( 'While you chat, your browser keeps the conversation in this tab\'s session storage so it stays visible as you move between pages; it is removed when you close the tab. Your browser also keeps a random key for the chat for 24 hours so you can continue it. The key contains nothing about you.', 'flareo' ) );
+		$text    = implode( '', $parts );
 		wp_add_privacy_policy_content( __( 'Flareo AI', 'flareo' ), wp_kses_post( $text ) );
 	}
 }

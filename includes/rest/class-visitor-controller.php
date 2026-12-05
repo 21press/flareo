@@ -983,8 +983,15 @@ final class Visitor_Controller {
 				'email_status' => $sent ? 'sent' : 'failed',
 			)
 		);
-		/* translators: %s: visitor email. */
-		$this->repo->add_message( $id, 'system', sprintf( __( 'We got your message. We will reply to %s by email.', 'flareo' ), $email ) );
+		$this->repo->add_message(
+			$id,
+			'system',
+			sprintf(
+			/* translators: %s: the visitor's email address. */
+				__( 'Sent. The site team has your message, and any reply will go to %s.', 'flareo' ),
+				$email
+			)
+		);
 
 		return self::response(
 			array(

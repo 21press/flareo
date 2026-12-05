@@ -92,6 +92,6 @@ final class Voice_Input_Test extends Integration_Test_Case {
 		$this->settings( array( 'voice_input' => false ) );
 		$off = self::policy();
 		$this->assertStringNotContainsString( 'dictate', $off );
-		$this->assertStringContainsString( 'Our help chat answers questions with AI', $off, 'the rest stays' );
+		$this->assertStringContainsString( 'Our chat answers your questions with AI', $off, 'the rest stays' );
 	}
 }
