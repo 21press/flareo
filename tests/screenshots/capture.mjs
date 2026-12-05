@@ -5,7 +5,7 @@
 // Env: WP_PORT (default 8899), WPENV_ROOT (the checkout wp-env runs from; default this one), ONLY=1,3 (some shots).
 // The site is http://acme.example (seed.php), mapped to localhost:WP_PORT inside this Chromium only.
 // Same framing for all: 1280×800 CSS px at 1.5× → 1920×1200 PNG, no browser chrome. 1–3 are whole screens; 4 and 5
-// lay real crops on one grid (#F0F0F1, the same scale K, at least 48 px at the sides). Every answer is the test
+// lay real crops at one scale within each shot (4 on #F0F0F1, 5 on the admin canvas), at least 48 px at the sides. Every answer is the test
 // provider's real output for the seeded pages; nothing in the plugin's UI is drawn in.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -24,10 +24,7 @@ const W = 1280;
 const H = 800;
 const SCALE = 1.5;
 /** The one scale for the composites (4 and 5): three chat panels fit 1280 px with 48 px sides. */
-const K = 0.77; // 1.0: the panel is 400 px wide; 5's two admin cards fit side by side
 const BACKDROP = '#f0f0f1';
-/** Room around a chat panel for its whole shadow (1.0: 0 30px 70px). */
-const SHADOW = 110;
 const only = process.env.ONLY ? process.env.ONLY.split( ',' ) : null;
 const want = ( n ) => ! only || only.includes( String( n ) );
 mkdirSync( out, { recursive: true } );
@@ -115,6 +112,12 @@ async function frameSection( page, heading, next, mode = 'end', gap = 28 ) {
 	const place = () => page.evaluate( ( [ h, n, vh, m, g ] ) => {
 		const find = ( t ) => [ ...document.querySelectorAll( '#wpbody h3' ) ].find( ( e ) => e.textContent.trim() === t );
 		const tabs = [ ...document.querySelectorAll( 'nav' ) ].find( ( x ) => x.textContent.includes( 'Human support' ) );
+		if ( 'card' === m ) {
+			// The section's card starts g px under the sticky pills (the tabs are stuck once scrolled).
+			const card = find( h ).closest( '.stack' );
+			window.scrollBy( 0, card.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom - g );
+			return;
+		}
 		const y = 'end' === m ? find( n ).getBoundingClientRect().top + window.scrollY - vh - 12 : find( h ).getBoundingClientRect().top + window.scrollY - tabs.getBoundingClientRect().height - 32 - g;
 		window.scrollTo( 0, y );
 	}, [ heading, next, H, mode, gap ] );
@@ -125,10 +128,10 @@ async function frameSection( page, heading, next, mode = 'end', gap = 28 ) {
 	const at = await page.evaluate( ( [ h, n ] ) => {
 		const find = ( t ) => [ ...document.querySelectorAll( '#wpbody h3' ) ].find( ( e ) => e.textContent.trim() === t );
 		const tabs = [ ...document.querySelectorAll( 'nav' ) ].find( ( x ) => x.textContent.includes( 'Human support' ) );
-		return { clear: Math.round( find( h ).getBoundingClientRect().top - tabs.getBoundingClientRect().bottom ), next: Math.round( find( n ).getBoundingClientRect().top ) };
+		return { clear: Math.round( find( h ).closest( '.stack' ).getBoundingClientRect().top - tabs.getBoundingClientRect().bottom ), next: Math.round( find( n ).getBoundingClientRect().top ) };
 	}, [ heading, next ] );
-	console.log( `  ${ heading }: ${ at.clear } px under the tabs; "${ next }" at ${ at.next } px` );
-	if ( at.clear < 16 ) throw new Error( `${ heading }: the section is taller than the frame` );
+	console.log( `  ${ heading }: its card ${ at.clear } px under the tabs; "${ next }" at ${ at.next } px` );
+	if ( at.clear < gap - 1 ) throw new Error( `${ heading }: the section is taller than the frame` );
 	await park( page );
 }
 
@@ -168,41 +171,39 @@ try {
 	// question in each. Each cell is the panel on its own backdrop (the page's content hidden), so its corners and
 	// shadow show.
 	if ( want( 4 ) ) {
+		// DSGN R5 (4a, 4b): each cell is the bottom-right corner of a screen on the same #F0F0F1 page, the panel and
+		// the docked tab where the plugin puts them, a question typed in the composer (the send button's brand fill).
+		// The cell's right and bottom edges are the screen's edges; the tab sits flush against the right one.
+		const PH = 1000;
+		const ROOM = 64; // page around the panel, left and top
 		const cells = [];
-		for ( const [ brand, scheme, label, bg ] of [
-			[ '', 'light', 'Light', BACKDROP ],
-			[ '', 'dark', 'Dark', '#0b0a09' ],
-			[ '#0f766e', 'light', 'Your brand colour', BACKDROP ],
+		for ( const [ brand, scheme, label ] of [
+			[ '', 'light', 'Light' ],
+			[ '', 'dark', 'Dark' ],
+			[ '#0f766e', 'light', 'Your brand colour' ],
 		] ) {
 			setting( `{"scheme":"${ scheme }","color_light":"${ brand }"}` );
-			// A taller page, and the panel moved in from the corner (framing only), so no edge cuts its shadow.
-			const ctx = await context( scheme, W, 1000 );
+			const ctx = await context( scheme, W, PH );
 			const page = await ctx.newPage();
 			await ask( page, '/order-tracking/', [ 'Where can I find the tracking link for my order?' ] );
-			await page.locator( 'flareo-chat' ).evaluate( ( h ) => {
-				const st = document.createElement( 'style' );
-				st.textContent = '.flareo-panel{inset-inline-end:160px!important;bottom:160px!important;animation:none!important}';
-				h.shadowRoot.append( st );
-			} );
-			await page.waitForTimeout( 200 );
-			// The panel alone on a transparent page, with room for its whole shadow; the launcher is left out.
-			await page.addStyleTag( { content: 'html,body{background:transparent!important}.wp-site-blocks{visibility:hidden!important}' } );
-			await page.locator( 'flareo-chat .flareo-launcher' ).evaluate( ( el ) => ( el.style.visibility = 'hidden' ) );
+			await page.locator( '#flareo-q' ).fill( 'Do you ship to Canada?' );
+			await page.locator( '#flareo-q' ).blur();
+			await page.addStyleTag( { content: `html,body{background:${ BACKDROP }!important}.wp-site-blocks{visibility:hidden!important}` } );
+			await page.mouse.move( 2, 2 );
+			await page.waitForTimeout( 300 );
 			const pb = await page.locator( 'flareo-chat .flareo-panel' ).boundingBox();
-			const x = pb.x - SHADOW;
-			const y = pb.y - SHADOW;
-			if ( x < 0 || y < 0 || pb.x + pb.width + SHADOW > W || pb.y + pb.height + SHADOW > 1000 ) throw new Error( `4 (${ label }): the shadow room leaves the page` );
-			const clip = { x, y, width: pb.width + 2 * SHADOW, height: pb.height + 2 * SHADOW };
-			cells.push( { png: await page.screenshot( { clip, omitBackground: true } ), w: pb.width, h: pb.height, dx: pb.x - x, dy: pb.y - y, cw: clip.width, label, dark: bg !== BACKDROP } );
+			const clip = { x: pb.x - ROOM, y: pb.y - ROOM, width: W - ( pb.x - ROOM ), height: PH - ( pb.y - ROOM ) };
+			cells.push( { png: await page.screenshot( { clip } ), w: clip.width, h: clip.height, label } );
 			await ctx.close();
 		}
 		setting( '{"scheme":"auto","color_light":""}' );
-		// Each cell is the panel plus 16 px; the shadow may spread past it. Dark sits on a dark site colour.
-		const cell = ( c ) => `<figure><div class="cell${ c.dark ? ' dark' : '' }" style="width:${ ( c.w + 32 ) * K }px;height:${ ( c.h + 32 ) * K }px"><img style="left:${ ( 16 - c.dx ) * K }px;top:${ ( 16 - c.dy ) * K }px;width:${ c.cw * K }px" src="${ png64( c.png ) }" alt=""></div><figcaption>${ c.label }</figcaption></figure>`;
+		// One scale for the three: they fill the width (48 px sides at least) and leave room for the labels.
+		const k = Math.min( ( W - 2 * 56 - 2 * 32 ) / cells.reduce( ( a, c ) => a + c.w, 0 ), ( H - 2 * 56 - 40 ) / cells[ 0 ].h );
+		const cell = ( c ) => `<figure><div class="cell" style="width:${ c.w * k }px;height:${ c.h * k }px"><img style="width:${ c.w * k }px;height:${ c.h * k }px" src="${ png64( c.png ) }" alt=""></div><figcaption>${ c.label }</figcaption></figure>`;
 		await compose(
 			'screenshot-4.png',
 			cells.map( cell ).join( '' ),
-			'figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}.cell{position:relative}.cell img{position:absolute;max-width:none}.cell.dark{background:#0b0a09;border-radius:12px;overflow:hidden}figcaption{position:relative;z-index:1}'
+			'body{gap:32px}figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}.cell{border:1px solid #dcdcde;border-radius:12px;overflow:hidden}figcaption{position:relative;z-index:1}'
 		);
 		// These chats were only for the looks: not in the Conversations screenshot.
 		wp( 'eval', `$r = new P21\\Flareo\\Conversations\\Repository(); global $wpdb; $r->delete( array_map( "intval", $wpdb->get_col( "SELECT id FROM " . P21\\Flareo\\Schema::conversations() . " WHERE id > ${ lastFixture }" ) ) );` );
@@ -231,39 +232,45 @@ try {
 			await ask( await ctx.newPage(), path, qs );
 			await ctx.close();
 		}
-		// 840 px wide: a narrow desktop layout, so the list's five columns (no wrapped date) fit beside the chart at K.
+		// 840 px wide: a narrow desktop layout, so the list's five columns (no wrapped date) fit beside the chart.
 		const ctx = await context( 'light', 840 );
 		const page = await login( ctx );
 		await admin( page, 'page=flareo#agent' );
 		await noFreemius( page, 'usage' );
-		// The period and metric switches, the three totals and the chart; not the numbers table under it.
+		// The whole Usage control: the switches, the three totals, the chart and the by-model table.
 		const u = await page.locator( '.usage' ).first().evaluate( ( e ) => {
 			const r = e.getBoundingClientRect();
-			const c = e.querySelector( '.usage__chart' ).getBoundingClientRect();
-			return { x: r.left, y: r.top + window.scrollY, width: r.width, height: c.bottom - r.top };
+			return { x: r.left, y: r.top + window.scrollY, width: r.width, height: r.height };
 		} );
 		const usage = await page.screenshot( { fullPage: true, clip: u } );
 		const pad = 20; // the admin card's padding
 		const title = 36;
 		const cardH = u.height + 2 * pad + title;
 
+		// DSGN R5 (5a, 5b): the list with its page header and views row, cut at a row so its card is as tall as Usage.
 		await admin( page, 'page=flareo-conversations' );
 		await noFreemius( page, 'conversations' );
-		const l = await page.locator( '.list-table' ).first().evaluate( ( card, max ) => {
-			const r = card.getBoundingClientRect();
-			const top = r.top + window.scrollY;
-			const rows = [ ...card.querySelectorAll( 'tbody tr' ) ].map( ( tr ) => tr.getBoundingClientRect().bottom + window.scrollY - top ).filter( ( b ) => b <= max - 2 );
-			return { x: r.left, y: top, width: r.width, height: Math.max( ...rows ) };
+		const l = await page.evaluate( ( max ) => {
+			const head = document.querySelector( '#flareo-admin .page-header' ).getBoundingClientRect();
+			const card = document.querySelector( '#flareo-admin .list-table' ).getBoundingClientRect();
+			const rows = [ ...document.querySelectorAll( '#flareo-admin .list-table tbody tr' ) ].map( ( tr ) => tr.getBoundingClientRect().bottom - card.top ).filter( ( b ) => b <= max + 1 );
+			return { x: card.left, y: head.top + window.scrollY, width: card.width, height: card.top - head.top + Math.max( ...rows ), rows: rows.length, cardTop: card.top - head.top };
 		}, cardH );
-		const list = await page.screenshot( { fullPage: true, clip: l } );
+		console.log( `  5: ${ l.rows } rows` );
+		const list = await page.screenshot( { fullPage: true, clip: { x: l.x, y: l.y, width: l.width, height: l.height } } );
 		await ctx.close();
+		// One scale: the pair fills the width (56 px sides) or about 76 % of the height, whichever comes first.
+		const uw = u.width + 2 * pad;
+		const k = Math.min( ( W - 2 * 56 - 24 ) / ( l.width + uw ), ( 0.76 * H ) / l.height );
 		await compose(
 			'screenshot-5.png',
-			`<div class="card" style="width:${ l.width * K }px;height:${ cardH * K }px"><img style="width:${ l.width * K }px;height:${ l.height * K }px" src="${ png64( list ) }" alt=""></div>` +
-				`<div class="card" style="width:${ ( u.width + 2 * pad ) * K }px;height:${ cardH * K }px;padding:${ pad * K }px;box-sizing:border-box"><h2 style="height:${ title * K }px">Usage (estimate)</h2><img style="width:${ u.width * K }px;height:${ u.height * K }px" src="${ png64( usage ) }" alt=""></div>`,
-			// The admin's own canvas and card (base.css): white, 16 px corners, no border.
-			`.card{background:#fff;border-radius:${ 16 * K }px;overflow:hidden;box-sizing:content-box}
-			.card h2{margin:0;font:600 ${ 15 * K }px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#141b3c}`,
+			`<div class="pair"><div class="list" style="width:${ l.width * k }px;height:${ l.height * k }px"><img style="width:${ l.width * k }px;height:${ l.height * k }px" src="${ png64( list ) }" alt=""></div>` +
+				`<div class="card" style="width:${ uw * k }px;height:${ ( l.height - l.cardTop ) * k }px;padding:${ pad * k }px;box-sizing:border-box"><h2 style="height:${ title * k }px">Usage (estimate)</h2><img style="width:${ u.width * k }px;height:${ u.height * k }px" src="${ png64( usage ) }" alt=""></div></div>`,
+			// The admin's own canvas and card (base.css): white, 16 px corners, no border. The list's cut edge is rounded.
+			`.pair{display:flex;align-items:flex-end;gap:24px}
+			.list{border-radius:0 0 ${ 16 * k }px ${ 16 * k }px;overflow:hidden}
+			.card{background:#fff;border-radius:${ 16 * k }px;overflow:hidden}
+			.card h2{margin:0;font:600 ${ 15 * k }px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#141b3c}`,
 			'#f4f1e8'
 		);
 	}
@@ -274,7 +281,7 @@ try {
 		const ctx = await context();
 		const page = await login( ctx );
 		await admin( page, 'page=flareo#agent' );
-		await frameSection( page, 'Knowledge', 'Texts', 'top', 38 );
+		await frameSection( page, 'Knowledge', 'Texts', 'card', 14 );
 		await shot( page, 'screenshot-3.png' );
 		await ctx.close();
 	}
@@ -285,7 +292,7 @@ try {
 		const ctx = await context();
 		const page = await login( ctx );
 		await admin( page, 'page=flareo#agent' );
-		await frameSection( page, 'Connection', 'Knowledge', 'top', 28 );
+		await frameSection( page, 'Connection', 'Knowledge', 'card', 14 );
 		await shot( page, 'screenshot-2.png' );
 		await ctx.close();
 	}
