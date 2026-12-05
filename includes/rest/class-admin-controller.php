@@ -306,6 +306,22 @@ final class Admin_Controller {
 				)
 			);
 		}
+		// D6: whole mode only up to Index::WHOLE_MAX_TOKENS (checked when it is newly chosen).
+		if ( 'whole' === ( $input['retrieval'] ?? '' ) && 'whole' !== Settings::get( 'retrieval' ) && ! Index::whole_allowed() ) {
+			return new \WP_Error(
+				'invalid_setting',
+				sprintf(
+					/* translators: 1: the site's content in tokens, 2: the largest size whole-site mode answers from. */
+					__( 'Your content is %1$s tokens; whole-site mode works up to %2$s tokens. Use Auto or Keyword.', 'flareo' ),
+					number_format_i18n( Index::corpus_tokens( Index::meta() ) ),
+					number_format_i18n( Index::WHOLE_MAX_TOKENS )
+				),
+				array(
+					'status' => 400,
+					'field'  => 'retrieval',
+				)
+			);
+		}
 		$updated = Settings::update( $input );
 		if ( is_wp_error( $updated ) ) {
 			return $updated;
