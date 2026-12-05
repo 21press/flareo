@@ -238,7 +238,7 @@ final class Visitor_Controller {
 					'offset_x'      => (int) Settings::get( 'offset_x' ),
 					'offset_y'      => (int) Settings::get( 'offset_y' ),
 					'font'          => (string) Settings::get( 'font' ),
-					'theme'         => (string) Settings::get( 'theme' ),
+					'theme'         => Settings::THEME,
 				),
 				'agents_online'        => 0,
 				// §10b: links to this host stay clickable in the widget; Turnstile's site key ('' = off).
@@ -246,7 +246,7 @@ final class Visitor_Controller {
 				'turnstile_site_key'   => Settings::turnstile_on() ? (string) Settings::get( 'turnstile_site_key' ) : '',
 				'turnstile_theme'      => (string) Settings::get( 'turnstile_appearance' ),
 				// Contract §1.2 (Stage 1).
-				'theme'                => (string) Settings::get( 'theme' ),
+				'theme'                => Settings::THEME,
 				'mode'                 => (string) Settings::get( 'mode_default' ),
 				'streaming'            => self::streaming(),
 				'poweredBy'            => (bool) Settings::get( 'powered_by' ),

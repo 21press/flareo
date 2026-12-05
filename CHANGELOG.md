@@ -12,6 +12,8 @@ Flareo AI's history starts here. It is built on Sigma 0.2.5 by 21Press (github.c
 - Team avatars: the image editor is told the image type, so a host whose Imagick can't read JPEG or PNG uses GD instead of failing.
 - Wording: "chatbot" is the one product word in admin and visitor copy (was "AI agent", "the agent", "the assistant"). The default bot name "Assistant" stays.
 - Tested on PHP 8.2, 8.3 and 8.4 (CI runs unit and integration tests on each).
+- New look: one chat box theme (light, dark or auto, plus the brand colour) replaces Clean and Bold. The stored theme setting is kept, unused, so a rollback still reads it. New Flareo AI mark for the admin menu, the default bot avatar, the Freemius opt-in and the WordPress.org icon and banners.
+- The chat tab docks to the screen edge: the side offset default is now 0. Sites that kept the old default, 24, move to 0 once; other values stay.
 
 ## 1.0.0-rc.1 (release candidate, 2026-12-05; never deployed to WordPress.org)
 
