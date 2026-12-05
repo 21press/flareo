@@ -82,7 +82,7 @@ settingsState.instructions_max = 4000;
 let previewAsks = 0;
 
 // ----- Stage 1 A7: providers (§3.4), the index (§3.1–3.2), usage (§3.3). Scenarios: ?keys=connectors|constant,
-// ?index=building|keyword|whole|empty|error, ?usage=empty|budget, ?test=fail, ?provider=<id>. -----
+// ?index=building|keyword|whole|empty|error, ?usage=empty|budget|cheap, ?test=fail, ?provider=<id>. -----
 const st = settingsState.settings;
 if ( q.get( 'keys' ) === 'connectors' ) st.anthropic_key = { set: true, source: 'connectors', last4: '9f3a' };
 if ( q.get( 'keys' ) === 'constant' ) st.google_key = { set: true, source: 'constant', last4: '77c1' };
@@ -166,7 +166,9 @@ function usageReport( from: string, to: string ) {
 		const calls = q.get( 'usage' ) === 'empty' ? 0 : [ 12, 30, 41, 0, 8, 22, 55 ][ i % 7 ] + ( i % 5 );
 		const tokens_in = calls * 2900;
 		const tokens_out = calls * 220;
-		days.push( { day: d.toISOString().slice( 0, 10 ), calls, tokens_in, tokens_out, cost_est: Math.round( ( tokens_in * 1 + tokens_out * 5 ) / 1e4 ) / 100 } );
+		// cheap: a small site on a low-cost model, every day under a cent.
+		const cost_est = q.get( 'usage' ) === 'cheap' ? Math.round( calls * 0.0001 * 1e4 ) / 1e4 : Math.round( ( tokens_in * 1 + tokens_out * 5 ) / 1e4 ) / 100;
+		days.push( { day: d.toISOString().slice( 0, 10 ), calls, tokens_in, tokens_out, cost_est } );
 	}
 	const sum = ( k: 'calls' | 'tokens_in' | 'tokens_out' | 'cost_est' ) => Math.round( days.reduce( ( n, x ) => n + x[ k ], 0 ) * 100 ) / 100;
 	const total = { calls: sum( 'calls' ), tokens_in: sum( 'tokens_in' ), tokens_out: sum( 'tokens_out' ), cost_est: sum( 'cost_est' ) };
