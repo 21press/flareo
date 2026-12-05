@@ -9,7 +9,7 @@ Thanks for helping. Flareo AI is a WordPress plugin (GPL-2.0-or-later); by contr
 4. Run it on a local WordPress (6.9+): symlink or copy the plugin folder into `wp-content/plugins/flareo` and activate it. Without an AI key, choose the test provider in Settings (local and development sites only).
 
 ## Before you open a pull request
-- Open it into `flareo-ai`, the integration branch. `main` is what is live on WordPress.org.
+- Open it into `develop`, the integration branch. `main` is what is live on WordPress.org.
 - `npm test`, `npm run test:int` (or `test:int:local`), `npm run lint:php`, and the widget and admin tests for the parts you touched.
 - `npm run audit` passes (no known vulnerabilities, dev dependencies included).
 - Add a line to `CHANGELOG.md` for anything a user would notice.

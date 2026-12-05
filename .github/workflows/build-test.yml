@@ -1,16 +1,17 @@
 name: Build Test
 
-# main = what is live on WordPress.org; flareo-ai = the integration branch (PLAN §13). Every run uploads the
+# main = what is live on WordPress.org; develop = the integration branch (PLAN §13). Every run uploads the
 # plugin zip as an artifact: that is how alphas, betas and release candidates ship (never to WordPress.org).
 on:
     push:
         branches:
             - main
-            - flareo-ai
+            - develop
+            - flareo-ai # until the rename to develop
         paths-ignore:
             - 'pages/**'
     pull_request:
-        branches: [ main, flareo-ai ]
+        branches: [ main, develop, flareo-ai ] # flareo-ai: until the rename to develop
 
 permissions:
     contents: read

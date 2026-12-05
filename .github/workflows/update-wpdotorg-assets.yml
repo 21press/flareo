@@ -1,5 +1,9 @@
 name: Plugin asset/readme update
 
+# Pushes only readme.txt (to trunk and the stable tag) and .wordpress-org/ (to assets). Code reaches
+# WordPress.org only through a plain X.Y.Z tag (deploy-to-wpdotorg.yml). IGNORE_OTHER_FILES: the git tree has
+# no vendor/ (Composer runs in the deploy), so mirroring it into trunk deleted vendor/ and the action's
+# vendor/composer revert failed (run 47522351556). With it, trunk's code is never touched.
 on:
   push:
     branches:
@@ -19,3 +23,4 @@ jobs:
         env:
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          IGNORE_OTHER_FILES: true
