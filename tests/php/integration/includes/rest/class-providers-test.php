@@ -1,0 +1,280 @@
+<?php
+/**
+ * @package P21\Flareo
+ */
+
+declare( strict_types=1 );
+
+namespace P21\Flareo\Tests\Integration;
+
+use P21\Flareo\AI\Answerer;
+use P21\Flareo\AI\Registry;
+use P21\Flareo\Connectors;
+use P21\Flareo\Settings;
+use P21\Flareo\Tests\Support\Integration_Test_Case;
+
+/**
+ * W4 `/admin/providers` (contract §3.4), the Google and OpenAI-compatible settings, and the W5
+ * Connectors bridge, with outbound HTTP answered by the test.
+ *
+ * @covers \P21\Flareo\Rest\Providers_Controller
+ * @covers \P21\Flareo\Connectors
+ */
+final class Providers_Test extends Integration_Test_Case {
+
+	public function tear_down(): void {
+		putenv( 'ANTHROPIC_API_KEY' );
+		putenv( 'GOOGLE_API_KEY' );
+		delete_option( Registry::LIVE_OPTION );
+		parent::tear_down();
+	}
+
+	public function test_the_list_has_every_chat_provider_with_models_prices_and_key_state(): void {
+		$data = $this->rest( 'GET', '/admin/providers' )->get_data();
+		$this->assertSame( array( 'anthropic', 'openai', 'google', 'compatible' ), array_column( $data['providers'], 'id' ) );
+		$by = array_column( $data['providers'], null, 'id' );
+		$this->assertSame(
+			array(
+				'stream' => true,
+				'embed'  => false,
+			),
+			$by['anthropic']['can']
+		);
+		$this->assertSame( array( 'set', 'source', 'last4' ), array_keys( $by['google']['key'] ) );
+		$haiku = $by['anthropic']['models'][0];
+		$this->assertSame( array( 'id', 'label', 'context', 'price', 'price_source' ), array_keys( $haiku ) );
+		$this->assertSame( 'registry', $haiku['price_source'] );
+		$this->assertSame( 'gemini-3.5-flash-lite', $by['google']['models'][0]['id'] );
+		$this->assertContains( 'ollama', array_column( $by['compatible']['presets'], 'id' ) );
+		$this->assertFalse( $by['compatible']['ready'] );
+
+		$this->settings(
+			array(
+				'prices' => array(
+					'claude-haiku-5-5' => array(
+						'in'  => 2,
+						'out' => 9,
+					),
+				),
+			)
+		);
+		$haiku = array_column( $this->rest( 'GET', '/admin/providers' )->get_data()['providers'], null, 'id' )['anthropic']['models'][0];
+		$this->assertSame( 'settings', $haiku['price_source'], 'an owner price wins' );
+		$this->assertSame(
+			array(
+				'in'  => 2.0,
+				'out' => 9.0,
+			),
+			$haiku['price']
+		);
+		$this->assertEqualsWithDelta( 2.0 * 1000 / 1000000, \P21\Flareo\Pricing::cost( 'claude-haiku-5-5', array( 'input' => 1000 ) ), 1e-12, 'and prices the usage' );
+	}
+
+	public function test_admins_only(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertSame( 403, $this->rest( 'GET', '/admin/providers' )->get_status() );
+		$this->assertSame( 403, $this->rest( 'POST', '/admin/providers/google/test' )->get_status() );
+		$this->assertSame( 403, $this->rest( 'POST', '/admin/providers/google/models/refresh' )->get_status() );
+	}
+
+	public function test_the_connection_test_sends_one_tiny_request(): void {
+		$this->settings( array( 'google_key' => 'AIza-test-key-0000' ) );
+		$this->answer_http(
+			fn() => self::json(
+				200,
+				array(
+					'candidates'    => array(
+						array(
+							'content'      => array( 'parts' => array( array( 'text' => 'OK' ) ) ),
+							'finishReason' => 'STOP',
+						),
+					),
+					'usageMetadata' => array(
+						'promptTokenCount'     => 20,
+						'candidatesTokenCount' => 1,
+					),
+				)
+			)
+		);
+		$data = $this->rest( 'POST', '/admin/providers/google/test' )->get_data();
+		$this->assertTrue( $data['ok'] );
+		$this->assertSame( array( 'ok', 'code', 'message', 'latency_ms' ), array_keys( $data ) );
+		$this->assertCount( 1, $this->http );
+		$body = json_decode( (string) $this->http[0]['args']['body'], true );
+		$this->assertSame( 16, $body['generationConfig']['maxOutputTokens'], '≤ 16 output tokens' );
+		$this->assertStringContainsString( 'gemini-3.5-flash-lite:generateContent', $this->http[0]['url'] );
+
+		$this->answer_http( fn() => self::json( 401, array( 'error' => array( 'status' => 'UNAUTHENTICATED' ) ) ) );
+		$bad = $this->rest( 'POST', '/admin/providers/google/test' )->get_data();
+		$this->assertFalse( $bad['ok'] );
+		$this->assertSame( 'status_401', $bad['code'] );
+
+		$before = count( $this->http );
+		$this->assertFalse( $this->rest( 'POST', '/admin/providers/openai/test' )->get_data()['ok'] );
+		$this->assertCount( $before, $this->http, 'no key: no request' );
+	}
+
+	public function test_refresh_keeps_the_live_list_and_settings_accept_its_models(): void {
+		$this->settings( array( 'google_key' => 'AIza-test-key-0000' ) );
+		$this->answer_http(
+			fn() => self::json(
+				200,
+				array(
+					'models' => array(
+						array(
+							'name'                       => 'models/gemini-9-test',
+							'displayName'                => 'Gemini 9 Test',
+							'inputTokenLimit'            => 2000000,
+							'supportedGenerationMethods' => array( 'generateContent', 'countTokens' ),
+						),
+						array(
+							'name'                       => 'models/gemini-embedding-2',
+							'supportedGenerationMethods' => array( 'embedContent' ),
+						),
+					),
+				)
+			)
+		);
+		$models = $this->rest( 'POST', '/admin/providers/google/models/refresh' )->get_data()['models'];
+		$this->assertSame( 'x-goog-api-key', array_keys( $this->http[0]['args']['headers'] )[0] );
+		$live = array_column( $models, null, 'id' )['gemini-9-test'];
+		$this->assertSame( 2000000, $live['context'] );
+		$this->assertSame( 'unknown', $live['price_source'] );
+		$this->assertArrayNotHasKey( 'gemini-embedding-2', array_column( $models, null, 'id' ), 'chat models only' );
+		$this->assertSame( 200, $this->rest( 'POST', '/admin/settings', array( 'google_model' => 'gemini-9-test' ) )->get_status() );
+		$this->assertSame( 'gemini-9-test', Settings::get( 'google_model' ) );
+		$this->assertSame( 400, $this->rest( 'POST', '/admin/settings', array( 'google_model' => 'gemini-not-listed' ) )->get_status() );
+	}
+
+	public function test_the_compatible_profile_is_checked_and_completes_the_provider(): void {
+		$bad = $this->rest( 'POST', '/admin/settings', array( 'compatible' => array( 'base_url' => 'http://example.com/v1' ) ) );
+		$this->assertSame( 400, $bad->get_status(), 'http only to this server' );
+		$this->assertSame( 400, $this->rest( 'POST', '/admin/settings', array( 'compatible' => array( 'preset' => 'nope' ) ) )->get_status() );
+
+		$this->rest(
+			'POST',
+			'/admin/settings',
+			array(
+				'provider'   => 'compatible',
+				'compatible' => array(
+					'preset' => 'ollama',
+					'model'  => 'llama3.3',
+				),
+			)
+		);
+		Settings::flush();
+		$profile = (array) Settings::get( 'compatible' );
+		$this->assertSame( 'http://localhost:11434/v1', $profile['base_url'], 'the preset fills its URL' );
+		$this->assertTrue( Answerer::compatible_ready(), 'Ollama needs no key' );
+
+		$this->rest( 'POST', '/admin/settings', array( 'compatible' => array( 'preset' => 'mistral' ) ) );
+		Settings::flush();
+		$this->assertFalse( Answerer::compatible_ready(), 'a hosted preset needs a key' );
+		$this->rest( 'POST', '/admin/settings', array( 'compatible_key' => 'mistral-key-0000' ) );
+		Settings::flush();
+		$this->assertTrue( Answerer::compatible_ready() );
+		$this->assertSame( 'settings', Settings::key_status( 'compatible' )['source'] );
+	}
+
+	public function test_a_new_server_never_gets_the_stored_compatible_key(): void {
+		$this->rest(
+			'POST',
+			'/admin/settings',
+			array(
+				'compatible'     => array( 'base_url' => 'https://api.mistral.ai/v1' ),
+				'compatible_key' => 'mistral-key-0000',
+			)
+		);
+		Settings::flush();
+		$this->assertSame( 'mistral-key-0000', Settings::api_key( 'compatible' ) );
+
+		// Same host, other path: the key stays.
+		$this->rest( 'POST', '/admin/settings', array( 'compatible' => array( 'base_url' => 'https://API.mistral.ai/v2' ) ) );
+		Settings::flush();
+		$this->assertSame( 'mistral-key-0000', Settings::api_key( 'compatible' ) );
+
+		// D13 (audit M1): another host without a new key in the same save clears the stored one.
+		$this->rest( 'POST', '/admin/settings', array( 'compatible' => array( 'base_url' => 'https://attacker.example/v1' ) ) );
+		Settings::flush();
+		$this->assertSame( '', Settings::api_key( 'compatible' ) );
+		$this->assertFalse( Settings::key_status( 'compatible' )['set'] );
+		$this->assertSame( '', (string) Settings::get( 'compatible_key_last4' ) );
+
+		// A key that comes with the change is kept.
+		$this->rest(
+			'POST',
+			'/admin/settings',
+			array(
+				'compatible'     => array( 'base_url' => 'https://api.groq.com/openai/v1' ),
+				'compatible_key' => 'groq-key-1111',
+			)
+		);
+		Settings::flush();
+		$this->assertSame( 'groq-key-1111', Settings::api_key( 'compatible' ) );
+	}
+
+	public function test_the_wp_config_compatible_key_goes_only_to_the_pinned_host(): void {
+		// D13: with P21_FLAREO_COMPATIBLE_HOST, only to that host; without it, used (the admin is warned).
+		$this->assertTrue( Settings::constant_key_applies( 'api.mistral.ai', null ) );
+		$this->assertTrue( Settings::constant_key_applies( 'api.mistral.ai', ' API.Mistral.ai ' ) );
+		$this->assertFalse( Settings::constant_key_applies( 'attacker.example', 'api.mistral.ai' ) );
+		$this->assertFalse( Settings::constant_key_applies( '', 'api.mistral.ai' ) );
+		$this->assertSame( 'api.mistral.ai', Settings::host( 'https://API.mistral.ai:8443/v1' ) );
+		$this->assertSame( '', Settings::host( 'not a url' ) );
+	}
+
+	public function test_keyed_requests_never_follow_redirects(): void {
+		$this->settings(
+			array(
+				'anthropic_key' => 'sk-ant-test-0000',
+				'openai_key'    => 'sk-test-0000',
+				'google_key'    => 'AIza-test-key-0000',
+			)
+		);
+		$this->answer_http( fn() => self::json( 500, array() ) );
+		foreach ( array( 'anthropic', 'openai', 'google' ) as $provider ) {
+			$this->rest( 'POST', '/admin/providers/' . $provider . '/test' );
+			$this->rest( 'POST', '/admin/providers/' . $provider . '/models/refresh' );
+		}
+		$this->assertGreaterThanOrEqual( 4, count( $this->http ) );
+		foreach ( $this->http as $call ) {
+			$this->assertSame( 0, $call['args']['redirection'] ?? null, 'audit M2: a redirect never gets the key: ' . $call['url'] );
+		}
+	}
+
+	public function test_connectors_are_read_through_when_flareo_has_no_key(): void {
+		if ( ! function_exists( 'wp_get_connector' ) ) {
+			$this->assertSame( '', Connectors::key( 'anthropic' ), 'WordPress 6.9: silently off' );
+			return;
+		}
+		$auth = wp_get_connector( 'anthropic' )['authentication'];
+		// The shape Flareo relies on (WordPress 7.0+): pinned so a core change shows up here.
+		$this->assertSame( 'api_key', $auth['method'] );
+		$this->assertSame( 'connectors_ai_anthropic_api_key', $auth['setting_name'] );
+		$this->assertSame( 'ANTHROPIC_API_KEY', $auth['constant_name'] );
+		$this->assertSame( 'ANTHROPIC_API_KEY', $auth['env_var_name'] );
+
+		$this->assertSame( '', Settings::api_key( 'anthropic' ) );
+		update_option( 'connectors_ai_anthropic_api_key', 'sk-ant-from-connectors-db' );
+		$this->assertSame( 'sk-ant-from-connectors-db', Settings::api_key( 'anthropic' ) );
+		putenv( 'ANTHROPIC_API_KEY=sk-ant-from-env-1234' );
+		$this->assertSame( 'sk-ant-from-env-1234', Settings::api_key( 'anthropic' ), 'core order: env first' );
+		$this->assertSame(
+			array(
+				'set'    => true,
+				'source' => 'connectors',
+				'last4'  => '1234',
+			),
+			Settings::key_status( 'anthropic' )
+		);
+		$this->assertStringNotContainsString( 'sk-ant-from', (string) wp_json_encode( get_option( Settings::OPTION ) ), 'nothing copied' );
+
+		$this->settings( array( 'anthropic_key' => 'sk-ant-flareo-own-9999' ) );
+		$this->assertSame( 'sk-ant-flareo-own-9999', Settings::api_key( 'anthropic' ), "Flareo's own key wins" );
+
+		add_filter( 'p21_flareo_use_connectors', '__return_false' );
+		$this->settings( array( 'anthropic_key' => '' ) );
+		$this->assertSame( '', Settings::api_key( 'anthropic' ), 'the filter switches the bridge off' );
+		delete_option( 'connectors_ai_anthropic_api_key' );
+	}
+}

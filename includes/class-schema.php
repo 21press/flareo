@@ -1,0 +1,246 @@
+<?php
+/**
+ * The plugin's tables (§6, §10b), created and upgraded with dbDelta.
+ *
+ * @package P21\Flareo
+ */
+
+declare( strict_types=1 );
+
+namespace P21\Flareo;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Tables already shaped for release 2. Migrations are additive only: a column is never dropped or
+ * renamed, so an older release runs on a newer schema (rollback, §15).
+ */
+final class Schema {
+
+	/** Bump when the CREATE TABLE statements change. */
+	public const VERSION = 6; // 6: usage.estimated (D3).
+
+	/**
+	 * Option holding the installed schema version. Not `p21_flareo_db_version`: Flareo 0.5.0, the confetti
+	 * plugin this one replaced, kept its own version string there.
+	 */
+	public const OPTION = 'p21_flareo_schema_version';
+
+	/**
+	 * Conversations table name.
+	 */
+	public static function conversations(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'p21_flareo_conversations';
+	}
+
+	/**
+	 * Messages table name.
+	 */
+	public static function messages(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'p21_flareo_messages';
+	}
+
+	/**
+	 * Counters table (§10b): atomic rate-limit, concurrency-fallback and usage counters.
+	 */
+	public static function counters(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'p21_flareo_counters';
+	}
+
+	/**
+	 * Knowledge chunks (W1): one row per chunk of a source post, with its vector when embedded.
+	 */
+	public static function chunks(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'p21_flareo_chunks';
+	}
+
+	/**
+	 * Daily usage rollup (W9): calls, tokens and estimated cost per day and model.
+	 */
+	public static function usage(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'p21_flareo_usage';
+	}
+
+	/**
+	 * Option set when the tables were created or upgraded: the knowledge index is (re)built once
+	 * Action Scheduler is ready (Index::maybe_build_after_upgrade).
+	 */
+	public const NEEDS_INDEX_OPTION = 'p21_flareo_index_needs_build';
+
+	/**
+	 * Install or upgrade when the stored version is older. Cheap: one autoloaded option read.
+	 */
+	public static function maybe_upgrade(): void {
+		if ( (int) get_option( self::OPTION, 0 ) < self::VERSION ) {
+			self::install();
+		}
+	}
+
+	/**
+	 * Create or update the tables.
+	 */
+	public static function install(): void {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$charset       = $wpdb->get_charset_collate();
+		$conversations = self::conversations();
+		$messages      = self::messages();
+		$counters      = self::counters();
+		$chunks        = self::chunks();
+		$usage         = self::usage();
+
+		// dbDelta wants two spaces after PRIMARY KEY and one field per line.
+		dbDelta(
+			"CREATE TABLE {$conversations} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  uuid char(36) NOT NULL,
+  token_hash char(64) NOT NULL,
+  mode varchar(10) NOT NULL DEFAULT 'ai',
+  status varchar(12) NOT NULL DEFAULT 'open',
+  visitor_name varchar(100) NULL,
+  visitor_email varchar(190) NULL,
+  assigned_user_id bigint(20) unsigned NULL,
+  page_url varchar(500) NOT NULL DEFAULT '',
+  locale varchar(20) NOT NULL DEFAULT '',
+  created_at datetime NOT NULL,
+  updated_at datetime NOT NULL,
+  handoff_at datetime NULL,
+  deadline_at datetime NULL,
+  first_agent_reply_at datetime NULL,
+  emailed_at datetime NULL,
+  closed_at datetime NULL,
+  email_status varchar(10) NULL,
+  handoff_key char(36) NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY uuid (uuid),
+  KEY status_deadline (status,deadline_at),
+  KEY updated_at (updated_at),
+  KEY visitor_email (visitor_email),
+  KEY email_status (email_status)
+) {$charset};
+CREATE TABLE {$messages} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  conversation_id bigint(20) unsigned NOT NULL,
+  sender varchar(10) NOT NULL,
+  user_id bigint(20) unsigned NULL,
+  body text NOT NULL,
+  meta longtext NULL,
+  request_id char(36) NULL,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY conversation_id (conversation_id,id),
+  UNIQUE KEY request (conversation_id,request_id,sender)
+) {$charset};
+CREATE TABLE {$counters} (
+  bucket varchar(100) NOT NULL,
+  n bigint(20) unsigned NOT NULL DEFAULT 0,
+  expires_at datetime NOT NULL,
+  PRIMARY KEY  (bucket),
+  KEY expires_at (expires_at)
+) {$charset};
+CREATE TABLE {$chunks} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  source_type varchar(20) NOT NULL DEFAULT 'post',
+  source_id bigint(20) unsigned NOT NULL,
+  post_type varchar(20) NOT NULL DEFAULT '',
+  idx int(10) unsigned NOT NULL DEFAULT 0,
+  url varchar(500) NOT NULL DEFAULT '',
+  title varchar(255) NOT NULL DEFAULT '',
+  heading varchar(255) NOT NULL DEFAULT '',
+  content mediumtext NOT NULL,
+  tokens int(10) unsigned NOT NULL DEFAULT 0,
+  hash char(40) NOT NULL DEFAULT '',
+  updated date NULL,
+  vec blob NULL,
+  embed_model varchar(100) NOT NULL DEFAULT '',
+  dims smallint(5) unsigned NOT NULL DEFAULT 0,
+  indexed_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY source (source_type,source_id,idx),
+  KEY embed_model (embed_model,id),
+  KEY indexed_at (indexed_at)
+) {$charset};
+CREATE TABLE {$usage} (
+  day date NOT NULL,
+  surface varchar(20) NOT NULL DEFAULT 'chatbot',
+  subject bigint(20) unsigned NOT NULL DEFAULT 0,
+  model varchar(100) NOT NULL DEFAULT '',
+  calls int(10) unsigned NOT NULL DEFAULT 0,
+  estimated int(10) unsigned NOT NULL DEFAULT 0,
+  tokens_in bigint(20) unsigned NOT NULL DEFAULT 0,
+  tokens_out bigint(20) unsigned NOT NULL DEFAULT 0,
+  cost_est decimal(14,6) NOT NULL DEFAULT 0,
+  PRIMARY KEY  (day,surface,subject,model)
+) {$charset};"
+		);
+
+		// FULLTEXT (W2) apart from dbDelta: a server without InnoDB FULLTEXT (MySQL < 5.6) still gets
+		// the table, and search falls back to BM25 in PHP (Search::keyword).
+		self::add_fulltext();
+		update_option( self::NEEDS_INDEX_OPTION, 1, false );
+
+		update_option( self::OPTION, self::VERSION, true );
+	}
+
+	/**
+	 * Add the three FULLTEXT indexes (title, heading, content) when missing. Each is its own index so
+	 * each MATCH() can weigh its field (title ×3, heading ×2).
+	 */
+	public static function add_fulltext(): void {
+		global $wpdb;
+		$table = self::chunks();
+		foreach ( array( 'title', 'heading', 'content' ) as $column ) {
+			if ( self::has_index( 'ft_' . $column ) ) {
+				continue;
+			}
+			$wpdb->suppress_errors( true );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table and fixed column names.
+			$wpdb->query( "ALTER TABLE {$table} ADD FULLTEXT KEY ft_{$column} ({$column})" );
+			$wpdb->suppress_errors( false );
+		}
+		delete_transient( 'p21_flareo_fulltext' );
+	}
+
+	/**
+	 * Whether the chunks table has its three FULLTEXT indexes. Cached for a day.
+	 */
+	public static function has_fulltext(): bool {
+		$cached = get_transient( 'p21_flareo_fulltext' );
+		if ( false !== $cached ) {
+			return 'yes' === $cached;
+		}
+		$ok = self::has_index( 'ft_title' ) && self::has_index( 'ft_heading' ) && self::has_index( 'ft_content' );
+		set_transient( 'p21_flareo_fulltext', $ok ? 'yes' : 'no', DAY_IN_SECONDS );
+		return $ok;
+	}
+
+	/**
+	 * Whether the chunks table has an index of that name.
+	 *
+	 * @param string $name Index name.
+	 */
+	private static function has_index( string $name ): bool {
+		global $wpdb;
+		$table = self::chunks();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SHOW INDEX FROM {$table} WHERE Key_name = %s", $name ) );
+	}
+
+	/**
+	 * Drop the tables (uninstall with "Delete data on uninstall" on).
+	 */
+	public static function drop(): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Table names are the plugin's own.
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::messages() . ', ' . self::conversations() . ', ' . self::counters() . ', ' . self::chunks() . ', ' . self::usage() );
+		delete_option( self::OPTION );
+		delete_option( self::NEEDS_INDEX_OPTION );
+		delete_transient( 'p21_flareo_fulltext' );
+	}
+}

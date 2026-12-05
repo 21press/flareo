@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "p21-flareo/chat",
+	"title": "Flareo AI chat",
+	"category": "widgets",
+	"description": "The chat box in the page or full screen. Answers come from this site.",
+	"keywords": [ "chat", "ai", "help", "support", "assistant", "chatbot" ],
+	"textdomain": "flareo",
+	"attributes": {
+		"mode": { "type": "string", "enum": [ "inline", "fullscreen" ], "default": "inline" },
+		"height": { "type": "number", "default": 600 }
+	},
+	"supports": {
+		"align": [ "wide", "full" ],
+		"html": false,
+		"multiple": false,
+		"reusable": false
+	},
+	"example": { "attributes": { "mode": "inline", "height": 420 } },
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css"
+}

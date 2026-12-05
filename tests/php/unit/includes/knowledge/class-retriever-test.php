@@ -1,0 +1,74 @@
+<?php
+/**
+ * @package P21\Flareo\Tests
+ */
+
+declare( strict_types=1 );
+
+namespace P21\Flareo\Tests\Unit;
+
+use P21\Flareo\Knowledge\Retriever;
+use P21\Flareo\Tests\Support\Source;
+use P21\Flareo\Tests\Support\Unit_Test_Case;
+
+/**
+ * @covers \P21\Flareo\Knowledge\Retriever
+ */
+final class Retriever_Test extends Unit_Test_Case {
+
+	protected function set_up(): void {
+		parent::set_up();
+		Source::load( 'includes/knowledge/class-retriever.php' );
+	}
+
+	private function docs(): array {
+		return array(
+			array(
+				'url'     => 'https://example.com/docs/snippets/',
+				'title'   => 'Snippets',
+				'updated' => '2026-11-18',
+				'text'    => "Snippets runs code.\n\n## Switch it on\n\nGo to Features and switch on Snippets.\n\n## The Failsafe link\n\nA broken snippet is switched off by the failsafe.",
+			),
+			array(
+				'url'     => 'https://example.com/docs/backups/',
+				'title'   => 'Import & Export',
+				'updated' => '2026-11-18',
+				'text'    => "Back up the database and media.\n\n## Bring a backup in\n\nUpload the bundle on another site.",
+			),
+		);
+	}
+
+	public function test_docs_split_at_level_two_headings_and_keep_them(): void {
+		$chunks = Retriever::chunk( $this->docs(), 3.0 );
+		$this->assertCount( 5, $chunks );
+		$this->assertSame( '', $chunks[0]['heading'], 'the text before the first heading is a chunk' );
+		$this->assertSame( 'Switch it on', $chunks[1]['heading'] );
+		$this->assertStringStartsWith( '## Switch it on', $chunks[1]['text'], 'a chunk keeps its heading line' );
+		$this->assertSame( 1, $chunks[4]['doc'] );
+	}
+
+	public function test_a_big_section_splits_at_level_three_then_at_paragraphs_never_inside_code(): void {
+		$para = str_repeat( 'word ', 400 );
+		$code = "```\n" . str_repeat( "line\n\n", 50 ) . '```';
+		$doc  = array(
+			'url'     => 'https://example.com/docs/hooks/',
+			'title'   => 'Developer hooks',
+			'updated' => '2026-11-18',
+			'text'    => "## Filters\n\n### Templates\n\n{$para}\n\n{$para}\n\n{$code}\n\n### Render\n\nShort.",
+		);
+		$chunks = Retriever::chunk( array( $doc ), 1.0 ); // 1 char a token: 1,500-byte chunks.
+		$this->assertGreaterThan( 3, count( $chunks ) );
+		foreach ( $chunks as $chunk ) {
+			$this->assertSame( 0, substr_count( $chunk['text'], '```' ) % 2, 'a code fence is never cut in two' );
+		}
+		$this->assertSame( 'Filters > Render', end( $chunks )['heading'], 'the heading path names both levels' );
+	}
+
+	public function test_plurals_match_and_stop_words_do_not(): void {
+		$this->assertSame( array( 'snippet', 'entry' ), Retriever::terms( 'The Snippets and the entries' ) );
+	}
+
+	public function test_the_doc_map_lists_every_doc(): void {
+		$this->assertSame( "- Snippets: https://example.com/docs/snippets/\n- Import & Export: https://example.com/docs/backups/", Retriever::doc_map( $this->docs() ) );
+	}
+}

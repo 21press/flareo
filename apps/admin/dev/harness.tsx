@@ -1,0 +1,75 @@
+/**
+ * Test harness for the admin app (never shipped): supplies what WordPress gives the built admin.js on a real
+ * screen, React as wp.element, ReactJSXRuntime, wp.apiFetch (here the in-memory mock) and FlareoAdmin,
+ * then loads build/admin/admin.js exactly as built.
+ */
+import * as React from 'react';
+import * as ReactDOMClient from 'react-dom/client';
+import * as JSXRuntime from 'react/jsx-runtime';
+import * as i18n from '@wordpress/i18n';
+import { createInterpolateElement } from '@wordpress/element';
+import { addFilter } from '@wordpress/hooks';
+import apiFetch from '@wordpress/api-fetch';
+import { mockApiFetch } from './mock-api';
+import { TEST_LOCALE } from './test-locale';
+
+const w = window as unknown as Record< string, unknown >;
+// WordPress's own apiFetch (middlewares included), with the in-memory mock in place of the network.
+apiFetch.setFetchHandler( ( options ) => mockApiFetch( options as { path?: string; method?: string; data?: unknown; headers?: Record< string, string > } ) );
+w.wp = { element: { ...React, ...ReactDOMClient, createInterpolateElement }, apiFetch, i18n };
+// Translations, as WordPress loads them: wp_set_script_translations() prints setLocaleData( <the JSON file>, 'flareo' )
+// before admin.js. ?lang=de loads a small test dictionary; ?lang=pseudo brackets every translated string, so text that
+// never went through __() stands out.
+const lang = new URLSearchParams( location.search ).get( 'lang' );
+if ( lang === 'de' ) i18n.setLocaleData( TEST_LOCALE, 'flareo' );
+if ( lang === 'pseudo' ) {
+	for ( const f of [ 'i18n.gettext_flareo', 'i18n.ngettext_flareo', 'i18n.gettext_with_context_flareo', 'i18n.ngettext_with_context_flareo' ] ) {
+		addFilter( f, 'flareo/pseudo', ( t: string ) => `⟦${ t }⟧` );
+	}
+}
+w.ReactJSXRuntime = JSXRuntime;
+// adminUrl as WordPress sends it: admin_url( 'admin.php' ).
+const q0 = new URLSearchParams( location.search );
+w.FlareoAdmin = { canManage: true, adminUrl: `${ location.origin }/wp-admin/admin.php`, homeUrl: location.origin + '/', restRoot: '/wp-json/', nonce: 'test', botName: q0.get( 'bot' ) || 'Assistant', widgetI18n: q0.get( 'lang' ) === 'de' ? { 'Ask a question…': 'Stellen Sie eine Frage' } : {} };
+
+// ?notices=review: the review ask, as Review_Ask::notice() sends it.
+if ( q0.get( 'notices' ) === 'review' ) {
+	( w.FlareoAdmin as { notices: unknown[] } ).notices = [
+		{ id: 'review', tone: 'info', text: 'Your chatbot has answered 63 visitor questions so far; if Flareo AI is useful to you, a short review on WordPress.org helps other site owners find it.', dismissible: false, choices: [ { id: 'review', label: 'Leave a review', url: 'https://wordpress.org/support/plugin/flareo/reviews/#new-post' }, { id: 'later', label: 'Maybe later' }, { id: 'never', label: 'Don\'t ask again' } ] },
+	];
+}
+// ?notices=all: one of each notice PHP sends in FlareoAdmin.notices (sample texts for the harness).
+if ( q0.get( 'notices' ) === 'all' ) {
+	( w.FlareoAdmin as { notices: unknown[] } ).notices = [
+		{ id: 'build-stale', tone: 'danger', title: 'The plugin\'s built files are out of date.', text: 'If you installed Flareo AI from git, run `npm run build` in the plugin folder.', dismissible: true },
+		{ id: 'turnstile-outage', tone: 'warning', text: 'Cloudflare Turnstile can\'t be reached, so messages to your team go through with stricter limits.', dismissible: true, action: { label: 'Spam protection', url: '/wp-admin/admin.php?page=flareo#human' } },
+		{ id: 'handoffs-failed', tone: 'warning', text: '2 handoff emails were not sent.', dismissible: true, action: { label: 'Conversations', url: '/wp-admin/admin.php?page=flareo-conversations' } },
+		{ id: 'mail-failing', tone: 'danger', text: 'The last 3 emails failed.', dismissible: true, action: { label: 'Mail settings', url: '/wp-admin/admin.php?page=flareo#human' } },
+	];
+}
+
+const q = new URLSearchParams( location.search );
+const root = document.getElementById( 'flareo-admin' )!;
+const screen = q.get( 'screen' ) || 'knowledge';
+root.dataset.screen = screen;
+
+// The screen's first requests, answered from the page as Admin_Page::preload_paths() + rest_preload_api_request do
+// (?preload=0: no preload, every request goes to the "server").
+// Stage 1 A7 adds /admin/providers and /admin/usage (Settings) and /admin/index/status (Knowledge): the app asks for
+// exactly these paths first, and Admin_Page::preload_paths() preloads them since WPD's #34.
+const PRELOAD: Record< string, string[] > = {
+	settings: [ '/p21-flareo/v1/admin/settings', '/p21-flareo/v1/admin/providers', '/p21-flareo/v1/admin/usage' ],
+	knowledge: [ '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all', '/p21-flareo/v1/admin/index/status' ],
+	conversations: [ '/p21-flareo/v1/admin/conversations?page=1&per_page=20&search=&status=' ],
+};
+( async () => {
+	if ( q.get( 'preload' ) !== '0' && PRELOAD[ screen ] ) {
+		const cache: Record< string, { body: unknown; headers: Record< string, string > } > = {};
+		for ( const path of PRELOAD[ screen ] ) cache[ path ] = { body: await mockApiFetch( { path } ), headers: {} };
+		apiFetch.use( apiFetch.createPreloadingMiddleware( cache ) );
+		( window as unknown as { __kbCalls: unknown[] } ).__kbCalls.length = 0; // the page's own preload is not a request
+	}
+	const s = document.createElement( 'script' );
+	s.src = '/build/admin/admin.js';
+	document.body.appendChild( s );
+} )();

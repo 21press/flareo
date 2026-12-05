@@ -1,12 +1,15 @@
-.idea/
-.vscode/
-.DS_Store
 node_modules
-/yarn-error.log
-/build
-/vendor
-/third-party
-phpcs.xml
-gulp.config.json
-report.txt
-flareo.zip
+vendor/
+tests/vendor
+tests/.results/
+dist/
+build/
+*.zip
+.env
+.env.*
+.DS_Store
+test-results/
+playwright-report/
+
+# Logs from local runs (a stray runner.log once reached the release zip).
+*.log

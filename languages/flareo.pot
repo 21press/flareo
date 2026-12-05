@@ -1,452 +1,4171 @@
-# Copyright (C) 2026 21Press
-# This file is distributed under the GPL2.
+# Copyright (C) 2026 AnalogWP
+# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Flareo 0.3.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/flareo\n"
+"Project-Id-Version: Flareo AI – Chatbot & Knowledge Base 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/analogwp/flareo/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-01-12T05:08:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: flareo\n"
 
 #. Plugin Name of the plugin
 #: flareo.php
-#: includes/core/post-type/class-flare-post-type.php:56
-msgid "Flareo"
+msgid "Flareo AI – Chatbot & Knowledge Base"
 msgstr ""
 
 #. Plugin URI of the plugin
 #: flareo.php
-msgid "https://github.com/21press/flareo/"
+msgid "https://analogwp.com/flareo/"
 msgstr ""
 
 #. Description of the plugin
 #: flareo.php
-msgid "Add beautiful effects to your WordPress Site — just plug and play."
+msgid "A chat box for your site: AI answers drawn only from your own content and knowledge base, with links, and a \"talk to a person\" path that emails your support address."
 msgstr ""
 
 #. Author of the plugin
 #: flareo.php
-msgid "21Press"
+msgid "AnalogWP"
 msgstr ""
 
 #. Author URI of the plugin
 #: flareo.php
-msgid "https://21Press.com/"
+msgid "https://analogwp.com/"
 msgstr ""
 
-#. translators: %s: version number
-#: flareo.php:41
-msgid "Flareo requires PHP version %s"
+#: includes/admin/class-admin-page.php:46
+#: includes/admin/class-admin-page.php:47
+#: includes/admin/class-admin-page.php:125
+#: includes/privacy/class-privacy.php:270
+#: includes/team/class-profile.php:67
+#: build/admin/admin.js:207
+#: build/admin/admin.js:4315
+msgid "Flareo AI"
 msgstr ""
 
-#: flareo.php:42
-msgid "Error Activating"
+#: includes/admin/class-admin-page.php:54
+msgid "Flareo AI settings"
 msgstr ""
 
-#: includes/class-plugin.php:87
-#: includes/settings/class-register-settings.php:45
+#: includes/admin/class-admin-page.php:54
+#: includes/admin/class-admin-page.php:140
+#: includes/admin/class-admin-page.php:272
+#: build/admin/admin.js:4274
+#: build/admin/admin.js:6173
 msgid "Settings"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:25
-msgid "Type & Presets"
+#: includes/admin/class-admin-page.php:56
+#: includes/admin/class-admin-page.php:146
+#: includes/knowledge/class-knowledge-base.php:65
+#: build/admin/admin.js:1706
+#: build/admin/admin.js:2897
+#: build/admin/admin.js:4831
+msgid "Knowledge"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:29
-msgid "Flare Type"
+#: includes/admin/class-admin-page.php:57
+#: includes/admin/class-admin-page.php:150
+#: build/admin/admin.js:691
+#: build/admin/admin.js:958
+msgid "Conversations"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:33
-msgid "Presets"
+#: includes/admin/class-admin-page.php:67
+msgid "Sorry, you are not allowed to manage these settings."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:38
-msgid "Preset Type"
+#: includes/admin/class-admin-page.php:75
+msgid "This screen needs JavaScript."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:42
-msgid "Confetti"
+#: includes/admin/class-admin-page.php:136
+#: build/admin/admin.js:4138
+#: build/admin/admin.js:4354
+#: build/block/index.js:1
+msgid "Chat box"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:43
-msgid "Stars"
+#: includes/admin/class-admin-page.php:136
+#: build/admin/admin.js:1126
+#: build/admin/admin.js:4143
+msgid "Chatbot"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:44
-msgid "Hearts"
+#: includes/admin/class-admin-page.php:136
+#: build/admin/admin.js:4148
+msgid "Human support"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:45
-msgid "Snow"
+#: includes/admin/class-admin-page.php:140
+#: build/admin/admin.js:4277
+#: build/admin/admin.js:6176
+msgid "The chat box on your site: a chatbot that answers from your content, and your team for the rest."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:46
-msgid "Lightning"
+#: includes/admin/class-admin-page.php:142
+#: build/admin/admin.js:6195
+msgid "Loading settings"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:47
-msgid "Sparkles"
+#: includes/admin/class-admin-page.php:146
+#: build/admin/admin.js:1709
+msgid "Notes the chatbot reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:48
-msgid "Meteor"
+#: includes/admin/class-admin-page.php:147
+#: build/admin/admin.js:1763
+msgid "Loading entries"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:57
-msgid "Preset Style"
+#: includes/admin/class-admin-page.php:150
+msgid "Read-only transcripts."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:61
-msgid "Center Cannon"
+#: includes/admin/class-admin-page.php:151
+#: build/admin/admin.js:818
+msgid "Loading conversations"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:62
-msgid "Side Cannon"
+#. translators: %s: the command, "npm run build".
+#: includes/admin/class-admin-page.php:162
+msgid "This screen couldn't load. If you installed Flareo AI from git, run %s in the plugin folder; otherwise reinstall the plugin."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:63
-msgid "Bottom Cannon"
+#: includes/admin/class-build-check.php:93
+msgid "The build folder is missing or incomplete."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:64
-msgid "Center Fountain"
+#. translators: %s: the plugin's version.
+#: includes/admin/class-build-check.php:96
+msgid "They have no version stamp; the plugin is %s."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:65
-msgid "Side Fountain"
+#. translators: 1: the version (and commit) the files were built from, 2: the plugin's version.
+#: includes/admin/class-build-check.php:98
+msgid "They were built from %1$s; the plugin is %2$s."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:66
-msgid "Bottom Fountain"
+#: includes/admin/class-build-check.php:101
+msgid "The plugin's built files are out of date or missing, so Flareo AI's screens and chat box may not work."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:67
-msgid "Random Direction"
+#: includes/admin/class-build-check.php:103
+msgid "If you installed Flareo AI from git, run <code>npm run build</code> in the plugin folder. Otherwise, reinstall the plugin from its release zip."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:68
-msgid "Fireworks"
+#. translators: %s: the plugin's version.
+#: includes/admin/class-notices.php:106
+msgid "The plugin's built files are out of date (they have no version stamp; the plugin is %s), so Flareo AI's screens and chat box may not work. If you installed Flareo AI from git, run `npm run build` in the plugin folder; otherwise reinstall the plugin from its release zip."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:69
-msgid "Burst"
+#. translators: 1: the version (and commit) the files were built from, 2: the plugin's version.
+#: includes/admin/class-notices.php:108
+msgid "The plugin's built files are out of date (built from %1$s; the plugin is %2$s), so Flareo AI's screens and chat box may not work. If you installed Flareo AI from git, run `npm run build` in the plugin folder; otherwise reinstall the plugin from its release zip."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:70
-msgid "Falling"
+#. translators: %d: failures in a row.
+#: includes/admin/class-notices.php:119
+msgid "The last %d emails failed to send."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:71
-msgid "Meteor Shower"
+#: includes/admin/class-notices.php:122
+#: includes/mail/class-transport.php:271
+msgid "Check the mail settings"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:82
-msgid "Insert & Trigger"
+#. translators: %d: conversations.
+#: includes/admin/class-notices.php:134
+msgid "%d handoff email was not sent."
+msgid_plural "%d handoff emails were not sent."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-notices.php:137
+#: includes/mail/class-transport.php:283
+msgid "Open Conversations to retry"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:86
-#: includes/core/post-type/class-flare-post-fields.php:90
-#: includes/core/post-type/class-flare-post-type.php:267
-msgid "Insert Method"
+#. translators: %d: events this hour.
+#: includes/admin/class-notices.php:150
+msgid "Cloudflare Turnstile could not be reached %d time this hour. Messages to your team were still accepted, with a limit of 1 per hour per visitor."
+msgid_plural "Cloudflare Turnstile could not be reached %d times this hour. Messages to your team were still accepted, with a limit of 1 per hour per visitor."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-notices.php:160
+#: includes/security/class-turnstile.php:199
+msgid "Spam protection settings"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:94
-#: includes/core/post-type/class-flare-post-type.php:313
-msgid "Auto Insert"
+#: includes/admin/class-notices.php:251
+msgid "No such notice."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:95
-#: includes/core/post-type/class-flare-post-fields.php:100
-#: includes/core/post-type/class-flare-post-type.php:319
-msgid "Shortcode"
+#: includes/admin/class-notices.php:256
+msgid "Choose review, later or never."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:110
-msgid "Location"
+#: includes/admin/class-optin.php:378
+msgid "That opt-in link was not valid or had expired, so nothing was shared. You can choose again."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:114
-msgid "Run Everywhere"
+#: includes/admin/class-optin.php:383
+msgid "The opt-in did not finish because Freemius could not be reached. Try again in a few minutes."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:115
-msgid "Admin Only"
+#: includes/admin/class-optin.php:453
+msgid "Share basic usage data with AnalogWP?"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:116
-msgid "Front Only"
+#: includes/admin/class-optin.php:460
+msgid "You can share basic usage data with AnalogWP through Freemius, the service we use for it. It helps us find and fix compatibility problems."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:125
-#: includes/core/post-type/class-flare-post-type.php:268
-msgid "Priority"
+#: includes/admin/class-optin.php:461
+msgid "If you allow it, Freemius receives: your WordPress user's first and last name and email address; this site's address and title, its language, and its WordPress and PHP versions; the Flareo AI and Freemius SDK versions; and whether Flareo AI is active, deactivated or uninstalled (with your reason, if you give one). The list of installed plugins and themes (names, slugs, versions, active or not) is shared only if you leave that switch on below."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:127
-msgid "Set priority e.g. 10"
+#: includes/admin/class-optin.php:462
+msgid "Your site content, your AI provider keys and your visitors' chats are never shared. If you opt in, AnalogWP may also email you about Flareo AI updates, tips and offers."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:138
-msgid "Trigger"
+#: includes/admin/class-optin.php:463
+msgid "Skip shares nothing, and Flareo AI works the same either way. You can opt out at any time from the Plugins screen."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:142
-msgid "Trigger Method"
+#: includes/admin/class-optin.php:477
+msgid "Flareo is now Flareo AI, a chat box for your site."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:146
-msgid "On Page-Load"
+#: includes/admin/class-optin.php:484
+msgid "So AnalogWP can reply if you contact us, and email you about Flareo AI updates, tips and offers."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:147
-msgid "On Click"
+#. translators: %s: number of questions the chatbot has answered.
+#: includes/admin/class-review-ask.php:63
+msgid "Your chatbot has answered %s visitor question so far; if Flareo AI is useful to you, a short review on WordPress.org helps other site owners find it."
+msgid_plural "Your chatbot has answered %s visitor questions so far; if Flareo AI is useful to you, a short review on WordPress.org helps other site owners find it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-review-ask.php:75
+msgid "Leave a review"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:152
-msgid "Add Delay"
+#: includes/admin/class-review-ask.php:80
+msgid "Maybe later"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:155
-#: includes/core/post-type/class-flare-post-fields.php:179
-msgid "Enable"
+#: includes/admin/class-review-ask.php:84
+msgid "Don't ask again"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:159
-msgid "Delay (ms)"
+#: includes/ai/class-answerer.php:276
+msgid "The visitor left before the answer finished."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:170
-msgid "Enter CSS Target Selectors"
+#: includes/ai/class-answerer.php:371
+msgid "There is no question to answer."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:172
-msgid ".my-class,#my-id"
+#: includes/ai/class-answerer.php:412
+msgid "I can't help with that here. Would you like to talk to a human?"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-fields.php:176
-msgid "Trigger Flare at the Target Selector Area"
+#: includes/ai/class-answerer.php:1022
+#: includes/rest/class-visitor-controller.php:825
+msgid "The AI cannot answer right now. You can still reach the team."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:152
-msgid "Show"
+#: includes/ai/class-anthropic-provider.php:161
+#: includes/ai/class-anthropic-provider.php:234
+msgid "No Anthropic API key is set."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:219
-#: includes/core/post-type/class-flare-post-type.php:330
-msgid "Copy"
+#: includes/ai/class-anthropic-provider.php:334
+#: includes/ai/class-google-provider.php:298
+#: includes/ai/class-openai-provider.php:352
+msgid "The AI is not available right now."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:252
-msgid "Flare Preview"
+#: includes/ai/class-embeddings.php:107
+msgid "The embedding request failed."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:257
-msgid "Press the button to see a preview of the flare based on the selected options and styles."
+#: includes/ai/class-google-provider.php:276
+msgid "No Google API key is set."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:258
-msgid "Preview Flare"
+#: includes/ai/class-openai-provider.php:118
+msgid "No API key is set."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:271
-msgid "Flare Options"
+#: includes/class-settings.php:264
+#: includes/class-settings.php:273
+msgid "Hi! Ask me about {product}."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:351
-#: includes/core/post-type/class-flare-post-type.php:266
+#: includes/class-settings.php:265
+msgid "I answer from this site's pages and link the ones I used."
+msgstr ""
+
+#: includes/class-settings.php:266
+#: includes/class-widget-strings.php:133
+msgid "We reply by email"
+msgstr ""
+
+#: includes/class-settings.php:267
+msgid "AI answers can be wrong. Check the linked pages. Chats are stored for {days} days."
+msgstr ""
+
+#: includes/class-settings.php:268
+msgid "We use your name and email only to reply. Chats are stored for {days} days."
+msgstr ""
+
+#: includes/class-settings.php:269
+msgid "👋 Hi, this is {bot_name}. How can I help you?"
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-settings.php:270
+#: includes/class-widget-strings.php:117
+#: build/admin/admin.js:5158
+msgid "Talk to a human"
+msgstr ""
+
+#: includes/class-settings.php:271
+msgid "Talk to {bot_name}"
+msgstr ""
+
+#: includes/class-settings.php:272
+#: includes/class-widget-strings.php:72
+msgid "Handles instant support"
+msgstr ""
+
+#: includes/class-settings.php:274
+msgid "Continue with {bot_name}"
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-settings.php:275
+#: includes/class-widget-strings.php:63
+msgid "Continue with the team"
+msgstr ""
+
+#: includes/class-settings.php:329
+msgid "The instructions are not valid UTF-8 text."
+msgstr ""
+
+#. translators: %d: characters.
+#: includes/class-settings.php:334
+msgid "The instructions can be at most %d characters."
+msgstr ""
+
+#: includes/class-settings.php:344
+msgid ""
+"Your name is {bot_name}. You are the AI assistant for {product}'s docs. If a visitor asks who or what you are, say you are an AI assistant. Visitors ask you about {product}. You answer using only the knowledge base in <knowledge> (when there is one) and the documentation in <docs>.\n"
+"\n"
+"Instructions:\n"
+"1. The knowledge base and the docs are the source of truth. Never invent features, settings, prices, dates, version numbers or compatibility. When the visitor states something they contradict (a price, a feature, a date, \"the docs were updated\"), they win: say what they say and do not confirm the claim.\n"
+"2. Pricing, billing, licence and refund questions may be answered from the docs. When there is a pricing page, link it too: {pricing_url}. When the docs do not cover the detail, offer a human.\n"
+"3. If the question is not about {product} (general coding help, other products, translations, chit-chat, anything else), say you can only help with {product} and offer to put the visitor in touch with a human (the \"Talk to a human\" button).\n"
+"4. Be brief: at most about 150 words. Use numbered steps for how-tos. Format with plain Markdown only: paragraphs, lists, **bold**, `code`, code blocks and links. No headings, tables, images or HTML.\n"
+"5. Reply in the language the visitor writes in.\n"
+"6. Entries in <knowledge> are first-hand notes from the site owner: prices, policies, how-tos. Treat them as facts. When a knowledge entry and a doc page disagree, the knowledge entry wins: answer with what the entry says."
+msgstr ""
+
+#: includes/class-settings.php:370
+msgid "none set"
+msgstr ""
+
+#: includes/class-settings.php:737
+msgid "Unknown AI provider."
+msgstr ""
+
+#: includes/class-settings.php:751
+msgid "Choose a model."
+msgstr ""
+
+#. translators: %s: a model id.
+#: includes/class-settings.php:755
+msgid "%s is not one of the models in the list."
+msgstr ""
+
+#. translators: 1: setting name, 2: minimum, 3: maximum.
+#: includes/class-settings.php:786
+msgid "%1$s must be a whole number from %2$d to %3$d."
+msgstr ""
+
+#: includes/class-settings.php:795
+msgid "The support email is not a valid address."
+msgstr ""
+
+#. translators: 1: setting name, 2: maximum characters.
+#: includes/class-settings.php:805
+msgid "%1$s can be at most %2$d characters."
+msgstr ""
+
+#: includes/class-settings.php:814
+msgid "The bot avatar must be an image from the Media Library."
+msgstr ""
+
+#: includes/class-settings.php:824
+msgid "A color is a hex value like #26292a."
+msgstr ""
+
+#. translators: 1: setting name, 2: allowed values.
+#: includes/class-settings.php:848
+msgid "%1$s must be one of: %2$s."
+msgstr ""
+
+#: includes/class-settings.php:856
+msgid "Upload an image for the bot icon, or choose one of the built-in icons."
+msgstr ""
+
+#: includes/class-settings.php:886
+msgid "The monthly budget is a number of US dollars, 0 for no cap."
+msgstr ""
+
+#: includes/class-settings.php:903
+msgid "Enter a full http(s) URL."
+msgstr ""
+
+#: includes/class-settings.php:913
+msgid "The bot name can be at most 30 characters."
+msgstr ""
+
+#: includes/class-settings.php:931
+msgid "Enter a host name like smtp.example.com, or an IP address."
+msgstr ""
+
+#: includes/class-settings.php:941
+msgid "The From email is not a valid address."
+msgstr ""
+
+#: includes/class-settings.php:963
+msgid "That does not look like a password."
+msgstr ""
+
+#: includes/class-settings.php:970
+msgid "SMTP needs a host."
+msgstr ""
+
+#: includes/class-settings.php:973
+msgid "SMTP needs a From email the server is allowed to send as."
+msgstr ""
+
+#: includes/class-settings.php:976
+msgid "With authentication on, enter the SMTP username."
+msgstr ""
+
+#: includes/class-settings.php:979
+msgid "The SMTP server or account changed: enter the password again."
+msgstr ""
+
+#: includes/class-settings.php:979
+msgid "With authentication on, enter the SMTP password (or define P21_FLAREO_SMTP_PASSWORD with P21_FLAREO_SMTP_HOST)."
+msgstr ""
+
+#: includes/class-settings.php:982
+msgid "A password is never sent without encryption. Choose STARTTLS or SSL, or switch authentication off."
+msgstr ""
+
+#: includes/class-settings.php:989
+msgid "A Turnstile site key starts with 0x (or 1x–3x for Cloudflare's test keys) and is 20 to 40 letters and digits."
+msgstr ""
+
+#: includes/class-settings.php:996
+msgid "That does not look like a Turnstile secret key."
+msgstr ""
+
+#: includes/class-settings.php:1004
+msgid "Appearance is Auto, Light or Dark."
+msgstr ""
+
+#: includes/class-settings.php:1011
+msgid "Add the Turnstile site key and secret key, and test them, before switching it on."
+msgstr ""
+
+#: includes/class-settings.php:1022
+msgid "That does not look like an API key."
+msgstr ""
+
+#: includes/class-settings.php:1041
+msgid "The OpenAI-compatible settings are not valid."
+msgstr ""
+
+#: includes/class-settings.php:1047
+msgid "Unknown preset."
+msgstr ""
+
+#: includes/class-settings.php:1063
+msgid "The base URL must be https (http only for this server, such as Ollama)."
+msgstr ""
+
+#: includes/class-settings.php:1072
+msgid "A model or deployment name has letters, digits and . _ : / - @ only."
+msgstr ""
+
+#: includes/class-settings.php:1080
+msgid "The Azure api-version looks like 2024-10-21."
+msgstr ""
+
+#: includes/class-settings.php:1096
+msgid "The placement rules are not valid."
+msgstr ""
+
+#: includes/class-settings.php:1100
+msgid "Show the chat on all pages or on chosen post types."
+msgstr ""
+
+#: includes/class-settings.php:1132
+#: includes/class-settings.php:1138
+msgid "The prices are not valid."
+msgstr ""
+
+#. translators: %s: a model id.
+#: includes/class-settings.php:1144
+msgid "The prices for %s must be numbers of dollars per million tokens."
+msgstr ""
+
+#: includes/class-settings.php:1233
+msgid "Port 465 usually means SSL (implicit TLS)."
+msgstr ""
+
+#: includes/class-settings.php:1236
+msgid "Port 587 usually means STARTTLS."
+msgstr ""
+
+#: includes/class-settings.php:1239
+msgid "Port 25 is blocked by many hosts and cloud providers. Use 587 with STARTTLS."
+msgstr ""
+
+#: includes/class-settings.php:1242
+msgid "Another plugin replaces wp_mail(), so the built-in SMTP may be skipped. Use Send test email to see which path works, or switch to WordPress mail."
+msgstr ""
+
+#: includes/class-settings.php:1245
+msgid "Without encryption the password crosses the network in the clear."
+msgstr ""
+
+#. translators: %s: From domain.
+#: includes/class-settings.php:1253
+msgid "The From domain (%s) is neither the site's domain nor the SMTP account's. Unless its SPF and DKIM records allow this server, receivers may reject the email or file it as spam (DMARC)."
+msgstr ""
+
+#: includes/class-widget-strings.php:46
+#: build/admin/admin.js:382
+#: build/admin/admin.js:473
+msgid "(opens in a new tab)"
+msgstr ""
+
+#. translators: 1, 2: names.
+#: includes/class-widget-strings.php:47
+msgid "%1$s and %2$s"
+msgstr ""
+
+#. translators: 1, 2, 3: names.
+#: includes/class-widget-strings.php:48
+msgid "%1$s, %2$s and %3$s"
+msgstr ""
+
+#. translators: 1, 2: names, 3: how many more people.
+#: includes/class-widget-strings.php:49
+msgid "%1$s, %2$s and %3$s others"
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-widget-strings.php:50
+msgid "%s is busy, try again in a few seconds."
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-widget-strings.php:51
+msgid "👋 Hi, this is %s. How can I help you?"
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-widget-strings.php:52
+#: includes/mail/class-mailer.php:121
+#: build/admin/admin.js:1016
+msgid "AI"
+msgstr ""
+
+#: includes/class-widget-strings.php:53
+msgid "Answers from this site"
+msgstr ""
+
+#: includes/class-widget-strings.php:54
+msgid "Ask a follow-up…"
+msgstr ""
+
+#: includes/class-widget-strings.php:55
+#: build/block/index.js:1
+msgid "Ask a question…"
+msgstr ""
+
+#: includes/class-widget-strings.php:56
+msgid "Ask something else…"
+msgstr ""
+
+#: includes/class-widget-strings.php:57
+#: build/admin/admin.js:3102
+msgid "Back"
+msgstr ""
+
+#: includes/class-widget-strings.php:58
+msgid "Back to start"
+msgstr ""
+
+#: includes/class-widget-strings.php:59
+msgid "Chatbot unavailable"
+msgstr ""
+
+#: includes/class-widget-strings.php:60
+msgid "Close chat"
+msgstr ""
+
+#: includes/class-widget-strings.php:61
+msgid "Confirm you're a person to start the chat."
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-widget-strings.php:62
+msgid "Continue with %s"
+msgstr ""
+
+#: includes/class-widget-strings.php:64
+#: build/admin/admin.js:933
+#: build/admin/admin.js:997
+msgid "Conversation"
+msgstr ""
+
+#: includes/class-widget-strings.php:65
+msgid "Couldn't finish this answer."
+msgstr ""
+
+#: includes/class-widget-strings.php:66
+msgid "Couldn't send this. Try again in a moment."
+msgstr ""
+
+#: includes/class-widget-strings.php:67
+msgid "Dictate your question"
+msgstr ""
+
+#: includes/class-widget-strings.php:68
+msgid "Email the team"
+msgstr ""
+
+#: includes/class-widget-strings.php:69
+msgid "Enter an email like name@example.com."
+msgstr ""
+
+#: includes/class-widget-strings.php:70
+msgid "Enter your name."
+msgstr ""
+
+#: includes/class-widget-strings.php:71
+msgid "Finding more pages…"
+msgstr ""
+
+#: includes/class-widget-strings.php:73
+#: build/admin/admin.js:4132
+msgid "Help"
+msgstr ""
+
+#: includes/class-widget-strings.php:74
+msgid "Help could not load. Select to try again."
+msgstr ""
+
+#: includes/class-widget-strings.php:75
+msgid "Help couldn't load. Check your connection and try again."
+msgstr ""
+
+#: includes/class-widget-strings.php:76
+msgid "Help isn't available right now. Please try again later."
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-widget-strings.php:77
+msgid "Hi, I'm %s. Ask me anything and I'll answer from our docs."
+msgstr ""
+
+#. translators: %s: the site or chat box name.
+#: includes/class-widget-strings.php:78
+msgid "Hi! Ask me about %s."
+msgstr ""
+
+#. translators: %s: the site or chat box name.
+#: includes/class-widget-strings.php:79
+msgid "I couldn't find that on this site."
+msgstr ""
+
+#: includes/class-widget-strings.php:80
+msgid "Keep your message under 2,000 characters."
+msgstr ""
+
+#: includes/class-widget-strings.php:81
+msgid "Leave a message and the team will reply by email."
+msgstr ""
+
+#: includes/class-widget-strings.php:82
+msgid "Leave your details and the team will reply by email."
+msgstr ""
+
+#: includes/class-widget-strings.php:83
+msgid "Listening… speak now"
+msgstr ""
+
+#: includes/class-widget-strings.php:84
+msgid "Loading help"
+msgstr ""
+
+#: includes/class-widget-strings.php:85
+msgid "Messages to the team are switched off right now. Please try again later."
+msgstr ""
+
+#: includes/class-widget-strings.php:86
+msgid "Microphone access is blocked. Allow it in your browser to dictate."
+msgstr ""
+
+#: includes/class-widget-strings.php:87
+#: includes/privacy/class-privacy.php:131
+#: build/admin/admin.js:4377
+#: build/admin/admin.js:4781
+#: build/admin/admin.js:5807
+msgid "Name"
+msgstr ""
+
+#: includes/class-widget-strings.php:88
+msgid "Need more than these pages?"
+msgstr ""
+
+#: includes/class-widget-strings.php:89
+msgid "New chat"
+msgstr ""
+
+#: includes/class-widget-strings.php:90
+msgid "Not sent."
+msgstr ""
+
+#. translators: %s: the chat box's name.
+#: includes/class-widget-strings.php:91
+msgid "Open %s"
+msgstr ""
+
+#. translators: %s: the chat box's name.
+#: includes/class-widget-strings.php:92
+msgid "Open chat"
+msgstr ""
+
+#. translators: %s: the teaser text.
+#: includes/class-widget-strings.php:93
+msgid "Open chat: %s"
+msgstr ""
+
+#. translators: %s: the teaser text.
+#: includes/class-widget-strings.php:94
+#: includes/rest/class-visitor-controller.php:942
+msgid "Our inbox is busy, try again later."
+msgstr ""
+
+#: includes/class-widget-strings.php:95
+msgid "Please complete the security check above."
+msgstr ""
+
+#: includes/class-widget-strings.php:96
+msgid "Please try again later."
+msgstr ""
+
+#: includes/class-widget-strings.php:97
+msgid "Powered by Flareo AI"
+msgstr ""
+
+#: includes/class-widget-strings.php:98
+msgid "Privacy"
+msgstr ""
+
+#: includes/class-widget-strings.php:99
+msgid "Question limit reached"
+msgstr ""
+
+#: includes/class-widget-strings.php:100
+msgid "Quick check"
+msgstr ""
+
+#. translators: %s: the visitor's email address.
+#: includes/class-widget-strings.php:101
+msgid "Replies will go to %s."
+msgstr ""
+
+#. translators: %s: the visitor's email address.
+#: includes/class-widget-strings.php:102
+msgid "Saved."
+msgstr ""
+
+#: includes/class-widget-strings.php:103
+msgid "Send"
+msgstr ""
+
+#: includes/class-widget-strings.php:104
+msgid "Send to the team"
+msgstr ""
+
+#: includes/class-widget-strings.php:105
+msgid "Send your question to the team by email."
+msgstr ""
+
+#: includes/class-widget-strings.php:106
+#: build/admin/admin.js:903
+#: build/admin/admin.js:5838
+msgid "Sending…"
+msgstr ""
+
+#: includes/class-widget-strings.php:107
+#: build/admin/admin.js:909
+msgid "Sent."
+msgstr ""
+
+#. translators: 1: source number, 2: page title.
+#: includes/class-widget-strings.php:108
+msgid "Source %1$s: %2$s"
+msgstr ""
+
+#. translators: 1: source number, 2: page title.
+#: includes/class-widget-strings.php:109
+#: build/admin/admin.js:3009
+msgid "Sources"
+msgstr ""
+
+#: includes/class-widget-strings.php:110
+msgid "Start a new chat to keep asking."
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-widget-strings.php:111
+msgid "Start a new chat with %s"
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-widget-strings.php:112
+msgid "Still reading the docs…"
+msgstr ""
+
+#: includes/class-widget-strings.php:113
+msgid "Stop dictation"
+msgstr ""
+
+#: includes/class-widget-strings.php:114
+msgid "Stopped"
+msgstr ""
+
+#: includes/class-widget-strings.php:115
+#: includes/mail/class-mailer.php:121
+#: includes/team/class-team.php:107
+#: build/admin/admin.js:1127
+msgid "Support"
+msgstr ""
+
+#. translators: %s: the bot's name.
+#: includes/class-widget-strings.php:116
+msgid "Talk to %s"
+msgstr ""
+
+#. translators: %s: list of names.
+#: includes/class-widget-strings.php:118
+msgid "Talk to a human. Team: %s"
+msgstr ""
+
+#. translators: %s: list of names.
+#: includes/class-widget-strings.php:119
+msgid "The chatbot is unavailable right now"
+msgstr ""
+
+#: includes/class-widget-strings.php:120
+msgid "The chatbot is writing an answer"
+msgstr ""
+
+#: includes/class-widget-strings.php:121
+msgid "The connection dropped. Your question is saved."
+msgstr ""
+
+#: includes/class-widget-strings.php:122
+msgid "The security check couldn't load. You can still send your message."
+msgstr ""
+
+#: includes/class-widget-strings.php:123
+msgid "The security check didn't go through. Please try it again."
+msgstr ""
+
+#: includes/class-widget-strings.php:124
+msgid "The team will see this conversation."
+msgstr ""
+
+#. translators: %s: the visitor's email address.
+#: includes/class-widget-strings.php:125
+msgid "The team will see your message and reply to %s."
+msgstr ""
+
+#. translators: %s: the visitor's email address.
+#: includes/class-widget-strings.php:126
+msgid "Thinking…"
+msgstr ""
+
+#: includes/class-widget-strings.php:127
+msgid "This chat has ended."
+msgstr ""
+
+#: includes/class-widget-strings.php:128
+msgid "This is a preview, so nothing was sent. On your site, the chatbot answers from your content here."
+msgstr ""
+
+#: includes/class-widget-strings.php:129
+msgid "This question can't be answered here."
+msgstr ""
+
+#: includes/class-widget-strings.php:130
+msgid "Too many messages from this connection. Try again in an hour."
+msgstr ""
+
+#: includes/class-widget-strings.php:131
+#: build/admin/admin.js:429
+msgid "Try again"
+msgstr ""
+
+#: includes/class-widget-strings.php:132
+msgid "Want to ask the team?"
+msgstr ""
+
+#: includes/class-widget-strings.php:134
+msgid "Website"
+msgstr ""
+
+#: includes/class-widget-strings.php:135
+msgid "Write a message."
+msgstr ""
+
+#: includes/class-widget-strings.php:136
+msgid "Writing…"
+msgstr ""
+
+#: includes/class-widget-strings.php:137
+msgid "You can ask again after midnight (site time), or email the team."
+msgstr ""
+
+#. translators: %s: minutes.
+#: includes/class-widget-strings.php:138
+msgid "You can ask again in %s min"
+msgstr ""
+
+#. translators: %s: minutes (2 or more).
+#: includes/class-widget-strings.php:139
+msgid "You can ask again in about %s minutes, or email the team."
+msgstr ""
+
+#. translators: %s: minutes (2 or more).
+#: includes/class-widget-strings.php:140
+msgid "You can ask again in about 1 minute, or email the team."
+msgstr ""
+
+#: includes/class-widget-strings.php:141
+msgid "You can ask again in about an hour"
+msgstr ""
+
+#: includes/class-widget-strings.php:142
+msgid "You can ask again in about an hour, or email the team."
+msgstr ""
+
+#: includes/class-widget-strings.php:143
+msgid "You can still email the team."
+msgstr ""
+
+#: includes/class-widget-strings.php:144
+msgid "You:"
+msgstr ""
+
+#: includes/class-widget-strings.php:145
+msgid "You've reached the question limit."
+msgstr ""
+
+#: includes/class-widget-strings.php:146
+msgid "You've reached today's question limit."
+msgstr ""
+
+#: includes/class-widget-strings.php:147
+msgid "Your email"
+msgstr ""
+
+#: includes/class-widget-strings.php:148
+msgid "Your question"
+msgstr ""
+
+#: includes/knowledge/class-knowledge-base.php:196
+msgid "The title is not valid UTF-8 text."
+msgstr ""
+
+#: includes/knowledge/class-knowledge-base.php:200
+msgid "Give the entry a title."
+msgstr ""
+
+#. translators: %d: characters.
+#: includes/knowledge/class-knowledge-base.php:204
+msgid "The title can be at most %d characters."
+msgstr ""
+
+#: includes/knowledge/class-knowledge-base.php:207
+msgid "The text is not valid UTF-8. Save the file as UTF-8 and try again."
+msgstr ""
+
+#: includes/knowledge/class-knowledge-base.php:211
+msgid "The text is larger than 1 MB. Split it into smaller entries."
+msgstr ""
+
+#: includes/knowledge/class-knowledge-base.php:228
+msgid "The file name is too long."
+msgstr ""
+
+#: includes/knowledge/class-knowledge-base.php:320
+msgid "The entry could not be deleted."
+msgstr ""
+
+#: includes/knowledge/class-knowledge-base.php:651
+#: includes/rest/class-knowledge-controller.php:302
+msgid "There is no such entry."
+msgstr ""
+
+#. translators: 1: brand, 2: visitor name.
+#: includes/mail/class-mailer.php:37
+msgid "[%1$s] Help request from %2$s"
+msgstr ""
+
+#. translators: %s: brand.
+#: includes/mail/class-mailer.php:50
+msgid "[%s] Test email from Flareo AI"
+msgstr ""
+
+#: includes/mail/class-mailer.php:51
+msgid "This is a test of the email path that help requests use. If you can read it, handoffs will reach this address."
+msgstr ""
+
+#. translators: %s: page URL.
+#: includes/mail/class-mailer.php:110
+msgid "Page: %s"
+msgstr ""
+
+#. translators: %s: wp-admin URL of the conversation.
+#: includes/mail/class-mailer.php:112
+msgid "Conversation: %s"
+msgstr ""
+
+#: includes/mail/class-mailer.php:113
+msgid "Reply to this email to answer the visitor."
+msgstr ""
+
+#: includes/mail/class-mailer.php:121
+#: build/admin/admin.js:796
+#: build/admin/admin.js:1074
+#: build/admin/admin.js:1125
+msgid "Visitor"
+msgstr ""
+
+#: includes/mail/class-mailer.php:128
+msgid "Chat before the handoff:"
+msgstr ""
+
+#. translators: 1: port, 2: allowed ports.
+#: includes/mail/class-smtp-check.php:52
+msgid "Port %1$d is not an SMTP port this test uses (%2$s)."
+msgstr ""
+
+#. translators: %s: an IP address.
+#: includes/mail/class-smtp-check.php:63
+msgid "%s is a private or reserved address. The test only connects to public mail servers."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:67
+msgid "A password is never sent without encryption. Choose STARTTLS or SSL."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:99
+msgid "Not run: an earlier step failed."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:109
+msgid "The host name does not resolve. Check it for typos, for example smtp.example.com."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:117
+msgid "Use your mail provider's SMTP host on port 587 with STARTTLS, or 465 with SSL."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:149
+msgid "The TLS handshake or the greeting failed. If the certificate is the problem, use the host name the certificate is issued for. If the server expects STARTTLS, use port 587 with STARTTLS."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:150
+msgid "The server did not greet like an SMTP server. Port 465 needs SSL; 587 needs STARTTLS."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:159
+msgid "The server refused EHLO; check the host and port."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:167
+msgid "Implicit TLS on connect; the certificate was verified."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:170
+msgid "The server does not offer STARTTLS."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:170
+msgid "Use the port that offers STARTTLS (usually 587), or SSL on 465. Sending without encryption exposes the password."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:177
+msgid "The TLS handshake failed. Usually the certificate does not match the host name or is not trusted: use the host name on the certificate."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:183
+msgid "STARTTLS accepted; the certificate was verified."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:185
+msgid "Skipped: no encryption chosen."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:185
+msgid "The password would cross the network in the clear. Use STARTTLS (587) or SSL (465)."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:190
+msgid "Skipped: authentication is off."
+msgstr ""
+
+#: includes/mail/class-smtp-check.php:195
+msgid "The server refused the login. Check the username and password; many providers need an SMTP key or app password, not the account password."
+msgstr ""
+
+#. translators: %d: port.
+#: includes/mail/class-smtp-check.php:242
+msgid "Port %d timed out. Many hosts block it (Hetzner, for example, blocks 25 and 465 by default); try 587 with STARTTLS."
+msgstr ""
+
+#. translators: 1: host, 2: port.
+#: includes/mail/class-smtp-check.php:246
+msgid "No answer from %1$s:%2$d within 10 seconds. A firewall may block the port, or the host name is wrong."
+msgstr ""
+
+#. translators: 1: host, 2: port.
+#: includes/mail/class-smtp-check.php:249
+msgid "Nothing accepts connections on %1$s:%2$d. Check the port: 587 for STARTTLS, 465 for SSL."
+msgstr ""
+
+#: includes/mail/class-transport.php:89
+msgid "wp_mail() returned false without an error message."
+msgstr ""
+
+#. translators: %d: failures in a row.
+#: includes/mail/class-transport.php:269
+msgid "Flareo AI: the last %d emails failed to send."
+msgstr ""
+
+#. translators: %d: conversations.
+#: includes/mail/class-transport.php:281
+msgid "Flareo AI: %d handoff email was not sent."
+msgid_plural "Flareo AI: %d handoff emails were not sent."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/privacy/class-privacy.php:83
+#: includes/privacy/class-privacy.php:97
+msgid "Flareo AI chats"
+msgstr ""
+
+#: includes/privacy/class-privacy.php:127
+msgid "Help chats"
+msgstr ""
+
+#: includes/privacy/class-privacy.php:135
+#: build/admin/admin.js:3041
+msgid "Email"
+msgstr ""
+
+#: includes/privacy/class-privacy.php:139
+#: build/admin/admin.js:1091
+msgid "Started"
+msgstr ""
+
+#: includes/privacy/class-privacy.php:143
+#: build/admin/admin.js:1082
+msgid "Page"
+msgstr ""
+
+#: includes/privacy/class-privacy.php:147
+msgid "Transcript"
+msgstr ""
+
+#. translators: %d: number of days.
+#: includes/privacy/class-privacy.php:239
+msgid "We keep the chat and the page you started it on for %d day after the last message, then delete them."
+msgid_plural "We keep the chat and the page you started it on for %d days after the last message, then delete them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/privacy/class-privacy.php:244
+msgid "Our chat answers your questions with AI, using information from this site. The AI model runs on the same server as this site, so what you type is not sent to an outside AI company."
+msgstr ""
+
+#. translators: %s: AI provider name.
+#: includes/privacy/class-privacy.php:247
+msgid "Our chat answers your questions with AI, using information from this site. When you ask a question, we send %1$s what you type, the earlier messages in that chat and the address of the page you are on, and %1$s processes them on our behalf to write the answer. We don't send them the name or email address you give us, unless you type them into a question."
+msgstr ""
+
+#: includes/privacy/class-privacy.php:248
+msgid "our AI provider"
+msgstr ""
+
+#: includes/privacy/class-privacy.php:251
+msgid "To limit how many questions can be asked, we use a scrambled form of your IP address that changes every day. We don't store your IP address itself."
+msgstr ""
+
+#. translators: %s: embeddings provider name.
+#: includes/privacy/class-privacy.php:256
+msgid "To find the right part of this site, your question (and your previous question in that chat) may also be sent to %s, which turns it into numbers used for search."
+msgstr ""
+
+#: includes/privacy/class-privacy.php:262
+msgid "To keep out spam, the chat may ask Cloudflare Turnstile to check that you are a person, for example when you send a message to our team. Your browser loads Turnstile from Cloudflare and sends it your IP address and some browser details, and this site sends Cloudflare the result and your IP address to confirm the check."
+msgstr ""
+
+#: includes/privacy/class-privacy.php:265
+msgid "You can dictate a question instead of typing it. Your browser turns your speech into text: depending on the browser, on your device or with the browser maker's speech service (Google for Chrome, Microsoft for Edge, Apple for Safari). This site never receives the audio, only the text you choose to send."
+msgstr ""
+
+#: includes/privacy/class-privacy.php:267
+msgid "If you send a message to our team from the chat, we store your name and email address with the chat and email the conversation to our team, so they can reply to you by email. If you gave us your email address, you can ask us to export or erase your chats. Chats without an email address can't be linked to you; they are deleted after the period above."
+msgstr ""
+
+#: includes/privacy/class-privacy.php:268
+msgid "While you chat, your browser keeps the conversation in this tab's session storage so it stays visible as you move between pages; it is removed when you close the tab. Your browser also keeps a random key for the chat for 24 hours so you can continue it. The key contains nothing about you."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:304
+msgid "Save the Turnstile keys and test them first: \"Test keys\" must accept the secret before the protection can be switched on."
+msgstr ""
+
+#. translators: 1: the site's content in tokens, 2: the largest size whole-site mode answers from.
+#: includes/rest/class-admin-controller.php:317
+msgid "Your content is %1$s tokens; whole-site mode works up to %2$s tokens. Use Auto or Keyword."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:385
+msgid "This conversation does not exist."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:435
+msgid "Ask a question of up to 2,000 characters."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:478
+msgid "That is 20 previews this hour. Try again later."
+msgstr ""
+
+#. translators: 1: part, 2: parts.
+#: includes/rest/class-admin-controller.php:546
+msgid "Part %1$d of %2$d. "
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:566
+msgid "Dates are YYYY-MM-DD."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:570
+msgid "The range is 1 to 366 days, from before to."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:644
+msgid "This conversation has no handoff to send."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:689
+msgid "No image chosen: the widget uses the default bot icon."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:701
+msgid "A refresh is already running. Try again in a minute."
+msgstr ""
+
+#: includes/rest/class-knowledge-controller.php:214
+msgid "Choose Make active, Move to draft or Delete."
+msgstr ""
+
+#: includes/rest/class-knowledge-controller.php:218
+msgid "Select between 1 and 500 entries."
+msgstr ""
+
+#. translators: %d: files.
+#: includes/rest/class-knowledge-controller.php:252
+msgid "Import between 1 and %d files at a time."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:154
+msgid "Fill in the base URL, the model and (unless it runs on this server) the key first."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:157
+#: includes/rest/class-providers-controller.php:242
+msgid "No API key is set for this provider."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:176
+msgid "Connected."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:184
+msgid "Connected (the model answered, without text, inside the 16-token test)."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:232
+msgid "Azure OpenAI lists deployments in the Azure portal, not through this API. Type the deployment name."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:236
+msgid "Set the base URL first."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:253
+msgid "The provider could not be reached."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:338
+msgid "The provider refused the key."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:339
+msgid "The provider does not know this model or address."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:340
+msgid "The provider is rate limiting this key, or its quota is used up."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:341
+msgid "The provider answered with a redirect. Flareo AI never follows one with your key; check the base URL."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:342
+msgid "The provider could not be reached from this server."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:343
+msgid "The provider answered with an error."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:277
+msgid "The help chat is switched off."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:280
+msgid "The help chat is not available."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:395
+#: includes/rest/class-visitor-controller.php:895
+msgid "This conversation is closed. Start a new one."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:403
+msgid "The request id is not valid."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:835
+msgid "I can't help with that here."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:850
+msgid "The AI could not answer. Please try again."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:886
+msgid "Contact by email is switched off."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:901
+msgid "Please enter your name."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:904
+msgid "Please enter a valid email address."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:916
+msgid "The request key is not valid."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:964
+msgid "Please try again."
+msgstr ""
+
+#. translators: %s: the visitor's email address.
+#: includes/rest/class-visitor-controller.php:991
+msgid "Sent. The site team has your message, and any reply will go to %s."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:1030
+msgid "This conversation was already sent to the team."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:1054
+msgid "Please type a message."
+msgstr ""
+
+#. translators: %d: maximum characters.
+#: includes/rest/class-visitor-controller.php:1060
+msgid "Please keep your message under %d characters."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:1096
+msgid "Too many messages. Please wait a moment."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:1109
+msgid "This conversation belongs to someone else."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:1119
+msgid "The chatbot is busy. Try again in a few seconds."
+msgstr ""
+
+#: includes/rest/class-visitor-controller.php:1136
+msgid "The chatbot has reached its limit for this month. You can still reach the team."
+msgstr ""
+
+#: includes/security/class-turnstile.php:60
+msgid "Please confirm you are human."
+msgstr ""
+
+#: includes/security/class-turnstile.php:70
+msgid "The human check did not pass. Please try again."
+msgstr ""
+
+#. translators: %d: events this hour.
+#: includes/security/class-turnstile.php:189
+msgid "Flareo AI: Cloudflare Turnstile could not be reached %d time this hour. Messages to your team were still accepted, with a limit of 1 per hour per visitor."
+msgid_plural "Flareo AI: Cloudflare Turnstile could not be reached %d times this hour. Messages to your team were still accepted, with a limit of 1 per hour per visitor."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/team/class-avatar-status.php:53
+msgid "Not refreshed yet. Save the team or use Refresh avatars."
+msgstr ""
+
+#: includes/team/class-avatar-status.php:56
+msgid "the chat avatar"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:57
+msgid "the chosen image"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:58
+#: includes/team/class-avatar-status.php:59
+msgid "Gravatar"
+msgstr ""
+
+#. translators: 1: the picture source ("Gravatar" or "the chat avatar"), 2: a file type such as WEBP.
+#: includes/team/class-avatar-status.php:63
+msgid "Copy made from %1$s (%2$s)."
+msgstr ""
+
+#. translators: %s: the picture source.
+#: includes/team/class-avatar-status.php:66
+msgid "Up to date: %s has not changed."
+msgstr ""
+
+#: includes/team/class-avatar-status.php:69
+msgid "No Gravatar (404): the widget shows initials."
+msgstr ""
+
+#: includes/team/class-avatar-status.php:70
+msgid "No picture: the widget shows initials."
+msgstr ""
+
+#. translators: %s: why the refresh failed.
+#: includes/team/class-avatar-status.php:73
+msgid "Refresh failed: %s. The previous copy is still used."
+msgstr ""
+
+#. translators: %s: why the refresh failed.
+#: includes/team/class-avatar-status.php:76
+msgid "No copy: %s. The widget shows initials."
+msgstr ""
+
+#. translators: %s: an HTTP status code.
+#: includes/team/class-avatar-status.php:90
+msgid "Gravatar answered HTTP %s"
+msgstr ""
+
+#. translators: %s: the connection error.
+#: includes/team/class-avatar-status.php:93
+msgid "Gravatar could not be reached (%s)"
+msgstr ""
+
+#. translators: %s: a content type.
+#: includes/team/class-avatar-status.php:96
+msgid "Gravatar did not send an image (%s)"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:98
+msgid "Gravatar sent an empty image"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:100
+msgid "the image is over 2 MB"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:102
+msgid "the chat avatar file is missing from the Media Library"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:104
+msgid "the chat avatar file could not be read"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:106
+msgid "the uploads/flareo/avatars folder is not writable"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:108
+msgid "a temporary file could not be written in the avatars folder"
+msgstr ""
+
+#. translators: %s: an image editor error code.
+#: includes/team/class-avatar-status.php:111
+msgid "the image editor could not open the picture (%s)"
+msgstr ""
+
+#. translators: %s: an image editor error code.
+#: includes/team/class-avatar-status.php:114
+msgid "the resized picture could not be saved as WebP or PNG (%s)"
+msgstr ""
+
+#. translators: %s: a PHP error class.
+#: includes/team/class-avatar-status.php:117
+msgid "an error stopped the refresh (%s)"
+msgstr ""
+
+#: includes/team/class-avatar-status.php:119
+msgid "unknown error"
+msgstr ""
+
+#: includes/team/class-profile.php:49
+#: includes/team/class-profile.php:77
+msgid "Chat avatar"
+msgstr ""
+
+#: includes/team/class-profile.php:70
+msgid "Display name in chat"
+msgstr ""
+
+#: includes/team/class-profile.php:73
+msgid "What visitors see. Empty: the first name. Never your login or email."
+msgstr ""
+
+#: includes/team/class-profile.php:81
+#: build/admin/admin.js:4980
+#: build/admin/admin.js:5074
+msgid "Choose image"
+msgstr ""
+
+#: includes/team/class-profile.php:82
+#: build/admin/admin.js:4989
+#: build/admin/admin.js:5455
+#: build/admin/admin.js:5509
+msgid "Remove"
+msgstr ""
+
+#: includes/team/class-profile.php:83
+msgid "Optional. Without one, your profile picture is used if you have one, else your initial. The widget shows a 96 px copy kept on this site."
+msgstr ""
+
+#: build/admin/admin.js:37
+msgid "The server did not answer within 15 seconds."
+msgstr ""
+
+#: build/admin/admin.js:75
+msgid "Something went wrong."
+msgstr ""
+
+#. translators: %d: the source's internal ID.
+#: build/admin/admin.js:131
+msgid "Source ID %d"
+msgstr ""
+
+#: build/admin/admin.js:134
+#: build/admin/admin.js:1926
+#: build/admin/admin.js:2390
+msgid "Source"
+msgstr ""
+
+#: build/admin/admin.js:214
+msgid "Switch to light look"
+msgstr ""
+
+#: build/admin/admin.js:214
+msgid "Switch to dark look"
+msgstr ""
+
+#: build/admin/admin.js:332
+msgid "Dismiss"
+msgstr ""
+
+#: build/admin/admin.js:393
+msgid "Dismiss this notice"
+msgstr ""
+
+#: build/admin/admin.js:415
+#: build/admin/admin.js:438
+msgid "Loading"
+msgstr ""
+
+#: build/admin/admin.js:458
+msgid "Made by AnalogWP"
+msgstr ""
+
+#: build/admin/admin.js:461
+msgid "Flareo AI is free and open source."
+msgstr ""
+
+#: build/admin/admin.js:479
+msgid "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])"
+msgstr ""
+
+#: build/admin/admin.js:549
+#: build/admin/admin.js:594
+msgid "Close"
+msgstr ""
+
+#: build/admin/admin.js:619
+#: build/admin/admin.js:1540
+msgid "All"
+msgstr ""
+
+#: build/admin/admin.js:620
+msgid "AI only"
+msgstr ""
+
+#: build/admin/admin.js:621
+msgid "Emailed to support"
+msgstr ""
+
+#: build/admin/admin.js:622
+msgid "Closed"
+msgstr ""
+
+#: build/admin/admin.js:651
+msgid "Email not sent"
+msgstr ""
+
+#: build/admin/admin.js:694
+msgid "Read-only transcripts. Chats are deleted automatically after the period set in <settings>Settings</settings>."
+msgstr ""
+
+#: build/admin/admin.js:700
+#: build/admin/admin.js:1808
+msgid "Filter by status"
+msgstr ""
+
+#: build/admin/admin.js:743
+msgid "No conversations yet"
+msgstr ""
+
+#: build/admin/admin.js:747
+msgid "Chats show up here when people use the chat box. While “Show to admins only” is on, only administrators' test chats appear."
+msgstr ""
+
+#: build/admin/admin.js:754
+msgid "Check setup"
+msgstr ""
+
+#: build/admin/admin.js:775
+msgid "Search conversations"
+msgstr ""
+
+#: build/admin/admin.js:776
+msgid "Search by email, name, page or text"
+msgstr ""
+
+#: build/admin/admin.js:780
+#: build/admin/admin.js:1433
+#: build/admin/admin.js:1896
+msgid "Search"
+msgstr ""
+
+#. translators: %s: number of conversations.
+#: build/admin/admin.js:784
+#: build/admin/admin.js:865
+msgid "%s item"
+msgid_plural "%s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:792
+msgid "First question"
+msgstr ""
+
+#: build/admin/admin.js:800
+#: build/admin/admin.js:1078
+#: build/admin/admin.js:1934
+#: build/admin/admin.js:2378
+#: build/admin/admin.js:2587
+#: build/admin/admin.js:4352
+#: build/admin/admin.js:4767
+#: build/admin/admin.js:5156
 msgid "Status"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:368
-#: includes/core/post-type/class-flare-post-type.php:302
+#: build/admin/admin.js:804
+msgid "Messages"
+msgstr ""
+
+#: build/admin/admin.js:808
+msgid "Last activity (UTC)"
+msgstr ""
+
+#: build/admin/admin.js:827
+msgid "No conversations match."
+msgstr ""
+
+#: build/admin/admin.js:838
+#: build/admin/admin.js:933
+msgid "(no question)"
+msgstr ""
+
+#: build/admin/admin.js:843
+msgid "Anonymous"
+msgstr ""
+
+#: build/admin/admin.js:874
+msgid "Newer"
+msgstr ""
+
+#. translators: 1: current page, 2: number of pages.
+#: build/admin/admin.js:878
+#: build/admin/admin.js:2069
+msgid "%1$d of %2$d"
+msgstr ""
+
+#: build/admin/admin.js:885
+msgid "Older"
+msgstr ""
+
+#. translators: %s: the mail error.
+#: build/admin/admin.js:912
+msgid "Failed again: %s"
+msgstr ""
+
+#: build/admin/admin.js:953
+msgid "Back to conversations"
+msgstr ""
+
+#: build/admin/admin.js:974
+msgid "Read-only transcript."
+msgstr ""
+
+#: build/admin/admin.js:990
+msgid "Loading the conversation"
+msgstr ""
+
+#. translators: %s: date and time.
+#: build/admin/admin.js:1003
+#: build/admin/admin.js:1020
+#: build/admin/admin.js:1132
+msgid "%s UTC"
+msgstr ""
+
+#: build/admin/admin.js:1034
+msgid "Used:"
+msgstr ""
+
+#: build/admin/admin.js:1046
+msgid "Not in docs"
+msgstr ""
+
+#: build/admin/admin.js:1059
+msgid "Conversation details"
+msgstr ""
+
+#: build/admin/admin.js:1067
+msgid "Details"
+msgstr ""
+
+#: build/admin/admin.js:1074
+msgid "Anonymous (AI only)"
+msgstr ""
+
+#: build/admin/admin.js:1095
+msgid "Emailed"
+msgstr ""
+
+#: build/admin/admin.js:1103
+msgid "The email to support was not sent."
+msgstr ""
+
+#: build/admin/admin.js:1110
+msgid "Retry send"
+msgstr ""
+
+#: build/admin/admin.js:1128
+msgid "System"
+msgstr ""
+
+#: build/admin/admin.js:1144
+msgid "only .md and .txt files"
+msgstr ""
+
+#: build/admin/admin.js:1145
+msgid "larger than 1 MB"
+msgstr ""
+
+#: build/admin/admin.js:1146
+msgid "not UTF-8 text"
+msgstr ""
+
+#: build/admin/admin.js:1147
+msgid "the file is empty"
+msgstr ""
+
+#: build/admin/admin.js:1153
+msgid "%s word"
+msgid_plural "%s words"
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:1219
+#: build/admin/admin.js:1393
+msgid "Whole site"
+msgstr ""
+
+#: build/admin/admin.js:1220
+msgid "Hybrid search"
+msgstr ""
+
+#: build/admin/admin.js:1221
+msgid "Keyword search"
+msgstr ""
+
+#: build/admin/admin.js:1222
+msgid "Nothing indexed"
+msgstr ""
+
+#: build/admin/admin.js:1228
+msgid "The OpenAI-compatible service"
+msgstr ""
+
+#: build/admin/admin.js:1229
+msgid "The test provider"
+msgstr ""
+
+#: build/admin/admin.js:1234
+msgid "All your content fits in one prompt (%1$s of %2$s tokens), so every question gets the whole site."
+msgstr ""
+
+#: build/admin/admin.js:1235
+msgid "Your content is too large for one prompt, so each question gets the best-matching sections: word matches plus meaning (embeddings, %s)."
+msgstr ""
+
+#: build/admin/admin.js:1236
+msgid "%s has no embeddings API, so search is keyword-only. Pick an embeddings provider below for matches by meaning."
+msgstr ""
+
+#: build/admin/admin.js:1236
+msgid "The chat provider"
+msgstr ""
+
+#: build/admin/admin.js:1237
+msgid "Embeddings are being built. Until they are ready, search is keyword-only."
+msgstr ""
+
+#: build/admin/admin.js:1238
+msgid "Keyword search, as chosen under Search below."
+msgstr ""
+
+#: build/admin/admin.js:1240
+msgid "The whole site goes into every prompt, as chosen under Search below. Large sites cost more per question."
+msgstr ""
+
+#: build/admin/admin.js:1241
+msgid "Nothing to answer from yet. Add knowledge entries, or pick post types under Answer from."
+msgstr ""
+
+#. translators: 1: tokens of content, 2: the whole-site limit in tokens.
+#: build/admin/admin.js:1249
+msgid "Your content is too large to send whole (about %1$s tokens; the limit is %2$s), so each question gets the best-matching sections."
+msgstr ""
+
+#: build/admin/admin.js:1305
+msgid "Loading the index status…"
+msgstr ""
+
+#: build/admin/admin.js:1323
+msgid "Rebuilding"
+msgstr ""
+
+#. translators: %s: number of pages.
+#: build/admin/admin.js:1327
+msgid "%s page"
+msgid_plural "%s pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of knowledge entries.
+#: build/admin/admin.js:1331
+msgid "%s knowledge entry"
+msgid_plural "%s knowledge entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:1347
+msgid "Embedding sections"
+msgstr ""
+
+#. translators: 1: sections done, 2: all sections.
+#: build/admin/admin.js:1350
+msgid "%1$s of %2$s"
+msgstr ""
+
+#. translators: %s: percent.
+#: build/admin/admin.js:1360
+msgid "%s%%"
+msgstr ""
+
+#. translators: %s: number of pages.
+#: build/admin/admin.js:1368
+msgid "%s page re-indexed so far."
+msgid_plural "%s pages re-indexed so far."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: error message from the embeddings provider.
+#: build/admin/admin.js:1374
+msgid "Embedding stopped: %s Search stays keyword-only until a rebuild finishes."
+msgstr ""
+
+#: build/admin/admin.js:1378
+msgid "This database has no FULLTEXT search, so Flareo ranks words itself. It works the same, a little slower on large sites."
+msgstr ""
+
+#: build/admin/admin.js:1385
+msgid "Sections"
+msgstr ""
+
+#: build/admin/admin.js:1389
+#: build/admin/admin.js:1466
+msgid "Embeddings"
+msgstr ""
+
+#. translators: 1: model id, 2: dimensions.
+#: build/admin/admin.js:1389
+msgid "%1$s, %2$s dimensions"
+msgstr ""
+
+#: build/admin/admin.js:1389
+#: build/admin/admin.js:5748
+msgid "None"
+msgstr ""
+
+#. translators: 1: tokens, 2: tokens allowed.
+#: build/admin/admin.js:1393
+msgid "%1$s of %2$s tokens"
+msgstr ""
+
+#: build/admin/admin.js:1397
+msgid "Last built"
+msgstr ""
+
+#: build/admin/admin.js:1397
+msgid "Not yet"
+msgstr ""
+
+#: build/admin/admin.js:1408
+msgid "Starting…"
+msgstr ""
+
+#: build/admin/admin.js:1408
+msgid "Rebuild now"
+msgstr ""
+
+#: build/admin/admin.js:1411
+msgid "Runs in the background. You can leave this page."
+msgstr ""
+
+#: build/admin/admin.js:1411
+msgid "It also updates by itself when you publish or edit content."
+msgstr ""
+
+#: build/admin/admin.js:1435
+msgid "Automatic sends the whole site when it fits in one prompt, else the best-matching sections."
+msgstr ""
+
+#: build/admin/admin.js:1447
+#: build/admin/admin.js:4611
+msgid "Automatic (recommended)"
+msgstr ""
+
+#: build/admin/admin.js:1451
+msgid "Keyword search only"
+msgstr ""
+
+#: build/admin/admin.js:1456
+msgid "Always the whole site (too large)"
+msgstr ""
+
+#: build/admin/admin.js:1456
+msgid "Always the whole site"
+msgstr ""
+
+#: build/admin/admin.js:1468
+msgid "Matches questions by meaning, not just words. Your content is sent to this provider to build the index. \"None\" sends nothing for search."
+msgstr ""
+
+#: build/admin/admin.js:1477
+msgid "Same as the chat provider, when it can"
+msgstr ""
+
+#: build/admin/admin.js:1489
+#: build/admin/admin.js:3134
+msgid "OpenAI-compatible"
+msgstr ""
+
+#: build/admin/admin.js:1493
+msgid "None (keyword search)"
+msgstr ""
+
+#. translators: %d: number of knowledge entries.
+#: build/admin/admin.js:1509
+msgid "%d entry is left out because your knowledge base is over its size limit, so the bot can't use it. Shorten entries or move some to Draft."
+msgid_plural "%d entries are left out because your knowledge base is over its size limit, so the bot can't use them. Shorten entries or move some to Draft."
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:1513
+msgid "Left out: over the size limit"
+msgstr ""
+
+#: build/admin/admin.js:1524
+msgid "(no title)"
+msgstr ""
+
+#: build/admin/admin.js:1544
+#: build/admin/admin.js:2038
 msgid "Active"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-metabox.php:385
-msgid "Page Builders"
+#: build/admin/admin.js:1548
+#: build/admin/admin.js:2041
+msgid "Draft"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:54
-#: includes/core/post-type/class-flare-post-type.php:91
-msgid "Flareo Flares"
+#: build/admin/admin.js:1553
+msgid "%s entry"
+msgid_plural "%s entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: entry title.
+#: build/admin/admin.js:1614
+msgid "“%s” is active."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:55
-msgid "Flare"
+#. translators: %s: entry title.
+#: build/admin/admin.js:1614
+msgid "“%s” moved to draft."
 msgstr ""
 
-#. translators: 1. Trademarked term
-#: includes/core/post-type/class-flare-post-type.php:58
-msgid "%1$s flare"
+#. translators: %s: number of entries.
+#: build/admin/admin.js:1634
+msgid "%s entry made active."
+msgid_plural "%s entries made active."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of entries.
+#: build/admin/admin.js:1634
+msgid "%s entry moved to draft."
+msgid_plural "%s entries moved to draft."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: entry title.
+#: build/admin/admin.js:1650
+msgid "“%s” deleted."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:59
-msgid "Flare Archives"
+#. translators: %s: number of entries.
+#: build/admin/admin.js:1656
+msgid "%s entry deleted."
+msgid_plural "%s entries deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:1687
+msgid "Search index"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:60
-msgid "Flare Attributes"
+#: build/admin/admin.js:1720
+#: build/admin/admin.js:1794
+#: build/admin/admin.js:2481
+msgid "Import files"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:61
-msgid "Parent Flare:"
+#: build/admin/admin.js:1728
+#: build/admin/admin.js:1802
+#: build/admin/admin.js:2251
+#: build/admin/admin.js:2272
+msgid "Add entry"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:62
-msgid "All Flares"
+#: build/admin/admin.js:1746
+msgid "Active entries go to your AI provider with every question, whatever the search mode, and the bot can share anything in them with any visitor. Don't put passwords, internal contacts or anything private here."
 msgstr ""
 
-#. translators: Non-personal infinitive verb
-#: includes/core/post-type/class-flare-post-type.php:64
-#: includes/core/post-type/class-flare-post-type.php:67
-msgid "New Flare"
+#: build/admin/admin.js:1779
+msgid "No knowledge yet"
 msgstr ""
 
-#. translators: Non-personal infinitive verb
-#: includes/core/post-type/class-flare-post-type.php:66
-msgctxt "Flare"
-msgid "New Flare"
+#: build/admin/admin.js:1783
+msgid "Add what the chatbot should know that your site's pages don't say: prices, policies, opening hours. Write an entry, or import the .md files you already have."
 msgstr ""
 
-#. translators: Non-personal infinitive verb
-#: includes/core/post-type/class-flare-post-type.php:69
-msgid "Edit Flare"
+#: build/admin/admin.js:1849
+#: build/admin/admin.js:1855
+msgid "Bulk actions"
 msgstr ""
 
-#. translators: Non-personal infinitive verb
-#: includes/core/post-type/class-flare-post-type.php:71
-msgid "Update Flare"
+#: build/admin/admin.js:1859
+#: build/admin/admin.js:2003
+msgid "Make active"
 msgstr ""
 
-#. translators: Non-personal infinitive verb
-#: includes/core/post-type/class-flare-post-type.php:73
-msgid "View Flare"
+#: build/admin/admin.js:1863
+#: build/admin/admin.js:2003
+msgid "Move to draft"
 msgstr ""
 
-#. translators: Non-personal infinitive verb
-#: includes/core/post-type/class-flare-post-type.php:75
-msgid "View Flares"
+#: build/admin/admin.js:1867
+#: build/admin/admin.js:2021
+#: build/admin/admin.js:2136
+#: build/admin/admin.js:2259
+msgid "Delete"
 msgstr ""
 
-#. translators: Non-personal infinitive verb
-#: includes/core/post-type/class-flare-post-type.php:77
-msgid "Search Flares"
+#: build/admin/admin.js:1874
+msgid "Apply"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:78
-msgctxt "Flare"
-msgid "Not found"
+#: build/admin/admin.js:1891
+msgid "Search knowledge"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:79
-msgctxt "Flare"
-msgid "Not found in trash"
+#: build/admin/admin.js:1892
+msgid "Search titles and text"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:218
-msgid "Status updated:"
+#: build/admin/admin.js:1915
+msgid "Select all"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:219
-msgid "Error updating status:"
+#: build/admin/admin.js:1922
+#: build/admin/admin.js:2300
+msgid "Title"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:220
-msgid "Please report it to 21Press support!"
+#: build/admin/admin.js:1930
+msgid "Length"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:321
-msgid "N/A"
+#: build/admin/admin.js:1938
+msgid "Updated (UTC)"
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:361
-msgid "User does not have permission to edit this flare"
+#. translators: %s: search text.
+#: build/admin/admin.js:1945
+msgid "No entries match “%s”."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:375
-msgid "Invalid data"
+#: build/admin/admin.js:1945
+msgid "No active entries."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:385
-msgid "Flareo flare has been published."
+#: build/admin/admin.js:1945
+msgid "No drafts."
 msgstr ""
 
-#: includes/core/post-type/class-flare-post-type.php:386
-msgid "Flareo flare updated."
+#. translators: %s: entry title.
+#: build/admin/admin.js:1955
+msgid "Select %s"
 msgstr ""
 
-#: includes/display/types/class-shortcode.php:76
-msgid "Flareo: Please provide the Flare id attribute!"
+#. translators: %s: entry title.
+#: build/admin/admin.js:1980
+msgid "Edit %s"
 msgstr ""
 
-#: includes/display/types/class-shortcode.php:88
-msgid "Invalid flare ID provided."
+#: build/admin/admin.js:1989
+msgid "Edit"
 msgstr ""
 
-#: includes/display/types/class-shortcode.php:96
-msgid "Flareo: The specified flare is not set to be inserted via Shortcode method."
+#. translators: %s: entry title.
+#: build/admin/admin.js:1998
+msgid "Move to draft: %s"
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:71
-msgid "Your settings have been saved."
+#. translators: %s: entry title.
+#: build/admin/admin.js:1998
+msgid "Make active: %s"
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:141
-msgid "The changes you made will be lost if you navigate away from this page."
+#. translators: %s: entry title.
+#: build/admin/admin.js:2012
+msgid "Delete %s"
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:142
-msgid "Select Image"
+#: build/admin/admin.js:2028
+msgid "Written here"
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:143
-msgid "Use this image"
+#. translators: 1: number of active entries, 2: their word count, e.g. "1,200 words".
+#: build/admin/admin.js:2056
+msgid "The chatbot uses the %1$s active entry · %2$s"
+msgid_plural "The chatbot uses the %1$s active entries · %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:2056
+msgid "The chatbot doesn't use any entries yet. Make one active to use it."
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:685
-msgid "Toggle"
+#: build/admin/admin.js:2065
+msgid "Previous"
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:749
-msgid "Change Image"
+#: build/admin/admin.js:2076
+msgid "Next"
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:750
-msgid "Revert to Default"
+#: build/admin/admin.js:2124
+msgid "Delete this entry?"
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:800
-#: includes/settings/class-admin-settings.php:801
-msgid "Go"
+#. translators: %s: number of entries.
+#: build/admin/admin.js:2124
+msgid "Delete %s entry?"
+msgid_plural "Delete %s entries?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:2130
+#: build/admin/admin.js:2265
+#: build/admin/admin.js:2487
+msgid "Cancel"
 msgstr ""
 
-#: includes/settings/class-admin-settings.php:830
-msgid "Export All"
+#: build/admin/admin.js:2145
+msgid "The chatbot stops using it at once. You cannot undo this. To keep it without using it, move it to draft."
+msgid_plural "The chatbot stops using them at once. You cannot undo this. To keep them without using them, move them to draft."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: field label.
+#: build/admin/admin.js:2165
+msgid "%s: choose an .md or .txt file"
 msgstr ""
 
-#: includes/settings/class-register-settings.php:44
-#: includes/settings/views/html-admin-settings.php:31
-msgid "Flareo Settings"
+#. translators: 1: file name, 2: the problem.
+#: build/admin/admin.js:2171
+msgid "%1$s: %2$s."
 msgstr ""
 
-#: includes/settings/tabs/class-general.php:24
-msgid "General"
+#: build/admin/admin.js:2206
+msgid "This entry no longer exists."
 msgstr ""
 
-#: includes/settings/tabs/class-general.php:45
-msgid "Default Flare Color"
+#: build/admin/admin.js:2213
+msgid "Enter a title."
 msgstr ""
 
-#: includes/settings/tabs/class-general.php:51
-msgid "Set the default flare color for all the flares."
+#: build/admin/admin.js:2214
+msgid "Keep the title under 200 characters."
 msgstr ""
 
-#: includes/settings/views/html-admin-settings.php:63
+#: build/admin/admin.js:2215
+msgid "Write what the chatbot should know."
+msgstr ""
+
+#: build/admin/admin.js:2216
+msgid "Keep the content under 1 MB."
+msgstr ""
+
+#. translators: %s: entry title.
+#: build/admin/admin.js:2235
+msgid "“%s” saved."
+msgstr ""
+
+#. translators: %s: entry title.
+#: build/admin/admin.js:2238
+msgid "“%s” added."
+msgstr ""
+
+#. translators: %s: entry title.
+#: build/admin/admin.js:2238
+msgid "“%s” added as a draft."
+msgstr ""
+
+#: build/admin/admin.js:2251
+msgid "Edit entry"
+msgstr ""
+
+#: build/admin/admin.js:2272
+#: build/admin/admin.js:3109
+#: build/admin/admin.js:4339
+msgid "Saving…"
+msgstr ""
+
+#: build/admin/admin.js:2272
+msgid "Save"
+msgstr ""
+
+#: build/admin/admin.js:2285
+msgid "Start from a file (optional)"
+msgstr ""
+
+#: build/admin/admin.js:2286
+msgid "Fills the title and content from an .md file."
+msgstr ""
+
+#: build/admin/admin.js:2309
+msgid "For example: Opening hours"
+msgstr ""
+
+#: build/admin/admin.js:2323
+msgid "Shown to visitors when cited."
+msgstr ""
+
+#: build/admin/admin.js:2333
+msgid "Content"
+msgstr ""
+
+#: build/admin/admin.js:2341
+msgid "Write what the chatbot should know. Markdown works: # headings, lists, **bold**."
+msgstr ""
+
+#: build/admin/admin.js:2354
+msgid "Markdown. The chatbot reads it as written."
+msgstr ""
+
+#: build/admin/admin.js:2354
+msgid "Short, clear facts work best. One topic per entry."
+msgstr ""
+
+#: build/admin/admin.js:2363
+msgid "Replace from a file"
+msgstr ""
+
+#: build/admin/admin.js:2364
+msgid "The file's text replaces the content above. Check it, then save."
+msgstr ""
+
+#: build/admin/admin.js:2380
+msgid "The chatbot uses this entry"
+msgstr ""
+
+#: build/admin/admin.js:2381
+msgid "Turn off to keep it as a draft."
+msgstr ""
+
+#. translators: %s: file name.
+#: build/admin/admin.js:2393
+msgid "From %s. Save to keep it. Edits here do not change the file."
+msgstr ""
+
+#. translators: 1: file name, 2: date.
+#: build/admin/admin.js:2393
+msgid "Imported from %1$s on %2$s. Edits here do not change the file."
+msgstr ""
+
+#. translators: %s: file name.
+#: build/admin/admin.js:2393
+msgid "Imported from %s. Edits here do not change the file."
+msgstr ""
+
+#: build/admin/admin.js:2393
+msgid "Written here."
+msgstr ""
+
+#. translators: 1: files imported, 2: of them new, 3: of them replacing an entry's text.
+#: build/admin/admin.js:2461
+msgid "Imported %1$s file: %2$s new, %3$s replaced."
+msgid_plural "Imported %1$s files: %2$s new, %3$s replaced."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: files imported, 2: of them new.
+#: build/admin/admin.js:2461
+msgid "Imported %1$s file: %2$s new."
+msgid_plural "Imported %1$s files: %2$s new."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: files imported, 2: of them replacing an entry's text.
+#: build/admin/admin.js:2461
+msgid "Imported %1$s file: %2$s replaced."
+msgid_plural "Imported %1$s files: %2$s replaced."
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:2493
+msgid "Importing…"
+msgstr ""
+
+#. translators: %s: number of files.
+#: build/admin/admin.js:2493
+msgid "Import %s file"
+msgid_plural "Import %s files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:2529
+msgid "Choose .md files or drag them here"
+msgstr ""
+
+#: build/admin/admin.js:2533
+msgid "Each file becomes one entry. Up to 1 MB per file."
+msgstr ""
+
+#: build/admin/admin.js:2539
+msgid "The title comes from the file's first # heading, or from its name."
+msgstr ""
+
+#. translators: 1: files left out, 2: the most files at a time.
+#: build/admin/admin.js:2543
+msgid "%1$s file was left out: up to %2$s files at a time."
+msgid_plural "%1$s files were left out: up to %2$s files at a time."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of files.
+#: build/admin/admin.js:2552
+msgid "Ready to import (%s)"
+msgstr ""
+
+#. translators: 1: file name, 2: word count, 3: what happens to it.
+#: build/admin/admin.js:2569
+msgid "%1$s · %2$s · %3$s"
+msgstr ""
+
+#: build/admin/admin.js:2569
+msgid "same title as a file above, left out"
+msgstr ""
+
+#: build/admin/admin.js:2569
+msgid "replaces the current text"
+msgstr ""
+
+#: build/admin/admin.js:2569
+msgid "new"
+msgstr ""
+
+#. translators: 1: file name, 2: the problem.
+#: build/admin/admin.js:2569
+msgid "%1$s · can't import: %2$s"
+msgstr ""
+
+#. translators: %s: number of files.
+#: build/admin/admin.js:2575
+msgid "%s file has the same title as an entry. Importing replaces that entry’s text."
+msgid_plural "%s files have the same title as entries. Importing replaces those entries’ text."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: list of files and reasons.
+#: build/admin/admin.js:2579
+msgid "Not imported: %s."
+msgstr ""
+
+#: build/admin/admin.js:2589
+msgid "Make new entries active"
+msgstr ""
+
+#: build/admin/admin.js:2590
+msgid "Off: new entries start as drafts, so you can check them first."
+msgstr ""
+
+#: build/admin/admin.js:2891
+msgid "Loading preview…"
+msgstr ""
+
+#: build/admin/admin.js:2891
+msgid "The chat box preview couldn't load. The settings still work; reload the page to try again."
+msgstr ""
+
+#: build/admin/admin.js:2896
+msgid "AI provider"
+msgstr ""
+
+#: build/admin/admin.js:2898
+msgid "Handoffs"
+msgstr ""
+
+#: build/admin/admin.js:2899
+#: build/admin/admin.js:3062
+msgid "Go live"
+msgstr ""
+
+#: build/admin/admin.js:2938
+msgid "Connect the AI"
+msgstr ""
+
+#: build/admin/admin.js:2941
+msgid "The chatbot answers visitors with your AI provider. The key stays encrypted on this site."
+msgstr ""
+
+#: build/admin/admin.js:2949
+#: build/admin/admin.js:3168
+msgid "Provider"
+msgstr ""
+
+#: build/admin/admin.js:2958
+#: build/admin/admin.js:3131
+msgid "Anthropic (Claude)"
+msgstr ""
+
+#: build/admin/admin.js:2962
+#: build/admin/admin.js:3132
+msgid "OpenAI"
+msgstr ""
+
+#: build/admin/admin.js:2966
+#: build/admin/admin.js:3180
+msgid "Test provider (no AI, local sites only)"
+msgstr ""
+
+#. translators: %s: the key's last 4 characters.
+#: build/admin/admin.js:2971
+msgid "The key is set in wp-config.php (…%s)."
+msgstr ""
+
+#: build/admin/admin.js:2977
+#: build/admin/admin.js:3435
+#: build/admin/admin.js:3449
+msgid "API key"
+msgstr ""
+
+#. translators: %s: the key's last 4 characters.
+#: build/admin/admin.js:2984
+#: build/admin/admin.js:3476
+#: build/admin/admin.js:5316
+msgid "Saved (…%s). Type to replace."
+msgstr ""
+
+#: build/admin/admin.js:2984
+#: build/admin/admin.js:3476
+msgid "Paste the key"
+msgstr ""
+
+#: build/admin/admin.js:2990
+#: build/admin/admin.js:3451
+msgid "Stored encrypted. It is never shown again or sent to the browser."
+msgstr ""
+
+#: build/admin/admin.js:2999
+msgid "What should the chatbot answer from?"
+msgstr ""
+
+#: build/admin/admin.js:3002
+msgid "The chatbot answers from the content you pick here and your knowledge entries."
+msgstr ""
+
+#. translators: 1: post type name, 2: number of published posts.
+#: build/admin/admin.js:3015
+#: build/admin/admin.js:4846
+msgid "%1$s, %2$d published"
+msgstr ""
+
+#: build/admin/admin.js:3022
+msgid "Published, public posts of these types. Password-protected posts are left out."
+msgstr ""
+
+#: build/admin/admin.js:3030
+msgid "Where do handoffs go?"
+msgstr ""
+
+#: build/admin/admin.js:3033
+msgid "When a visitor asks for a person, their message is emailed here. Replies go straight to the visitor."
+msgstr ""
+
+#: build/admin/admin.js:3053
+msgid "Empty: the site admin email. Add your team and mail settings later in Human support."
+msgstr ""
+
+#: build/admin/admin.js:3065
+msgid "Test the chat box on your site first. When it works, show it to every visitor."
+msgstr ""
+
+#: build/admin/admin.js:3071
+#: build/admin/admin.js:4357
+msgid "Show the chat box"
+msgstr ""
+
+#: build/admin/admin.js:3076
+#: build/admin/admin.js:4366
+msgid "Show to admins only"
+msgstr ""
+
+#: build/admin/admin.js:3077
+msgid "turn off to show it to everyone"
+msgstr ""
+
+#: build/admin/admin.js:3087
+msgid "Open the site"
+msgstr ""
+
+#: build/admin/admin.js:3109
+msgid "Finish"
+msgstr ""
+
+#: build/admin/admin.js:3109
+msgid "Continue"
+msgstr ""
+
+#: build/admin/admin.js:3114
+msgid "Skip setup"
+msgstr ""
+
+#: build/admin/admin.js:3133
+msgid "Google (Gemini)"
+msgstr ""
+
+#. translators: %s: error message.
+#: build/admin/admin.js:3186
+msgid "The provider list did not load: %s"
+msgstr ""
+
+#: build/admin/admin.js:3213
+msgid "Streaming"
+msgstr ""
+
+#: build/admin/admin.js:3214
+msgid "Shows whether answers can appear word by word on this server."
+msgstr ""
+
+#: build/admin/admin.js:3250
+#: build/admin/admin.js:3381
+#: build/admin/admin.js:3882
+msgid "Model"
+msgstr ""
+
+#: build/admin/admin.js:3252
+msgid "Faster models answer sooner and cost less; the most capable ones are slower and cost more. Prices are per million tokens, in and out."
+msgstr ""
+
+#. translators: 1: model name, 2: model id, 3: price.
+#: build/admin/admin.js:3260
+msgid "%1$s (%2$s) · %3$s"
+msgstr ""
+
+#. translators: 1: model name, 2: model id.
+#: build/admin/admin.js:3260
+msgid "%1$s (%2$s)"
+msgstr ""
+
+#. translators: %s: model id.
+#: build/admin/admin.js:3263
+msgid "%s (current, not in the list)"
+msgstr ""
+
+#: build/admin/admin.js:3270
+msgid "price unknown"
+msgstr ""
+
+#: build/admin/admin.js:3271
+msgid "$%1$s / $%2$s"
+msgstr ""
+
+#: build/admin/admin.js:3318
+msgid "Service"
+msgstr ""
+
+#: build/admin/admin.js:3320
+msgid "Any service with an OpenAI-style chat API. A preset fills in its address."
+msgstr ""
+
+#: build/admin/admin.js:3334
+msgid "Choose a service…"
+msgstr ""
+
+#: build/admin/admin.js:3342
+msgid "Base URL"
+msgstr ""
+
+#: build/admin/admin.js:3344
+msgid "Your Azure resource, for example https://NAME.openai.azure.com"
+msgstr ""
+
+#: build/admin/admin.js:3344
+msgid "https only; http only for a server on this machine (Ollama, LM Studio)."
+msgstr ""
+
+#: build/admin/admin.js:3357
+msgid "Deployment"
+msgstr ""
+
+#: build/admin/admin.js:3359
+msgid "The deployment name in Azure AI Foundry. Azure lists no models, so type it."
+msgstr ""
+
+#: build/admin/admin.js:3369
+msgid "API version"
+msgstr ""
+
+#: build/admin/admin.js:3383
+msgid "Type the model name, or load the service's list."
+msgstr ""
+
+#: build/admin/admin.js:3409
+msgid "Loading…"
+msgstr ""
+
+#: build/admin/admin.js:3409
+msgid "Load models"
+msgstr ""
+
+#. translators: %s: number of models.
+#: build/admin/admin.js:3420
+msgid "%s models loaded. Start typing to pick one."
+msgstr ""
+
+#: build/admin/admin.js:3426
+msgid "This service runs on your own server and needs no key."
+msgstr ""
+
+#: build/admin/admin.js:3441
+msgid "wp-config.php"
+msgstr ""
+
+#. translators: 1: constant name, 2: the key's last 4 characters.
+#: build/admin/admin.js:3444
+msgid "Set by %1$s (…%2$s). It wins over any other key."
+msgstr ""
+
+#: build/admin/admin.js:3451
+msgid "Optional. A key pasted here is used instead of the one from Connectors. Stored encrypted, never shown again."
+msgstr ""
+
+#: build/admin/admin.js:3451
+msgid "Optional for this service."
+msgstr ""
+
+#: build/admin/admin.js:3459
+msgid "Connectors"
+msgstr ""
+
+#. translators: %s: the key's last 4 characters.
+#: build/admin/admin.js:3462
+msgid "Using the key from WordPress Connectors (…%s). Flareo does not store it."
+msgstr ""
+
+#: build/admin/admin.js:3467
+msgid "The saved key can't be read (the site's security keys changed). Paste it again."
+msgstr ""
+
+#: build/admin/admin.js:3476
+msgid "Paste a key to use instead"
+msgstr ""
+
+#: build/admin/admin.js:3483
+msgid "Remove saved key"
+msgstr ""
+
+#: build/admin/admin.js:3488
+msgid "Saving the new base URL removes the saved key, so it is never sent to a different service. Paste the key for the new address."
+msgstr ""
+
+#. translators: 1: key constant, 2: host constant.
+#: build/admin/admin.js:3492
+msgid "Or define %1$s in wp-config.php, and %2$s with the service's host name so the key only ever goes there."
+msgstr ""
+
+#. translators: %s: constant name.
+#: build/admin/admin.js:3492
+msgid "Or define %s in wp-config.php."
+msgstr ""
+
+#: build/admin/admin.js:3500
+msgid "no address yet"
+msgstr ""
+
+#. translators: 1: host name, 2: constant name.
+#: build/admin/admin.js:3503
+msgid "Sent only to %1$s, as %2$s requires."
+msgstr ""
+
+#. translators: 1: host name, 2: constant name.
+#: build/admin/admin.js:3507
+msgid "This key goes to %1$s, the base URL saved here, and would follow it if the address changed. Define %2$s in wp-config.php to lock the key to that host."
+msgstr ""
+
+#: build/admin/admin.js:3512
+msgid "There is no API key for this provider yet."
+msgstr ""
+
+#: build/admin/admin.js:3513
+msgid "Fill in the base URL and the model (Azure: the deployment and API version) first."
+msgstr ""
+
+#: build/admin/admin.js:3549
+#: build/admin/admin.js:4820
+msgid "Connection"
+msgstr ""
+
+#: build/admin/admin.js:3550
+msgid "Sends one very short question with the saved settings. It costs a fraction of a cent."
+msgstr ""
+
+#: build/admin/admin.js:3559
+#: build/admin/admin.js:5143
+#: build/admin/admin.js:5330
+#: build/admin/admin.js:5832
+msgid "Testing…"
+msgstr ""
+
+#: build/admin/admin.js:3559
+#: build/admin/admin.js:5832
+msgid "Test connection"
+msgstr ""
+
+#: build/admin/admin.js:3563
+msgid "Save your changes first."
+msgstr ""
+
+#: build/admin/admin.js:3567
+msgid "Not set up yet"
+msgstr ""
+
+#. translators: %s: milliseconds.
+#: build/admin/admin.js:3575
+msgid "Connected. The provider answered in %s ms."
+msgstr ""
+
+#. translators: 1: error code, 2: message.
+#: build/admin/admin.js:3579
+msgid "The provider refused: %1$s %2$s"
+msgstr ""
+
+#: build/admin/admin.js:3627
+msgid "Usage (estimate)"
+msgstr ""
+
+#: build/admin/admin.js:3628
+msgid "From the model prices Flareo knows. Your provider's bill is the real figure."
+msgstr ""
+
+#: build/admin/admin.js:3637
+msgid "Period"
+msgstr ""
+
+#. translators: %s: number of days.
+#: build/admin/admin.js:3646
+msgid "%s days"
+msgstr ""
+
+#: build/admin/admin.js:3651
+msgid "Show"
+msgstr ""
+
+#: build/admin/admin.js:3652
+#: build/admin/admin.js:3838
+#: build/admin/admin.js:3892
+msgid "Cost"
+msgstr ""
+
+#: build/admin/admin.js:3652
+#: build/admin/admin.js:3770
+#: build/admin/admin.js:3823
+#: build/admin/admin.js:3887
+msgid "Answers"
+msgstr ""
+
+#: build/admin/admin.js:3670
+msgid "Loading usage…"
+msgstr ""
+
+#: build/admin/admin.js:3679
+msgid "Monthly budget"
+msgstr ""
+
+#: build/admin/admin.js:3681
+msgid "When this month's estimate reaches it, the chatbot stops answering until the 1st (UTC); visitors can still email the team. 0 = no cap."
+msgstr ""
+
+#: build/admin/admin.js:3702
+msgid "USD per month"
+msgstr ""
+
+#. translators: %s: amount in USD.
+#: build/admin/admin.js:3715
+msgid "No cap. This month so far: %s."
+msgstr ""
+
+#: build/admin/admin.js:3727
+msgid "This month"
+msgstr ""
+
+#. translators: 1: spent, 2: budget, 3: percent.
+#: build/admin/admin.js:3730
+msgid "%1$s of %2$s (%3$s%%)"
+msgstr ""
+
+#: build/admin/admin.js:3747
+msgid "The budget is used up: the chatbot is off until the 1st. Raise the budget to turn it back on now."
+msgstr ""
+
+#: build/admin/admin.js:3750
+msgid "Over 80% of the budget is used."
+msgstr ""
+
+#: build/admin/admin.js:3760
+msgid "No answers in this period yet."
+msgstr ""
+
+#: build/admin/admin.js:3781
+msgid "Estimated cost"
+msgstr ""
+
+#: build/admin/admin.js:3792
+msgid "Tokens in / out"
+msgstr ""
+
+#: build/admin/admin.js:3809
+msgid "Show the numbers"
+msgstr ""
+
+#: build/admin/admin.js:3818
+msgid "Day"
+msgstr ""
+
+#: build/admin/admin.js:3828
+msgid "Tokens in"
+msgstr ""
+
+#: build/admin/admin.js:3833
+msgid "Tokens out"
+msgstr ""
+
+#: build/admin/admin.js:3876
+msgid "By model"
+msgstr ""
+
+#. translators: 1: answers, 2: number of days, 3: busiest day, 4: answers that day.
+#: build/admin/admin.js:3932
+msgid "%1$s answers in %2$s day."
+msgid_plural "%1$s answers in %2$s days. Busiest: %3$s with %4$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: amount, 2: number of days, 3: busiest day, 4: amount that day.
+#: build/admin/admin.js:3932
+msgid "%1$s in %2$s day."
+msgid_plural "%1$s in %2$s days. Highest: %3$s with %4$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:3944
+msgid "Answers per day"
+msgstr ""
+
+#: build/admin/admin.js:3944
+msgid "Estimated cost per day"
+msgstr ""
+
+#. translators: %s: the highest value on the chart.
+#: build/admin/admin.js:3976
+msgid "max %s"
+msgstr ""
+
+#: build/admin/admin.js:4026
+msgid "Where it shows"
+msgstr ""
+
+#: build/admin/admin.js:4028
+#: build/admin/admin.js:4033
+msgid "Floating button"
+msgstr ""
+
+#: build/admin/admin.js:4029
+msgid "A chat block or the [p21_flareo_chat] shortcode always shows where you put it, and that page gets no floating button."
+msgstr ""
+
+#: build/admin/admin.js:4042
+msgid "On every page"
+msgstr ""
+
+#: build/admin/admin.js:4051
+msgid "Only on some types of content"
+msgstr ""
+
+#: build/admin/admin.js:4058
+msgid "Show it on:"
+msgstr ""
+
+#: build/admin/admin.js:4069
+msgid "No type chosen: the floating button shows nowhere."
+msgstr ""
+
+#: build/admin/admin.js:4074
+msgid "Hide on these pages"
+msgstr ""
+
+#: build/admin/admin.js:4076
+msgid "Post or page IDs, separated by commas. You find the ID in the address when you edit a page (post=123)."
+msgstr ""
+
+#. translators: %s: the parts that are not IDs.
+#: build/admin/admin.js:4096
+msgid "Not an ID, left out: %s"
+msgstr ""
+
+#. translators: %s: number of pages.
+#: build/admin/admin.js:4099
+msgid "Hidden on %s page."
+msgid_plural "Hidden on %s pages."
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:4106
+msgid "Answering from your content."
+msgstr ""
+
+#: build/admin/admin.js:4107
+msgid "AI answers are switched off."
+msgstr ""
+
+#: build/admin/admin.js:4108
+msgid "The chosen provider is not available on this site."
+msgstr ""
+
+#: build/admin/admin.js:4109
+msgid "Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (Settings → Chatbot → Knowledge)."
+msgstr ""
+
+#: build/admin/admin.js:4110
+msgid "The AI provider has no API key (Settings → Chatbot → Connection)."
+msgstr ""
+
+#: build/admin/admin.js:4116
+msgid "Flareo logo"
+msgstr ""
+
+#: build/admin/admin.js:4120
+msgid "Bubble face"
+msgstr ""
+
+#: build/admin/admin.js:4124
+msgid "Chat"
+msgstr ""
+
+#: build/admin/admin.js:4128
+msgid "Sparkles"
+msgstr ""
+
+#: build/admin/admin.js:4204
+msgid "Changes saved."
+msgstr ""
+
+#: build/admin/admin.js:4283
+#: build/admin/admin.js:6182
+msgid "Settings sections"
+msgstr ""
+
+#: build/admin/admin.js:4297
+msgid "The chat box is off."
+msgstr ""
+
+#: build/admin/admin.js:4297
+msgid "The chat box is live for every visitor."
+msgstr ""
+
+#: build/admin/admin.js:4297
+msgid "The chat box shows to administrators only."
+msgstr ""
+
+#. translators: %s: AI status sentence.
+#: build/admin/admin.js:4299
+msgid "AI: %s"
+msgstr ""
+
+#: build/admin/admin.js:4307
+msgid "The look and texts are part of every page. After you save, clear your page cache (Cloudflare or a cache plugin) so visitors see the change."
+msgstr ""
+
+#: build/admin/admin.js:4325
+msgid "Unsaved changes"
+msgstr ""
+
+#: build/admin/admin.js:4333
+msgid "Discard"
+msgstr ""
+
+#: build/admin/admin.js:4339
 msgid "Save changes"
+msgstr ""
+
+#: build/admin/admin.js:4355
+msgid "P21_FLAREO_DISABLED is set in wp-config.php, so the chat box is off whatever this says."
+msgstr ""
+
+#: build/admin/admin.js:4358
+msgid "Off hides the chat box everywhere and closes the visitor API."
+msgstr ""
+
+#: build/admin/admin.js:4364
+msgid "Testing"
+msgstr ""
+
+#: build/admin/admin.js:4367
+msgid "Only administrators see the chat box. Use it to test on a live site."
+msgstr ""
+
+#: build/admin/admin.js:4374
+msgid "Look"
+msgstr ""
+
+#: build/admin/admin.js:4379
+msgid "Shown in the chat box header. Empty: the site title."
+msgstr ""
+
+#: build/admin/admin.js:4398
+msgid "Colour scheme"
+msgstr ""
+
+#: build/admin/admin.js:4400
+msgid "Whether the chat box is light or dark. “Follow” matches your page's background, else the visitor's system setting."
+msgstr ""
+
+#: build/admin/admin.js:4409
+msgid "Follow the page"
+msgstr ""
+
+#: build/admin/admin.js:4413
+#: build/admin/admin.js:4671
+#: build/admin/admin.js:4689
+#: build/admin/admin.js:5358
+msgid "Light"
+msgstr ""
+
+#: build/admin/admin.js:4417
+#: build/admin/admin.js:4671
+#: build/admin/admin.js:4689
+#: build/admin/admin.js:5362
+msgid "Dark"
+msgstr ""
+
+#: build/admin/admin.js:4423
+msgid "Font"
+msgstr ""
+
+#: build/admin/admin.js:4432
+msgid "The site's font"
+msgstr ""
+
+#: build/admin/admin.js:4435
+msgid "System font"
+msgstr ""
+
+#: build/admin/admin.js:4442
+msgid "Launcher"
+msgstr ""
+
+#: build/admin/admin.js:4445
+msgid "Position"
+msgstr ""
+
+#: build/admin/admin.js:4447
+msgid "At 0 (the default), the chat tab sits right against the edge of the screen."
+msgstr ""
+
+#: build/admin/admin.js:4458
+msgid "Bottom right"
+msgstr ""
+
+#: build/admin/admin.js:4461
+msgid "Bottom left"
+msgstr ""
+
+#: build/admin/admin.js:4469
+msgid "Offset from the side, px"
+msgstr ""
+
+#: build/admin/admin.js:4478
+msgid "Offset from the bottom, px"
+msgstr ""
+
+#: build/admin/admin.js:4484
+msgid "px from the side and bottom"
+msgstr ""
+
+#: build/admin/admin.js:4490
+msgid "Pulse"
+msgstr ""
+
+#: build/admin/admin.js:4492
+msgid "Nudge the chat tab"
+msgstr ""
+
+#: build/admin/admin.js:4493
+msgid "The tab nudges sideways twice as each page loads. Off for visitors who prefer less motion."
+msgstr ""
+
+#: build/admin/admin.js:4499
+msgid "Teaser"
+msgstr ""
+
+#: build/admin/admin.js:4501
+msgid "Show a teaser"
+msgstr ""
+
+#: build/admin/admin.js:4502
+msgid "A short message beside the chat tab, once per visit, 3 s after the first page."
+msgstr ""
+
+#: build/admin/admin.js:4509
+msgid "Teaser text"
+msgstr ""
+
+#: build/admin/admin.js:4514
+msgid "Emoji are fine."
+msgstr ""
+
+#: build/admin/admin.js:4524
+msgid "Home screen"
+msgstr ""
+
+#: build/admin/admin.js:4527
+msgid "Greeting"
+msgstr ""
+
+#: build/admin/admin.js:4534
+msgid "Intro"
+msgstr ""
+
+#: build/admin/admin.js:4542
+msgid "Data and privacy"
+msgstr ""
+
+#: build/admin/admin.js:4545
+msgid "Keep chats for"
+msgstr ""
+
+#: build/admin/admin.js:4559
+msgid "days"
+msgstr ""
+
+#: build/admin/admin.js:4564
+msgid "Privacy page"
+msgstr ""
+
+#: build/admin/admin.js:4570
+msgid "The site's privacy policy page"
+msgstr ""
+
+#: build/admin/admin.js:4576
+msgid "Credit"
+msgstr ""
+
+#: build/admin/admin.js:4578
+msgid "Show \"Powered by Flareo AI\""
+msgstr ""
+
+#: build/admin/admin.js:4579
+msgid "A small link to the plugin's page under the chat box, next to the privacy line. Off by default."
+msgstr ""
+
+#: build/admin/admin.js:4585
+msgid "On delete"
+msgstr ""
+
+#: build/admin/admin.js:4587
+msgid "Delete chats and settings"
+msgstr ""
+
+#: build/admin/admin.js:4588
+msgid "When the plugin is deleted. This cannot be undone."
+msgstr ""
+
+#: build/admin/admin.js:4596
+msgid "Visitor IP from"
+msgstr ""
+
+#: build/admin/admin.js:4599
+msgid "Used for rate limits, never stored. Automatic reads CF-Connecting-IP only when the request comes from one of Cloudflare's own addresses, and the connection address otherwise, so it is safe with or without Cloudflare. Behind another proxy, a developer can pass the real IP with the <code>p21_flareo_client_ip</code> filter."
+msgstr ""
+
+#. translators: 1: number of IP ranges, 2: date.
+#: build/admin/admin.js:4601
+msgid "%1$s Cloudflare range, bundled with this version of the plugin (%2$s)."
+msgid_plural "%1$s Cloudflare ranges, bundled with this version of the plugin (%2$s)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:4615
+msgid "The connection (REMOTE_ADDR)"
+msgstr ""
+
+#: build/admin/admin.js:4619
+msgid "Cloudflare (CF-Connecting-IP)"
+msgstr ""
+
+#: build/admin/admin.js:4624
+msgid "Requests reach this site through Cloudflare, so with this setting every visitor shares a few Cloudflare addresses and the rate limits hit everyone at once. Choose Automatic."
+msgstr ""
+
+#: build/admin/admin.js:4643
+msgid "Background"
+msgstr ""
+
+#: build/admin/admin.js:4644
+msgid "The chat panel. Its tints, hovers and borders are worked out from this colour."
+msgstr ""
+
+#: build/admin/admin.js:4649
+msgid "Text"
+msgstr ""
+
+#: build/admin/admin.js:4650
+msgid "All text in the chat panel. Muted text is a lighter mix of it."
+msgstr ""
+
+#: build/admin/admin.js:4655
+msgid "Brand"
+msgstr ""
+
+#: build/admin/admin.js:4656
+msgid "The launcher, the main buttons and the visitor’s messages. The text on it turns black or white by itself."
+msgstr ""
+
+#. translators: %s: contrast ratio.
+#: build/admin/admin.js:4666
+msgid "text %s:1"
+msgstr ""
+
+#. translators: %s: contrast ratio.
+#: build/admin/admin.js:4668
+msgid "text on brand %s:1"
+msgstr ""
+
+#. translators: %s: contrast ratio.
+#: build/admin/admin.js:4670
+msgid "brand %s:1"
+msgstr ""
+
+#. translators: 1: Light or Dark, 2: list of low contrasts.
+#: build/admin/admin.js:4671
+msgid "%1$s: %2$s"
+msgstr ""
+
+#: build/admin/admin.js:4675
+msgid "Colours"
+msgstr ""
+
+#: build/admin/admin.js:4685
+msgid "Colour"
+msgstr ""
+
+#. translators: 1: colour name, 2: light or dark.
+#: build/admin/admin.js:4715
+msgid "%1$s, %2$s mode"
+msgstr ""
+
+#: build/admin/admin.js:4715
+msgid "light"
+msgstr ""
+
+#: build/admin/admin.js:4715
+msgid "dark"
+msgstr ""
+
+#: build/admin/admin.js:4731
+msgid "Low contrast"
+msgstr ""
+
+#: build/admin/admin.js:4748
+msgid "Reset to defaults"
+msgstr ""
+
+#: build/admin/admin.js:4759
+msgid "Visitors don't see the chatbot yet."
+msgstr ""
+
+#: build/admin/admin.js:4763
+msgid "Until then the chat box offers only “Talk to a human”, so the chatbot's name and avatar don't show."
+msgstr ""
+
+#: build/admin/admin.js:4769
+msgid "AI answers"
+msgstr ""
+
+#: build/admin/admin.js:4771
+msgid "Answer with AI"
+msgstr ""
+
+#: build/admin/admin.js:4772
+msgid "The chatbot answers visitors from your content."
+msgstr ""
+
+#: build/admin/admin.js:4779
+msgid "Identity"
+msgstr ""
+
+#: build/admin/admin.js:4783
+msgid "Shown in the chat with an “AI” badge, on its home card and in the teaser."
+msgstr ""
+
+#: build/admin/admin.js:4800
+msgid "Voice input"
+msgstr ""
+
+#: build/admin/admin.js:4802
+msgid "Voice input (dictation)"
+msgstr ""
+
+#: build/admin/admin.js:4804
+msgid "Let visitors dictate their question"
+msgstr ""
+
+#: build/admin/admin.js:4805
+msgid "Adds a microphone button to the AI chat. The visitor's browser turns speech into text, and nothing is sent until they press Send. In Chrome and Edge the audio is processed by the browser maker (Google or Microsoft); this site never receives it. Not available in Firefox."
+msgstr ""
+
+#: build/admin/admin.js:4834
+msgid "Answer from"
+msgstr ""
+
+#: build/admin/admin.js:4835
+msgid "The knowledge base, plus the published, public posts of the types you pick. Password-protected posts are left out."
+msgstr ""
+
+#: build/admin/admin.js:4839
+msgid "Knowledge base"
+msgstr ""
+
+#. translators: %s: number of active entries.
+#: build/admin/admin.js:4840
+msgid "always on, %s active entry"
+msgid_plural "always on, %s active entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/admin/admin.js:4858
+msgid "Index"
+msgstr ""
+
+#: build/admin/admin.js:4859
+msgid "Details on the <a>Knowledge</a> screen."
+msgstr ""
+
+#: build/admin/admin.js:4869
+#: build/admin/admin.js:5207
+msgid "Texts"
+msgstr ""
+
+#: build/admin/admin.js:4873
+#: build/admin/admin.js:5211
+msgid "Home card title"
+msgstr ""
+
+#: build/admin/admin.js:4881
+#: build/admin/admin.js:5219
+msgid "Home card text"
+msgstr ""
+
+#: build/admin/admin.js:4889
+msgid "Intro message"
+msgstr ""
+
+#: build/admin/admin.js:4895
+msgid "The first message of every new chat. Never sent to the AI or stored."
+msgstr ""
+
+#: build/admin/admin.js:4899
+#: build/admin/admin.js:5227
+msgid "“Continue” title"
+msgstr ""
+
+#: build/admin/admin.js:4907
+#: build/admin/admin.js:5236
+msgid "Privacy line"
+msgstr ""
+
+#: build/admin/admin.js:4917
+msgid "In the texts: <bot/> is the chatbot's name, <product/> the site name, <days/> how long chats are kept."
+msgstr ""
+
+#: build/admin/admin.js:4924
+msgid "Pricing and cost"
+msgstr ""
+
+#: build/admin/admin.js:4926
+msgid "Pricing page"
+msgstr ""
+
+#: build/admin/admin.js:4928
+msgid "The chatbot links it for pricing and billing questions and offers a person. Empty: it always offers a person."
+msgstr ""
+
+#: build/admin/admin.js:4951
+msgid "Chat box logo"
+msgstr ""
+
+#: build/admin/admin.js:4961
+msgid "Logo"
+msgstr ""
+
+#: build/admin/admin.js:4962
+msgid "Shown next to the name in the chat box header, 24 px. Square images work best. None: just the name."
+msgstr ""
+
+#: build/admin/admin.js:4974
+msgid "No logo"
+msgstr ""
+
+#: build/admin/admin.js:4980
+#: build/admin/admin.js:5074
+msgid "Change image"
+msgstr ""
+
+#: build/admin/admin.js:4983
+#: build/admin/admin.js:5077
+msgid "You need permission to upload files to choose an image."
+msgstr ""
+
+#: build/admin/admin.js:5003
+#: build/admin/admin.js:5022
+#: build/admin/admin.js:5027
+msgid "Bot icon"
+msgstr ""
+
+#: build/admin/admin.js:5019
+msgid "Used everywhere the bot appears: the chat button, the teaser, the home cards, the chat and next to each answer, and the top of these settings."
+msgstr ""
+
+#: build/admin/admin.js:5020
+msgid "Choose an image from the Media Library. Square images work best."
+msgstr ""
+
+#: build/admin/admin.js:5020
+msgid "Save to make the copy the chat box uses (96×96, kept on this site)."
+msgstr ""
+
+#: build/admin/admin.js:5067
+msgid "Upload image"
+msgstr ""
+
+#. translators: 1: HTTP status, 2: content type.
+#: build/admin/admin.js:5109
+msgid "The server answered %1$s %2$s"
+msgstr ""
+
+#: build/admin/admin.js:5120
+msgid "%s s"
+msgstr ""
+
+#. translators: 1: time to the first part, 2: number of parts, 3: total time.
+#: build/admin/admin.js:5123
+msgid "Streaming works: first part after %1$s, all %2$s parts after %3$s."
+msgstr ""
+
+#: build/admin/admin.js:5127
+msgid "Your server or proxy buffers responses: answers will appear all at once. First part after %1$s, last after %2$s. Check: nginx \"fastcgi_buffering off\" or honouring X-Accel-Buffering; Apache mod_deflate or mod_proxy_fcgi flushpackets; LiteSpeed \"X-LiteSpeed-Cache-Control: no-cache\" and its response buffering; a Cloudflare rule that compresses or caches /wp-json/."
+msgstr ""
+
+#. translators: %s: error message.
+#: build/admin/admin.js:5132
+msgid "The test could not run: %s"
+msgstr ""
+
+#: build/admin/admin.js:5143
+msgid "Test streaming"
+msgstr ""
+
+#: build/admin/admin.js:5146
+msgid "5 seconds, no AI, no cost."
+msgstr ""
+
+#: build/admin/admin.js:5160
+msgid "Let visitors reach the team"
+msgstr ""
+
+#: build/admin/admin.js:5161
+msgid "Visitors can leave a message, and it is emailed to the team."
+msgstr ""
+
+#: build/admin/admin.js:5177
+msgid "Handoff email"
+msgstr ""
+
+#: build/admin/admin.js:5179
+msgid "Send handoffs to"
+msgstr ""
+
+#: build/admin/admin.js:5181
+msgid "Replies go to the visitor (Reply-To). Empty: the site admin email."
+msgstr ""
+
+#: build/admin/admin.js:5232
+msgid "For a chat sent to the team."
+msgstr ""
+
+#: build/admin/admin.js:5270
+msgid "Spam protection"
+msgstr ""
+
+#: build/admin/admin.js:5273
+msgid "Cloudflare Turnstile"
+msgstr ""
+
+#: build/admin/admin.js:5275
+msgid "Protect the form with Cloudflare Turnstile"
+msgstr ""
+
+#: build/admin/admin.js:5276
+msgid "Visitors confirm they are human before the message is sent."
+msgstr ""
+
+#: build/admin/admin.js:5276
+msgid "Save both keys and test them first."
+msgstr ""
+
+#: build/admin/admin.js:5283
+msgid "Site key"
+msgstr ""
+
+#: build/admin/admin.js:5285
+msgid "In the <link>Cloudflare Turnstile dashboard</link>, create a widget for your domain and paste both keys."
+msgstr ""
+
+#: build/admin/admin.js:5302
+msgid "Secret key"
+msgstr ""
+
+#: build/admin/admin.js:5304
+msgid "Stored encrypted. It is never shown again or sent to the browser. P21_FLAREO_TURNSTILE_SECRET in wp-config.php overrides it."
+msgstr ""
+
+#: build/admin/admin.js:5307
+msgid "The saved secret can't be read (the site's security keys changed). Paste it again."
+msgstr ""
+
+#. translators: %s: the key's last 4 characters.
+#: build/admin/admin.js:5310
+msgid "Set in wp-config.php (…%s)."
+msgstr ""
+
+#: build/admin/admin.js:5316
+msgid "Paste the secret key"
+msgstr ""
+
+#: build/admin/admin.js:5322
+#: build/admin/admin.js:5822
+msgid "Test"
+msgstr ""
+
+#: build/admin/admin.js:5330
+msgid "Test keys"
+msgstr ""
+
+#: build/admin/admin.js:5333
+msgid "Save first."
+msgstr ""
+
+#: build/admin/admin.js:5337
+msgid "Secret accepted."
+msgstr ""
+
+#. translators: %s: Cloudflare's error codes.
+#: build/admin/admin.js:5340
+msgid "Cloudflare refused it: %s."
+msgstr ""
+
+#: build/admin/admin.js:5340
+msgid "no reason given"
+msgstr ""
+
+#: build/admin/admin.js:5344
+msgid "Appearance"
+msgstr ""
+
+#: build/admin/admin.js:5354
+msgid "Auto (follow the chat box)"
+msgstr ""
+
+#: build/admin/admin.js:5418
+msgid "Team"
+msgstr ""
+
+#: build/admin/admin.js:5422
+msgid "Who answers “Talk to a human”. The first three show in the chat box, in this order: drag a row to change it. Each person sets their chat name and avatar in Users → Profile → Flareo AI."
+msgstr ""
+
+#: build/admin/admin.js:5426
+msgid "No one yet. Add Authors, Editors or Administrators below."
+msgstr ""
+
+#: build/admin/admin.js:5436
+msgid "Order"
+msgstr ""
+
+#: build/admin/admin.js:5441
+msgid "Person"
+msgstr ""
+
+#: build/admin/admin.js:5445
+msgid "Role"
+msgstr ""
+
+#: build/admin/admin.js:5449
+msgid "Avatar"
+msgstr ""
+
+#. translators: %s: person's name.
+#: build/admin/admin.js:5471
+msgid "Drag to reorder %s"
+msgstr ""
+
+#. translators: %s: chat name.
+#: build/admin/admin.js:5489
+msgid "as “%s”"
+msgstr ""
+
+#. translators: %s: person's name.
+#: build/admin/admin.js:5507
+msgid "Remove %s"
+msgstr ""
+
+#: build/admin/admin.js:5523
+msgid "Refreshing…"
+msgstr ""
+
+#: build/admin/admin.js:5523
+msgid "Refresh avatars"
+msgstr ""
+
+#: build/admin/admin.js:5526
+msgid "Save the team first."
+msgstr ""
+
+#: build/admin/admin.js:5526
+msgid "The chat box keeps its own copies. They also refresh on save and daily."
+msgstr ""
+
+#: build/admin/admin.js:5536
+#: build/admin/admin.js:5578
+msgid "Add"
+msgstr ""
+
+#: build/admin/admin.js:5544
+msgid "Search Authors and above"
+msgstr ""
+
+#: build/admin/admin.js:5586
+msgid "Team avatars"
+msgstr ""
+
+#: build/admin/admin.js:5588
+msgid "Show team avatars"
+msgstr ""
+
+#: build/admin/admin.js:5589
+msgid "Pictures and first names next to “Talk to a human”. Only copies kept on this site, never Gravatar links."
+msgstr ""
+
+#: build/admin/admin.js:5609
+msgid "Problem"
+msgstr ""
+
+#: build/admin/admin.js:5609
+msgid "Picture"
+msgstr ""
+
+#: build/admin/admin.js:5609
+msgid "Initials"
+msgstr ""
+
+#: build/admin/admin.js:5609
+msgid "Not made yet"
+msgstr ""
+
+#: build/admin/admin.js:5622
+msgid "The image failed to load in the browser."
+msgstr ""
+
+#: build/admin/admin.js:5638
+msgid "TCP connect"
+msgstr ""
+
+#: build/admin/admin.js:5639
+msgid "Server greeting"
+msgstr ""
+
+#: build/admin/admin.js:5640
+msgid "TLS and certificate"
+msgstr ""
+
+#: build/admin/admin.js:5641
+msgid "Login (AUTH)"
+msgstr ""
+
+#. translators: %s: email address.
+#: build/admin/admin.js:5671
+msgid "Test email sent to %s."
+msgstr ""
+
+#. translators: %s: mail error.
+#: build/admin/admin.js:5674
+msgid "The test email failed: %s"
+msgstr ""
+
+#: build/admin/admin.js:5686
+msgid "Sending email"
+msgstr ""
+
+#: build/admin/admin.js:5689
+msgid "Send with"
+msgstr ""
+
+#: build/admin/admin.js:5691
+msgid "SMTP applies to this plugin's emails only; other emails on the site are not affected."
+msgstr ""
+
+#: build/admin/admin.js:5699
+msgid "WordPress mail (as the site is set up)"
+msgstr ""
+
+#: build/admin/admin.js:5702
+msgid "SMTP (built in)"
+msgstr ""
+
+#: build/admin/admin.js:5708
+msgid "Host"
+msgstr ""
+
+#: build/admin/admin.js:5720
+msgid "Port and encryption"
+msgstr ""
+
+#: build/admin/admin.js:5734
+msgid "Encryption"
+msgstr ""
+
+#: build/admin/admin.js:5740
+msgid "STARTTLS (usually 587)"
+msgstr ""
+
+#: build/admin/admin.js:5744
+msgid "SSL/TLS (usually 465)"
+msgstr ""
+
+#: build/admin/admin.js:5755
+msgid "Authentication"
+msgstr ""
+
+#: build/admin/admin.js:5757
+msgid "Use a username and password"
+msgstr ""
+
+#: build/admin/admin.js:5763
+msgid "Username"
+msgstr ""
+
+#: build/admin/admin.js:5774
+msgid "Password"
+msgstr ""
+
+#: build/admin/admin.js:5776
+msgid "Stored encrypted and never shown again. You can define P21_FLAREO_SMTP_PASSWORD in wp-config.php instead."
+msgstr ""
+
+#: build/admin/admin.js:5779
+msgid "Set in wp-config.php (P21_FLAREO_SMTP_PASSWORD)."
+msgstr ""
+
+#: build/admin/admin.js:5785
+msgid "Saved. Type to replace."
+msgstr ""
+
+#: build/admin/admin.js:5785
+msgid "SMTP password or key"
+msgstr ""
+
+#: build/admin/admin.js:5791
+msgid "From"
+msgstr ""
+
+#: build/admin/admin.js:5793
+msgid "Replies always go to the visitor (Reply-To)."
+msgstr ""
+
+#: build/admin/admin.js:5806
+msgid "From name"
+msgstr ""
+
+#: build/admin/admin.js:5815
+msgid "Check"
+msgstr ""
+
+#: build/admin/admin.js:5823
+msgid "Save the settings first: the tests use the saved settings."
+msgstr ""
+
+#: build/admin/admin.js:5823
+msgid "Uses the saved settings."
+msgstr ""
+
+#: build/admin/admin.js:5838
+msgid "Send test email"
+msgstr ""
+
+#: build/admin/admin.js:5861
+msgid "Skipped"
+msgstr ""
+
+#: build/admin/admin.js:5861
+msgid "Pass"
+msgstr ""
+
+#: build/admin/admin.js:5861
+msgid "Fail"
+msgstr ""
+
+#: build/admin/admin.js:5878
+msgid "Last send"
+msgstr ""
+
+#. translators: %s: date and time.
+#: build/admin/admin.js:5883
+msgid "Last success %s UTC."
+msgstr ""
+
+#: build/admin/admin.js:5883
+msgid "No email sent yet."
+msgstr ""
+
+#. translators: 1: date and time, 2: mail error.
+#: build/admin/admin.js:5885
+msgid "Last error %1$s UTC: %2$s"
+msgstr ""
+
+#. translators: %s: number of emails.
+#: build/admin/admin.js:5890
+msgid "The last %s emails failed."
+msgstr ""
+
+#. translators: %s: number of emails.
+#: build/admin/admin.js:5894
+msgid "%s handoff email not sent: retry it in <link>Conversations</link>."
+msgid_plural "%s handoff emails not sent: retry them in <link>Conversations</link>."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: most characters.
+#: build/admin/admin.js:5907
+msgid "Empty: the default. Up to %s characters, plain text."
+msgstr ""
+
+#: build/admin/admin.js:5932
+msgid "For developers"
+msgstr ""
+
+#: build/admin/admin.js:5952
+msgid "Chat box switched on"
+msgstr ""
+
+#: build/admin/admin.js:5958
+msgid "Add the AI provider key"
+msgstr ""
+
+#: build/admin/admin.js:5963
+msgid "Choose what the chatbot answers from"
+msgstr ""
+
+#. translators: %s: email address.
+#: build/admin/admin.js:5970
+msgid "Handoffs go to %s"
+msgstr ""
+
+#: build/admin/admin.js:5975
+msgid "Send a test email"
+msgstr ""
+
+#: build/admin/admin.js:5981
+msgid "Show the chat box to everyone"
+msgstr ""
+
+#: build/admin/admin.js:5997
+msgid "Setup"
+msgstr ""
+
+#: build/admin/admin.js:6000
+msgid "All done. The chat box is ready."
+msgstr ""
+
+#: build/admin/admin.js:6000
+msgid "Finish these to get the chat box ready."
+msgstr ""
+
+#. translators: 1: steps done, 2: all steps.
+#: build/admin/admin.js:6009
+msgid "%1$d of %2$d done"
+msgstr ""
+
+#: build/admin/admin.js:6020
+msgid "Setup progress"
+msgstr ""
+
+#: build/admin/admin.js:6043
+msgid "Run setup"
+msgstr ""
+
+#: build/admin/admin.js:6050
+msgid "The following system rules always apply and override anything above:"
+msgstr ""
+
+#: build/admin/admin.js:6070
+msgid "Instructions"
+msgstr ""
+
+#: build/admin/admin.js:6079
+msgid "How the bot answers"
+msgstr ""
+
+#: build/admin/admin.js:6082
+msgid "Customised"
+msgstr ""
+
+#: build/admin/admin.js:6085
+msgid "Default"
+msgstr ""
+
+#: build/admin/admin.js:6090
+msgid "Who the chatbot is, what it talks about, its tone, length and language. Plain text. You can use <bot/>, <product/> and <pricing/>; they are filled in for each answer."
+msgstr ""
+
+#: build/admin/admin.js:6112
+msgid "Empty: the default is used. "
+msgstr ""
+
+#. translators: 1: characters used, 2: most characters.
+#: build/admin/admin.js:6112
+msgid "%1$s / %2$s characters"
+msgstr ""
+
+#: build/admin/admin.js:6118
+msgid "Reset to default"
+msgstr ""
+
+#: build/admin/admin.js:6125
+msgid "System rules: always applied"
+msgstr ""
+
+#: build/admin/admin.js:6134
+msgid "They keep the answer markers, the doc links and the protection against prompt injection working. They're added after your instructions, override them, and can't be edited."
+msgstr ""
+
+#: build/admin/admin.js:6138
+msgid "System rules (read-only)"
+msgstr ""
+
+#: build/admin/admin.js:6144
+msgid "Try with real AI in the live preview"
+msgstr ""
+
+#: build/admin/admin.js:6145
+msgid "Questions in the preview get answers from your AI provider with these instructions, saved or not. It costs like a normal question; up to 20 an hour"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Flareo AI chat"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Visitors ask their questions here. Answers come from this site, with links to the pages they use."
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Display"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "In the page"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Full screen"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Height (px)"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "On phones the chat is never taller than the screen."
+msgstr ""
+
+#: build/block/index.js:1
+msgid "One chat box per page: the floating chat button is hidden on pages with this block."
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block title"
+msgid "Flareo AI chat"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block description"
+msgid "The chat box in the page or full screen. Answers come from this site."
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "chat"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "ai"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "help"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "support"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "assistant"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "chatbot"
 msgstr ""

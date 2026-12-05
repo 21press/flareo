@@ -1,9 +1,12 @@
 name: Deploy to WordPress.org
 
+# Only a plain X.Y.Z tag deploys (PLAN §13). Alpha, beta and rc tags never reach WordPress.org: they
+# ship as CI build artifacts (build-test.yml). scripts/check-workflows.mjs pins this filter in CI.
 on:
   push:
     tags:
-      - "*"
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '!*-*'
 
 env:
   SLUG: flareo
@@ -13,25 +16,44 @@ jobs:
     name: New tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@master
+      - name: Only plain X.Y.Z tags deploy
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag $TAG is not X.Y.Z: pre-releases never deploy to WordPress.org."; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - name: Versions match the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          HEADER="$(sed -n 's/^ \* Version: *//p' flareo.php | tr -d '[:space:]')"
+          STABLE="$(sed -n 's/^Stable tag: *//p' readme.txt | tr -d '[:space:]')"
+          [[ "$HEADER" == "$TAG" && "$STABLE" == "$TAG" ]] || { echo "flareo.php ($HEADER) and readme Stable tag ($STABLE) must both be $TAG."; exit 1; }
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+            php-version: '8.2'
+            tools: composer
 
       - name: Install Composer dependencies
-        uses: php-actions/composer@v6
-        with:
-            version: 2
-            php_version: '8.0'
-            dev: no
+        run: composer install --no-dev --no-interaction --no-progress --optimize-autoloader
 
       - name: Setup Node
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v4
         with:
             node-version: '22'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci && npm --prefix apps/widget ci
+
+      - name: Bundled Cloudflare ranges are current
+        run: node scripts/cloudflare-ips.mjs --check
 
       - name: Prepare release build
-        run: npm run package-only
+        run: npm run build
 
       - name: WordPress Plugin Deploy
         uses: 10up/action-wordpress-plugin-deploy@master

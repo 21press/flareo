@@ -1,0 +1,36 @@
+name: Nightly provider smoke test
+# W4: one capped real request per provider (16 output tokens, one plain and one streamed call each),
+# once a night, with keys from repository secrets. Skips when no key is configured. Never runs on
+# pull requests, so a fork cannot read the secrets.
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nightly-providers
+  cancel-in-progress: true
+jobs:
+  smoke:
+    if: github.repository == 'analogwp/flareo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: flareo-ai
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: curl
+      - name: One capped call per provider
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.FLAREO_SMOKE_ANTHROPIC_KEY }}
+          OPENAI_API_KEY: ${{ secrets.FLAREO_SMOKE_OPENAI_KEY }}
+          GEMINI_API_KEY: ${{ secrets.FLAREO_SMOKE_GEMINI_KEY }}
+          COMPATIBLE_BASE_URL: ${{ secrets.FLAREO_SMOKE_COMPATIBLE_BASE_URL }}
+          COMPATIBLE_MODEL: ${{ secrets.FLAREO_SMOKE_COMPATIBLE_MODEL }}
+          COMPATIBLE_PRESET: ${{ secrets.FLAREO_SMOKE_COMPATIBLE_PRESET }}
+          COMPATIBLE_API_KEY: ${{ secrets.FLAREO_SMOKE_COMPATIBLE_KEY }}
+        run: php scripts/provider-smoke.php

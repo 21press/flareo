@@ -1,0 +1,23 @@
+/** A Flareo AI notice (0.2.5): rendered inside the app, never by wp-admin's admin_notices on Flareo AI screens. */
+interface AppNoticeData {
+	id: string;
+	tone: 'info' | 'success' | 'warning' | 'danger';
+	title?: string;
+	/** Plain text; `backticks` mark code. */
+	text: string;
+	dismissible: boolean;
+	action?: { label: string; url: string };
+	/**
+	 * Choice buttons (the review ask): each one hides the notice and posts { choice: id } to the dismiss route. One with a
+	 * url is a link that opens in a new tab (no call from PHP to the outside).
+	 */
+	choices?: { id: string; label: string; url?: string }[];
+}
+
+declare global {
+	type AppNotice = AppNoticeData;
+	interface Window {
+		FlareoAdmin: { canManage: boolean; adminUrl: string; homeUrl: string; restRoot: string; nonce: string; botIcon?: { kind: 'builtin' | 'image'; url: string }; botName?: string; widgetI18n?: Record< string, string >; notices?: AppNoticeData[] };
+	}
+}
+export {};
