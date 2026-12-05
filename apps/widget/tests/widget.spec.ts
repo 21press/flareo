@@ -82,7 +82,7 @@ test('launcher: fixed 56px, outside page flow, max z-index', async ({ page }) =>
 test('home (§8.6): greeting, no composer, rows Talk to a human → Talk to Assistant, privacy line from config', async ({ page }) => {
 	await openPanel(page);
 	await expect(page.locator('#flareo-title')).toHaveText('Acme help');
-	await expect(page.locator('.flareo-header__status')).toHaveText('Usually answers in seconds');
+	await expect(page.locator('.flareo-header__status')).toHaveText('Answers from this site');
 	await expect(page.locator('.flareo-greeting__title')).toHaveText('Hi. How can we help?');
 	await expect(input(page)).toHaveCount(0); // no composer on home
 	const titles = await page.locator('.flareo-option .flareo-option__title').allTextContents();
@@ -100,7 +100,7 @@ test('ask → answer: ASSISTANT label, Markdown, doc chips in the same tab, toke
 	await ask(page, 'How do I change the header?');
 	await expect(page.locator('.flareo-log')).toHaveAttribute('aria-live', 'polite');
 	await expect(page.locator('.flareo-msg--visitor .flareo-msg__body')).toHaveText('How do I change the header?');
-	await expect(page.locator('.flareo-header__status')).toHaveText('Answers from our docs');
+	await expect(page.locator('.flareo-header__status')).toHaveText('Answers from this site');
 	const ai = answer(page);
 	await expect(ai.locator('ol li')).toHaveCount(3);
 	await expect(ai.locator('.flareo-msg__label').first()).toHaveText('AssistantAI'); // bot name + "AI" badge (§8.5)
@@ -108,11 +108,11 @@ test('ask → answer: ASSISTANT label, Markdown, doc chips in the same tab, toke
 	await expect(page.locator('#flareo-title')).toHaveText('Assistant'); // AI chat header
 	await expect(ai.locator('.flareo-msg__label').first()).toHaveCSS('text-transform', 'uppercase');
 	await expect(ai.locator('pre code')).toContainText("add_filter( 'acme_header_layout'");
-	await expect(ai.locator('.flareo-sources .flareo-msg__label')).toHaveText('From the docs');
+	await expect(ai.locator('.flareo-sources .flareo-msg__label')).toHaveText('Sources');
 	await expect(ai.locator('.flareo-chip')).toHaveCount(2);
 	await expect(ai.locator('.flareo-chip').first()).toHaveAttribute('href', /\/docs\/header\/$/);
 	expect(await page.locator('#flareo-panel a[target]').count()).toBe(0);
-	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a follow-up');
+	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a follow-up…');
 	// §8.7 v1.14: no always-visible "Talk to a human" button, and no offer under a normal answered reply.
 	await expect(page.locator('.flareo-footer__assist')).toHaveCount(0);
 	await expect(ai.locator('.flareo-notice')).toHaveCount(0);
@@ -141,19 +141,19 @@ test('model output cannot inject HTML or script links', async ({ page }) => {
 	expect(await page.evaluate(() => (window as any).__pwned)).toBeUndefined();
 });
 
-test('not in the docs → "Talk to a human?" card, then the form prefilled with the last question', async ({ page }) => {
+test('not in the docs → "Need more than these pages?" card, then the form prefilled with the last question', async ({ page }) => {
 	await openPanel(page);
 	await ask(page, 'What is the price?');
 	const card = answer(page).locator('.flareo-notice');
-	await expect(card.locator('.flareo-notice__title')).toHaveText('Talk to a human?');
-	// answered:false WITH doc links (v1.6.1): don't claim it isn't in the docs.
-	await expect(card.locator('.flareo-notice__text')).toHaveText("Need more than the docs? Send it to the team and we'll reply by email.");
+	// answered:false WITH doc links (v1.6.1): don't claim it isn't on the site.
+	await expect(card.locator('.flareo-notice__title')).toHaveText('Need more than these pages?');
+	await expect(card.locator('.flareo-notice__text')).toHaveText('Want to ask the team?');
 	await expect(page.locator('.flareo-footer__assist')).toHaveCount(0);
-	await expect(input(page)).toHaveAttribute('placeholder', 'Ask something else');
-	await card.getByRole('button', { name: 'Talk to a human' }).click();
+	await expect(input(page)).toHaveAttribute('placeholder', 'Ask something else…');
+	await card.getByRole('button', { name: 'Email the team' }).click();
 	await expect(page.locator('#flareo-title')).toHaveText('Talk to a human');
 	await expect(page.locator('#flareo-text')).toHaveValue('What is the price?');
-	await expect(page.locator('.flareo-hint')).toHaveText("We'll include your chat with the assistant, so you don't have to repeat it.");
+	await expect(page.locator('.flareo-hint')).toHaveText('The team will see this conversation.');
 	await expect(page.locator('.flareo-privacy')).toContainText('We use your name and email only to reply.');
 	// Back returns to the chat and to the control that opened the form.
 	await page.getByRole('button', { name: 'Back' }).click();
@@ -165,7 +165,7 @@ test('handoff: validation copy, server field error, sending state, sent state', 
 	await openPanel(page, sc('handoff'));
 	await page.locator('.flareo-option--human').click();
 	await expect.poll(() => active(page)).toBe('flareo-name');
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.locator('#flareo-name-err')).toHaveText('Enter your name.');
 	await expect(page.locator('#flareo-email-err')).toHaveText('Enter an email like name@example.com.');
 	await expect(page.locator('#flareo-text-err')).toHaveText('Write a message.');
@@ -178,14 +178,14 @@ test('handoff: validation copy, server field error, sending state, sent state', 
 
 	await page.locator('#flareo-email').fill('taken@example.com');
 	await page.locator('#flareo-text').fill('Need an invoice with my VAT number.');
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.locator('#flareo-email-err')).toHaveText('Enter an email like name@example.com.'); // server invalid_email, data.field
 
 	await page.locator('#flareo-email').fill('sam@example.com');
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.getByRole('button', { name: 'Sending…' })).toHaveAttribute('aria-disabled', 'true');
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
-	await expect(page.locator('.flareo-end__text')).toHaveText("We'll reply to sam@example.com by email."); // no visitor email in R1 (v1.6)
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
+	await expect(page.locator('.flareo-end__text')).toHaveText('Replies will go to sam@example.com.'); // only after the server says the email went out (SMM [V])
 	await expect(page.locator('.flareo-end')).toHaveAttribute('role', 'status');
 	const body = (await apiLog(request, sc('handoff'))).find((r: any) => r.route === 'handoff-body');
 	expect(body.website).toBe('');
@@ -199,20 +199,20 @@ test('handoff: 429 and 5xx notices, honeypot', async ({ page, request }) => {
 	await page.locator('#flareo-name').fill('flood');
 	await page.locator('#flareo-email').fill('a@example.com');
 	await page.locator('#flareo-text').fill('hi');
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.locator('.flareo-notice--warning')).toHaveText('Too many messages from this connection. Try again in an hour.');
 	await page.locator('#flareo-name').fill('crash');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-notice--danger')).toHaveText("Couldn't send your message. Check your connection and try again.");
-	await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-notice--danger')).toHaveText("Couldn't send this. Try again in a moment.");
+	await expect(page.getByRole('button', { name: 'Send to the team' })).toBeVisible();
 	// A bot that fills the hidden field.
 	await page.locator('#flareo-website').evaluate((el: HTMLInputElement) => {
 		el.value = 'http://spam.example';
 		el.dispatchEvent(new Event('input', { bubbles: true }));
 	});
 	await page.locator('#flareo-name').fill('Bot');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	expect((await apiLog(request, sc('hp'))).some((r: any) => r.route === 'honeypot')).toBe(true);
 });
 
@@ -221,18 +221,19 @@ test('429 hour: warning card with minutes, composer locked with placeholder', as
 	await ask(page, 'over the limit');
 	const card = page.locator('.flareo-notice--warning');
 	await expect(card).toHaveAttribute('role', 'alert');
-	await expect(card.locator('.flareo-notice__title')).toHaveText("You've reached the question limit");
-	await expect(card.locator('.flareo-notice__text')).toHaveText('You can ask again in about 20 minutes. A person can help now.');
+	await expect(card.locator('.flareo-notice__title')).toHaveText("You've reached the question limit.");
+	await expect(card.locator('.flareo-notice__text')).toHaveText('You can ask again in about 20 minutes, or email the team.');
 	await expect(input(page)).toBeDisabled();
 	await expect(input(page)).toHaveAttribute('placeholder', 'You can ask again in 20 min');
-	await expect(card.getByRole('button', { name: 'Talk to a human' })).toBeVisible();
+	await expect(card.getByRole('button', { name: 'Email the team' })).toBeVisible();
 });
 
-test('429 day: "tomorrow" copy', async ({ page }) => {
+test('429 day: "today\'s question limit" copy (SMM21000x)', async ({ page }) => {
 	await openPanel(page);
 	await ask(page, 'daily cap');
-	await expect(page.locator('.flareo-notice--warning .flareo-notice__text')).toHaveText('You can ask again tomorrow. A person can help now.');
-	await expect(input(page)).toHaveAttribute('placeholder', 'You can ask again tomorrow');
+	await expect(page.locator('.flareo-notice--warning .flareo-notice__title')).toHaveText("You've reached today's question limit.");
+	await expect(page.locator('.flareo-notice--warning .flareo-notice__text')).toHaveText('You can ask again after midnight (site time), or email the team.');
+	await expect(input(page)).toHaveAttribute('placeholder', 'Question limit reached');
 });
 
 test('503 ai_unavailable: danger card, composer hidden, human path keeps the question', async ({ page }) => {
@@ -240,10 +241,10 @@ test('503 ai_unavailable: danger card, composer hidden, human path keeps the que
 	await ask(page, 'is it down?');
 	const card = page.locator('.flareo-notice--danger');
 	await expect(card.locator('.flareo-notice__title')).toHaveText('The assistant is unavailable right now');
-	await expect(card).toContainText("You can still reach a person. We'll reply by email.");
+	await expect(card).toContainText('You can still email the team.');
 	await expect(page.locator('.flareo-header__status')).toHaveText('Assistant unavailable');
 	await expect(input(page)).toHaveCount(0);
-	await card.getByRole('button', { name: 'Talk to a human' }).click();
+	await card.getByRole('button', { name: 'Email the team' }).click();
 	await expect(page.locator('#flareo-text')).toHaveValue('is it down?');
 });
 
@@ -278,7 +279,7 @@ test('desktop keyboard: non-modal, Escape closes and returns focus to the launch
 	await expect.poll(() => active(page)).toContain('flareo-option--human');
 	await expect(panel(page)).toHaveAttribute('aria-modal', 'false');
 	await expect(launcher(page)).toHaveAttribute('aria-expanded', 'true');
-	await expect(launcher(page)).toHaveAttribute('aria-label', 'Close help');
+	await expect(launcher(page)).toHaveAttribute('aria-label', 'Close chat');
 	await page.keyboard.press('Escape');
 	await expect(panel(page)).toBeHidden();
 	await expect.poll(() => active(page)).toBe('flareo-launcher');
@@ -307,7 +308,7 @@ test('phone: full-screen modal with focus trap, scroll lock, 16px inputs @mobile
 		});
 		expect(inside).toBe(true);
 	}
-	await page.locator('#flareo-panel').getByRole('button', { name: 'Close help' }).click();
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Close chat' }).click();
 	await expect(launcher(page)).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
 });
@@ -471,10 +472,10 @@ test('not in the docs WITHOUT doc links: the spec copy "Your question isn\'t in 
 	await openPanel(page);
 	await ask(page, 'What is the capital of Peru?');
 	const card = answer(page).locator('.flareo-notice');
-	await expect(card.locator('.flareo-notice__title')).toHaveText('Talk to a human?');
-	await expect(card.locator('.flareo-notice__text')).toHaveText("Your question isn't in the docs. Send it to the team and we'll reply by email.");
+	await expect(card.locator('.flareo-notice__title')).toHaveText("I couldn't find that on this site.");
+	await expect(card.locator('.flareo-notice__text')).toHaveText('Want to ask the team?');
 	await expect(answer(page).locator('.flareo-chip')).toHaveCount(0);
-	await expect(card.getByRole('button', { name: 'Talk to a human' })).toBeVisible();
+	await expect(card.getByRole('button', { name: 'Email the team' })).toBeVisible();
 });
 
 test('handoff waits for a slow mail server (25 s) instead of failing at 20 s', async ({ page }) => {
@@ -484,9 +485,9 @@ test('handoff waits for a slow mail server (25 s) instead of failing at 20 s', a
 	await page.locator('#flareo-name').fill('slowmail');
 	await page.locator('#flareo-email').fill('slow@example.com');
 	await page.locator('#flareo-text').fill('Hello');
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.getByRole('button', { name: 'Sending…' })).toBeVisible();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent', { timeout: 35_000 });
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.', { timeout: 35_000 });
 });
 
 // ----- Idempotent handoff (PLAN v1.7.1) -----
@@ -512,10 +513,10 @@ test('handoff retry after a lost response reuses the idempotency key: one email'
 		return route.continue();
 	});
 	await fillHandoff(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-notice--danger')).toContainText("Couldn't send your message");
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-notice--danger')).toContainText("Couldn't send this");
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	expect(keys).toHaveLength(2);
 	expect(keys[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 	expect(keys[1]).toBe(keys[0]);
@@ -536,11 +537,11 @@ test('a submit after an edit gets a new key', async ({ page }) => {
 		return route.continue();
 	});
 	await fillHandoff(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.locator('.flareo-notice--danger')).toBeVisible();
 	await page.locator('#flareo-text').fill('Need an invoice, VAT GB123.');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	expect(keys).toHaveLength(2);
 	expect(keys[1]).not.toBe(keys[0]);
 });
@@ -553,16 +554,16 @@ test('double click on Send sends one request', async ({ page }) => {
 		return route.continue();
 	});
 	await fillHandoff(page);
-	await page.getByRole('button', { name: 'Send message' }).dblclick();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).dblclick();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	expect(calls).toBe(1);
 });
 
 test('409 already_handed_off (new submit after a handoff) shows the sent state, no second email', async ({ page, request }) => {
 	await openPanel(page, sc('idemconflict'));
 	await fillHandoff(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	await page.getByRole('button', { name: 'Back to start' }).click();
 	// v1.13: the human card now continues the handed-off conversation (sent state). A second submit on the same
 	// conversation comes from a page that lost the local sent state (another tab, an older page): simulate that.
@@ -580,8 +581,8 @@ test('409 already_handed_off (new submit after a handoff) shows the sent state, 
 	await launcher(page).click();
 	await expect(page.locator('.flareo-option--human .flareo-option__title')).toHaveText('Talk to a human');
 	await fillHandoff(page, 'One more thing.');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	await expect(page.locator('.flareo-notice--danger')).toHaveCount(0);
 	const log = await apiLog(request, sc('idemconflict'));
 	const reqs = log.filter((r: any) => r.route === 'handoff-request');
@@ -662,7 +663,7 @@ test('New chat while a conversation exists: intro, Back without sending restores
 	await newChatBtn(page).click();
 	await expect(page.locator('.flareo-log .flareo-msg--intro')).toBeVisible();
 	await expect(page.locator('.flareo-msg--visitor')).toHaveCount(0);
-	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a question');
+	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a question…');
 	await input(page).fill('Something else');
 	await back(page).click();
 	await expect(page.locator('#flareo-panel .flareo-option')).toHaveCount(2); // never three cards
@@ -685,11 +686,11 @@ test('New chat while a conversation exists: intro, Back without sending restores
 test('Continue card for a handed-off conversation: "Continue with the team", team stack, opens the sent state @mobile', async ({ page }) => {
 	await openPanel(page, 'teamthree');
 	await askAndWait(page, 'What is the price?', 1);
-	await answer(page).locator('.flareo-notice').getByRole('button', { name: 'Talk to a human' }).click();
+	await answer(page).locator('.flareo-notice').getByRole('button', { name: 'Email the team' }).click();
 	await page.locator('#flareo-name').fill('Sam');
 	await page.locator('#flareo-email').fill('sam@example.com');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	await page.getByRole('button', { name: 'Back to start' }).click();
 	// v1.12.2: a handed-off conversation continues with the team: its title and the team stack, no Assistant avatar.
 	await expect(card(page)).toHaveAccessibleName('Continue with the team: What is the price?');
@@ -697,7 +698,7 @@ test('Continue card for a handed-off conversation: "Continue with the team", tea
 	await expect(card(page).locator('.flareo-team')).toBeVisible();
 	await expect(card(page).locator('.flareo-bot-av')).toHaveCount(0);
 	await card(page).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	await expect.poll(() => active(page)).toBe('flareo-end__title');
 });
 
@@ -715,16 +716,16 @@ test('Back: home → form → Back → home, focus on Talk to a human (with a co
 test('Back: chat → request card or not-in-docs card → form → Back → chat, focus on that control @mobile', async ({ page }) => {
 	await openPanel(page);
 	await askAndWait(page, 'person please', 1);
-	await answer(page).locator('.flareo-notice').getByRole('button', { name: 'Talk to a human' }).click();
+	await answer(page).locator('.flareo-notice').getByRole('button', { name: 'Email the team' }).click();
 	await back(page).click();
 	await expect(answer(page)).toHaveCount(1);
-	await expect.poll(() => page.evaluate(() => (document.querySelector('flareo-chat')!.shadowRoot!.activeElement as HTMLElement)?.textContent)).toBe('Talk to a human');
+	await expect.poll(() => page.evaluate(() => (document.querySelector('flareo-chat')!.shadowRoot!.activeElement as HTMLElement)?.textContent)).toBe('Email the team');
 
 	await askAndWait(page, 'What is the price?', 2);
-	await answer(page).last().locator('.flareo-notice').getByRole('button', { name: 'Talk to a human' }).click();
+	await answer(page).last().locator('.flareo-notice').getByRole('button', { name: 'Email the team' }).click();
 	await back(page).click();
 	await expect(answer(page)).toHaveCount(2);
-	await expect.poll(() => page.evaluate(() => (document.querySelector('flareo-chat')!.shadowRoot!.activeElement as HTMLElement)?.textContent)).toBe('Talk to a human');
+	await expect.poll(() => page.evaluate(() => (document.querySelector('flareo-chat')!.shadowRoot!.activeElement as HTMLElement)?.textContent)).toBe('Email the team');
 });
 
 test('Back: home → Continue → chat → Back → home; sent → Back → where the form was opened from @mobile', async ({ page }) => {
@@ -739,12 +740,12 @@ test('Back: home → Continue → chat → Back → home; sent → Back → wher
 	// Form opened from the chat (a reply that offers a human, §8.7) → sent → Back → chat.
 	await card(page).click();
 	await askAndWait(page, 'person please', 2);
-	await answer(page).last().locator('.flareo-notice').getByRole('button', { name: 'Talk to a human' }).click();
+	await answer(page).last().locator('.flareo-notice').getByRole('button', { name: 'Email the team' }).click();
 	await page.locator('#flareo-name').fill('Sam');
 	await page.locator('#flareo-email').fill('sam@example.com');
 	await page.locator('#flareo-text').fill('Hello');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	await back(page).click();
 	await expect(answer(page)).toHaveCount(2);
 });
@@ -755,8 +756,8 @@ test('Back: sent → Back → home when the form was opened from home @mobile', 
 	await page.locator('#flareo-name').fill('Sam');
 	await page.locator('#flareo-email').fill('sam@example.com');
 	await page.locator('#flareo-text').fill('Hello');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	await back(page).click();
 	await expect(page.locator('.flareo-greeting__title')).toBeVisible();
 });
@@ -766,7 +767,7 @@ test('Back history survives a reload mid-path @mobile', async ({ page }) => {
 	await askAndWait(page, 'person please', 1);
 	await back(page).click();
 	await card(page).click(); // home → chat
-	await answer(page).locator('.flareo-notice').getByRole('button', { name: 'Talk to a human' }).click(); // chat → form
+	await answer(page).locator('.flareo-notice').getByRole('button', { name: 'Email the team' }).click(); // chat → form
 	await expect(page.locator('#flareo-title')).toHaveText('Talk to a human');
 	await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('flareo:chat') || '{}').view)).toBe('handoff');
 	await reopen(page);
@@ -838,14 +839,14 @@ test('stream: a host that answers JSON (no stream) still works @mobile', async (
 	await expect(answer(page).locator('.flareo-chip')).toHaveCount(2);
 });
 
-test('stream: mid-stream error keeps the partial text greyed, "Not finished. Try again" resends the same question @mobile', async ({ page, request }) => {
+test('stream: mid-stream error keeps the partial text greyed, the could-not-finish notice + Try again resends the same question @mobile', async ({ page, request }) => {
 	await openPanel(page, sc('streammid'));
 	await ask(page, 'midfail: how do I change the header?');
 	const partial = page.locator('.flareo-msg--partial');
 	await expect(partial).toBeVisible();
 	await expect(partial.locator('.flareo-msg__body')).toContainText('To change');
 	expect(await partial.locator('a, .flareo-chip').count()).toBe(0);
-	await expect(partial.locator('.flareo-msg__meta--error')).toContainText('Not finished.');
+	await expect(partial.locator('.flareo-notice--danger')).toContainText("Couldn't finish this answer.");
 	const grey = await partial.locator('.flareo-msg__body').evaluate((el) => getComputedStyle(el).color);
 	const ink = await page.locator('.flareo-msg--visitor .flareo-msg__body').evaluate(() => getComputedStyle(document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-panel')!).color);
 	expect(grey).not.toBe(ink);
@@ -1123,12 +1124,12 @@ test('Talk to Assistant opens a new AI chat with the intro first (Assistant avat
 	await expect(page.locator('.flareo-header__id .flareo-bot--assistant svg')).toBeVisible(); // Assistant's icon in the AI chat header
 	await expect(page.locator('#flareo-title')).toHaveText('Assistant');
 	await expect(page.locator('.flareo-msg--visitor')).toHaveCount(0);
-	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a question'); // intro only: no question yet
+	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a question…'); // intro only: no question yet
 	await ask(page, 'How do I change the header?');
-	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a follow-up'); // after the first ask
+	await expect(input(page)).toHaveAttribute('placeholder', 'Ask a follow-up…'); // after the first ask
 	await expect(answer(page)).toHaveCount(1); // the answer (the intro is separate)
 	expect(bodies).toHaveLength(1);
-	expect(Object.keys(bodies[0]).sort()).toEqual(['locale', 'page_url', 'text']); // §10b: the origin, never the intro
+	expect(Object.keys(bodies[0]).sort()).toEqual(['locale', 'page_url', 'request_id', 'text']); // §10b: the origin, never the intro
 	expect(JSON.stringify(bodies[0])).not.toContain("Hi, I'm Assistant");
 	expect(bodies[0].text).toBe('How do I change the header?'); // the intro is never sent
 	// The Continue card shows the visitor's question, not the intro.
@@ -1211,11 +1212,11 @@ test('v1.13 home: fresh tab → Talk to a human + Talk to Assistant; after a que
 test('v1.13 home after a handoff: human card "Continue with the team", Assistant card "Talk to Assistant"; a new AI chat keeps the handed-off one until its first ask @mobile', async ({ page }) => {
 	await openPanel(page, 'teamthree');
 	await askAndWait(page, 'What is the price?', 1);
-	await answer(page).locator('.flareo-notice').getByRole('button', { name: 'Talk to a human' }).click();
+	await answer(page).locator('.flareo-notice').getByRole('button', { name: 'Email the team' }).click();
 	await page.locator('#flareo-name').fill('Sam');
 	await page.locator('#flareo-email').fill('sam@example.com');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	await page.getByRole('button', { name: 'Back to start' }).click();
 	await expect(homeCards(page)).toHaveCount(2);
 	await expect(page.locator('.flareo-option--human')).toHaveAccessibleName('Continue with the team: What is the price?');
@@ -1272,15 +1273,15 @@ for (const mode of ['stream', 'json'] as const) {
 		// A request on an answered reply.
 		await askAndWait(page, 'person please', 1);
 		await expect(notice(page).locator('.flareo-notice__title')).toHaveText('Talk to a human');
-		await expect(notice(page).locator('.flareo-notice__text')).toHaveText("Send your question to the team and we'll reply by email.");
-		await expect(notice(page).getByRole('button', { name: 'Talk to a human' })).toBeVisible();
-		await expect(input(page)).toHaveAttribute('placeholder', 'Ask a follow-up');
+		await expect(notice(page).locator('.flareo-notice__text')).toHaveText('Send your question to the team by email.');
+		await expect(notice(page).getByRole('button', { name: 'Email the team' })).toBeVisible();
+		await expect(input(page)).toHaveAttribute('placeholder', 'Ask a follow-up…');
 		// A request with no doc content: answered:false AND handoff_requested:true.
 		await askAndWait(page, 'Can I talk to a human?', 2);
 		await expect(notice(page).locator('.flareo-notice__title')).toHaveText('Talk to a human');
-		await expect(notice(page).locator('.flareo-notice__text')).toHaveText("Send your question to the team and we'll reply by email.");
+		await expect(notice(page).locator('.flareo-notice__text')).toHaveText('Send your question to the team by email.');
 		// The button opens the form, prefilled with the question.
-		await notice(page).getByRole('button', { name: 'Talk to a human' }).click();
+		await notice(page).getByRole('button', { name: 'Email the team' }).click();
 		await expect(page.locator('#flareo-title')).toHaveText('Talk to a human');
 		await expect(page.locator('#flareo-text')).toHaveValue(/Can I talk to a human\?/);
 	});
@@ -1289,11 +1290,11 @@ for (const mode of ['stream', 'json'] as const) {
 test('v1.14: answered:false keeps the not-in-docs copy (with and without links) @mobile', async ({ page }) => {
 	await openPanel(page);
 	await askAndWait(page, 'What is the price?', 1);
-	await expect(notice(page).locator('.flareo-notice__title')).toHaveText('Talk to a human?');
-	await expect(notice(page).locator('.flareo-notice__text')).toHaveText("Need more than the docs? Send it to the team and we'll reply by email.");
+	await expect(notice(page).locator('.flareo-notice__title')).toHaveText('Need more than these pages?');
+	await expect(notice(page).locator('.flareo-notice__text')).toHaveText('Want to ask the team?');
 	await askAndWait(page, 'Tell me about Peru', 2);
-	await expect(notice(page).locator('.flareo-notice__title')).toHaveText('Talk to a human?');
-	await expect(notice(page).locator('.flareo-notice__text')).toHaveText("Your question isn't in the docs. Send it to the team and we'll reply by email.");
+	await expect(notice(page).locator('.flareo-notice__title')).toHaveText("I couldn't find that on this site.");
+	await expect(notice(page).locator('.flareo-notice__text')).toHaveText('Want to ask the team?');
 	// The earlier answered=false card stays under its own reply; still no assist button.
 	await expect(page.locator('.flareo-footer__assist')).toHaveCount(0);
 });
@@ -1315,12 +1316,12 @@ test('v1.13 follow-up: a handoff sent straight from home shows "Continue with th
 	await page.locator('#flareo-name').fill('Sam');
 	await page.locator('#flareo-email').fill('sam@example.com');
 	await page.locator('#flareo-text').fill('Please call me back about   the Pro licence.');
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	await page.getByRole('button', { name: 'Back to start' }).click();
 	await expect(page.locator('#flareo-panel .flareo-body--home .flareo-option')).toHaveCount(2);
 	await expect(page.locator('.flareo-option--human')).toHaveAccessibleName('Continue with the team: Please call me back about the Pro licence.');
 	await expect(page.locator('.flareo-option--bot .flareo-option__title')).toHaveText('Talk to Assistant');
 	await page.locator('.flareo-option--human').click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 });

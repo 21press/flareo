@@ -6,10 +6,10 @@ const launcher = (p: Page) => p.locator('flareo-chat .flareo-launcher');
 
 test('English by default: no dictionary, the code’s own strings @mobile', async ({ page }) => {
 	await page.goto('/?s=ok');
-	await expect(launcher(page)).toHaveAttribute('aria-label', 'Open help');
+	await expect(launcher(page)).toHaveAttribute('aria-label', 'Open chat');
 	await launcher(page).click();
 	await page.locator('.flareo-option--bot').click();
-	await expect(page.locator('#flareo-q')).toHaveAttribute('placeholder', 'Ask a question');
+	await expect(page.locator('#flareo-q')).toHaveAttribute('placeholder', 'Ask a question…');
 });
 
 test('with FlareoWidget.i18n, the bubble and the panel use the translations @mobile', async ({ page }) => {

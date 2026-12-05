@@ -128,7 +128,7 @@
 		// A1: ?theme=bold|clean prints brand.theme inline, like the plugin does (the launcher has it before /config).
 		if (q2.get('theme')) window.FlareoWidget.brand = Object.assign(window.FlareoWidget.brand || {}, { theme: q2.get('theme') });
 		// §19.3: ?lang=de prints a few translated strings, as the plugin does in a non-English site language.
-		if (q2.get('lang') === 'de') window.FlareoWidget.i18n = { 'Open help': 'Hilfe öffnen', 'Ask a question': 'Stellen Sie eine Frage', 'Talk to a human': 'Mit einem Menschen sprechen', 'Talk to %s': 'Mit %s sprechen', 'Back': 'Zurück' };
+		if (q2.get('lang') === 'de') window.FlareoWidget.i18n = { 'Open chat': 'Hilfe öffnen', 'Ask a question…': 'Stellen Sie eine Frage', 'Talk to a human': 'Mit einem Menschen sprechen', 'Talk to %s': 'Mit %s sprechen', 'Back': 'Zurück' };
 		if (q2.get('icon') === 'image') window.FlareoWidget.bot_avatar_url = q2.get('av') === 'bad' ? '/avatars/missing.svg' : '/avatars/leo.svg';
 	})();
 </script>
