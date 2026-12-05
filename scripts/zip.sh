@@ -29,6 +29,16 @@ rm -f dist/flareo.zip
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 git archive --format=tar --prefix=flareo/ HEAD | tar -x -C "$STAGE"
+# Only these top-level entries ship (§9a); anything else committed by mistake stops the build.
+ALLOWED=" assets build CHANGELOG.md composer.json flareo.php includes languages LICENSE readme.txt THIRD-PARTY-NOTICES.txt uninstall.php vendor "
+for entry in "$STAGE"/flareo/* "$STAGE"/flareo/.[!.]*; do
+	[[ -e "$entry" ]] || continue
+	name="$(basename "$entry")"
+	if [[ "$ALLOWED" != *" $name "* ]]; then
+		echo "Error: '$name' is not on the zip's allowlist (scripts/zip.sh). Remove it from git or add export-ignore in .gitattributes." >&2
+		exit 1
+	fi
+done
 cp composer.json composer.lock "$STAGE/flareo/"
 composer install --no-dev --no-interaction --no-progress --optimize-autoloader --quiet --working-dir="$STAGE/flareo"
 rm -f "$STAGE/flareo/composer.lock" # composer.json stays: wp.org asks for it next to vendor/.
