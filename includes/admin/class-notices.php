@@ -86,7 +86,29 @@ final class Notices {
 		 *                       dismissible, optional action {label, url}.
 		 * @param string $screen settings|knowledge|conversations.
 		 */
-		return array_values( (array) Hooks::filter( 'admin_notices', $out, $screen ) );
+		return array_values( array_map( array( self::class, 'safe_links' ), array_filter( (array) Hooks::filter( 'admin_notices', $out, $screen ), 'is_array' ) ) );
+	}
+
+	/**
+	 * Links in a notice (its action and choices) are http(s) or admin-relative only, whatever a filter added:
+	 * the app puts them in href as they come.
+	 *
+	 * @param array<string, mixed> $notice Notice.
+	 * @return array<string, mixed>
+	 */
+	private static function safe_links( array $notice ): array {
+		$clean = static fn( $url ): string => esc_url_raw( (string) $url, array( 'http', 'https' ) );
+		if ( isset( $notice['action']['url'] ) ) {
+			$notice['action']['url'] = $clean( $notice['action']['url'] );
+		}
+		if ( isset( $notice['choices'] ) && is_array( $notice['choices'] ) ) {
+			foreach ( $notice['choices'] as $i => $choice ) {
+				if ( is_array( $choice ) && isset( $choice['url'] ) ) {
+					$notice['choices'][ $i ]['url'] = $clean( $choice['url'] );
+				}
+			}
+		}
+		return $notice;
 	}
 
 	/**
