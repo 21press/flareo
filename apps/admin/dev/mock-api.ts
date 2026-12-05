@@ -93,9 +93,15 @@ const INDEX_PRESETS: Record< string, object > = {
 	keyword: { mode: 'keyword', reason: 'no_embed_provider', embedded: 0, embed_model: '', dims: 0 },
 	whole: { mode: 'whole', reason: 'fits_context', chunks: 120, embedded: 0, whole_corpus_tokens: 41000 },
 	empty: { mode: 'empty', reason: 'no_sources', chunks: 0, embedded: 0, docs: 0, sources: { post_types: [], knowledge_entries: 0 }, last_built: null, whole_corpus_tokens: 0 },
+	// D6: content over whole mode's limit (WPD #30). The saved choice was whole, so the server fell back.
+	toolarge: { mode: 'hybrid', reason: 'whole_too_large', whole_corpus_tokens: 128400, whole_max_tokens: 40000, whole_allowed: false },
+	// D11: two Active entries past half the context budget (WPD #31); the newest are the ones left out.
+	leftout: { kb_left_out: [ { id: 1, title: 'Pricing and licences' }, { id: 2, title: 'Refund policy' } ], kb_tokens: 45000, kb_budget: 45000 },
+	leftone: { kb_left_out: [ { id: 1, title: 'Pricing and licences' } ], kb_tokens: 45000, kb_budget: 45000 },
 	error: { mode: 'keyword', reason: 'embedding_in_progress', embedded: 900, embed_error: 'OpenAI answered 429: rate limit reached for text-embedding-3-small.', queue: { pending: 0, running: false, rebuilt: null } },
 };
 settingsState.index = { ...settingsState.index, ...( INDEX_PRESETS[ q.get( 'index' ) || '' ] || {} ) };
+if ( q.get( 'index' ) === 'toolarge' ) st.retrieval = 'whole'; // chosen before the content grew past the limit
 const PRESETS = [
 	{ id: 'openrouter', label: 'OpenRouter', base_url: 'https://openrouter.ai/api/v1', needs_key: true },
 	{ id: 'mistral', label: 'Mistral', base_url: 'https://api.mistral.ai/v1', needs_key: true },
@@ -195,6 +201,8 @@ export async function mockApiFetch( { path = '', method = 'GET', data, headers }
 	const dismissed = p.match( /^\/admin\/notices\/([a-z0-9-]+)\/dismiss$/ );
 	if ( dismissed && method === 'POST' ) return { dismissed: true };
 	if ( p === '/admin/settings' && method === 'POST' ) {
+		// D6 (WPD #30): whole mode can't be chosen above its limit.
+		if ( body.retrieval === 'whole' && settingsState.index?.whole_allowed === false ) throw fail( 400, 'invalid_setting', 'Your content is too large to send whole.', 'retrieval' );
 		if ( typeof body.instructions === 'string' ) {
 			const t = body.instructions.replace( /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '' );
 			if ( t.length > 4000 ) throw fail( 400, 'invalid_setting', 'The instructions can be at most 4,000 characters.', 'instructions' );

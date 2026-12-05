@@ -162,6 +162,13 @@ export interface IndexStatus {
 	embed_error?: string;
 	fulltext?: boolean;
 	tokens_exact?: boolean;
+	/** D6 (WPD #30): the largest corpus whole mode may send, and whether the content fits under it. */
+	whole_max_tokens?: number;
+	whole_allowed?: boolean;
+	/** D11 (WPD #31): Active entries left out of the prompt (over half the context budget; the newest go first). */
+	kb_left_out?: { id: number; title: string }[];
+	kb_tokens?: number;
+	kb_budget?: number;
 }
 
 /** GET /admin/usage (rest-v1 §3.3). */

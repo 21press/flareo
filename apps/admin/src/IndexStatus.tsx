@@ -38,6 +38,8 @@ export function reasonText( ix: IndexStatus, provider = '' ): string {
 			return __( 'Embeddings are being built. Until they are ready, search is keyword-only.', 'flareo' );
 		case 'forced_keyword':
 			return __( 'Keyword search, as chosen under Search below.', 'flareo' );
+		case 'whole_too_large':
+			return wholeTooLarge( ix );
 		case 'forced_whole':
 			return __( 'The whole site goes into every prompt, as chosen under Search below. Large sites cost more per question.', 'flareo' );
 		case 'no_sources':
@@ -45,6 +47,19 @@ export function reasonText( ix: IndexStatus, provider = '' ): string {
 		default:
 			return '';
 	}
+}
+
+/** D6: whole mode is off limits for this content (WPD #30). Unknown (an older server) counts as allowed. */
+export const wholeBlocked = ( ix?: IndexStatus | null ) => ix?.whole_allowed === false;
+
+/** D6 reason (SMM 06-stage1-strings.md §2): the content's size and the limit. */
+export function wholeTooLarge( ix: IndexStatus ): string {
+	return sprintf(
+		/* translators: 1: tokens of content, 2: the whole-site limit in tokens. */
+		__( 'Your content is too large to send whole (about %1$s tokens; the limit is %2$s), so each question gets the best-matching sections.', 'flareo' ),
+		ix.whole_corpus_tokens.toLocaleString(),
+		( ix.whole_max_tokens ?? ix.context_budget ).toLocaleString()
+	);
 }
 
 const running = ( ix: IndexStatus | null ) => !! ix && ( ix.queue?.running || ix.reason === 'embedding_in_progress' && ix.embedded < ix.chunks && ! ix.embed_error );
@@ -87,7 +102,12 @@ export function useIndexStatus( initial?: IndexStatus | null ) {
 
 /** Mode badge, why, progress, facts and Rebuild. compact: the one-row version for Settings. */
 export function IndexPanel( { initial, provider, compact }: { initial?: IndexStatus | null; provider: string; compact?: boolean } ) {
-	const { ix, error, busy, rebuild } = useIndexStatus( initial );
+	return <IndexPanelView state={ useIndexStatus( initial ) } provider={ provider } compact={ compact } />;
+}
+
+/** The panel for a status the screen already holds (Knowledge shares it with the left-out warning, D11). */
+export function IndexPanelView( { state, provider, compact }: { state: ReturnType< typeof useIndexStatus >; provider: string; compact?: boolean } ) {
+	const { ix, error, busy, rebuild } = state;
 	if ( ! ix ) {
 		return error ? <Notice kind="danger">{ error }</Notice> : <p className="setting__note">{ __( 'Loading the index status…', 'flareo' ) }</p>;
 	}
@@ -159,15 +179,26 @@ function formatTime( iso: string ): string {
 type SetFn = < K extends keyof Draft >( key: K, value: Draft[ K ] ) => void;
 
 /** Search (retrieval) and Embeddings (embed_provider), saved with the other settings. */
-export function SearchRows( { s, set }: { s: Settings; set: SetFn } ) {
+export function SearchRows( { s, set, ix }: { s: Settings; set: SetFn; ix?: IndexStatus | null } ) {
+	// D6: whole mode can't be forced above auto's tested limit; the option is greyed out and says why.
+	const blocked = wholeBlocked( ix );
 	return (
 		<>
 			<Row label={ __( 'Search', 'flareo' ) } htmlFor="flareo-retrieval" hint={ __( 'Automatic sends the whole site when it fits in one prompt, else the best-matching sections.', 'flareo' ) }>
-				<select id="flareo-retrieval" className="field__select" value={ s.retrieval ?? 'auto' } onChange={ ( e ) => set( 'retrieval', e.target.value as Settings[ 'retrieval' ] ) }>
-					<option value="auto">{ __( 'Automatic (recommended)', 'flareo' ) }</option>
-					<option value="keyword">{ __( 'Keyword search only', 'flareo' ) }</option>
-					<option value="whole">{ __( 'Always the whole site', 'flareo' ) }</option>
-				</select>
+				<div className="stack stack--tight">
+					<select id="flareo-retrieval" className="field__select" value={ s.retrieval ?? 'auto' } aria-describedby={ blocked ? 'flareo-whole-why' : undefined } onChange={ ( e ) => set( 'retrieval', e.target.value as Settings[ 'retrieval' ] ) }>
+						<option value="auto">{ __( 'Automatic (recommended)', 'flareo' ) }</option>
+						<option value="keyword">{ __( 'Keyword search only', 'flareo' ) }</option>
+						<option value="whole" disabled={ blocked }>
+							{ blocked ? __( 'Always the whole site (too large)', 'flareo' ) : __( 'Always the whole site', 'flareo' ) }
+						</option>
+					</select>
+					{ blocked && ix && (
+						<p className="setting__note" id="flareo-whole-why">
+							{ wholeTooLarge( ix ) }
+						</p>
+					) }
+				</div>
 			</Row>
 			<Row label={ __( 'Embeddings', 'flareo' ) } htmlFor="flareo-embed" hint={ __( 'Matches questions by meaning, not just words. Your content is sent to this provider to build the index. "None" sends nothing for search.', 'flareo' ) }>
 				<select id="flareo-embed" className="field__select" value={ s.embed_provider ?? '' } onChange={ ( e ) => set( 'embed_provider', e.target.value as Settings[ 'embed_provider' ] ) }>
@@ -179,5 +210,48 @@ export function SearchRows( { s, set }: { s: Settings; set: SetFn } ) {
 				</select>
 			</Row>
 		</>
+	);
+}
+
+/**
+ * D11: Active entries past half the context budget never reach the prompt (the newest are left out). Says how many,
+ * and lists them, each opening its edit drawer. Strings: SMM 06-stage1-strings.md §3.
+ */
+export function LeftOutNotice( { ix, onEdit }: { ix: IndexStatus | null; onEdit: ( id: number ) => void } ) {
+	const left = ix?.kb_left_out ?? [];
+	if ( ! left.length ) return null;
+	return (
+		<Notice kind="warning">
+			<p>
+				{ sprintf(
+					/* translators: %d: number of knowledge entries. */
+					_n(
+						'%d entry is left out because your knowledge base is over its size limit, so the bot can\'t use it. Shorten entries or move some to Draft.',
+						'%d entries are left out because your knowledge base is over its size limit, so the bot can\'t use them. Shorten entries or move some to Draft.',
+						left.length,
+						'flareo'
+					),
+					left.length
+				) }
+			</p>
+			<p className="left-out__head" id="flareo-left-out">
+				<strong>{ __( 'Left out: over the size limit', 'flareo' ) }</strong>
+			</p>
+			<ul className="left-out__list" aria-labelledby="flareo-left-out">
+				{ left.map( ( e ) => (
+					<li key={ e.id }>
+						<a
+							href={ `?page=flareo-knowledge&edit=${ e.id }` }
+							onClick={ ( ev ) => {
+								ev.preventDefault();
+								onEdit( e.id );
+							} }
+						>
+							{ e.title || __( '(no title)', 'flareo' ) }
+						</a>
+					</li>
+				) ) }
+			</ul>
+		</Notice>
 	);
 }

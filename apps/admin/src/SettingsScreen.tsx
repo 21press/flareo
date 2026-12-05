@@ -516,7 +516,7 @@ function AgentTab( { data, s, set, draft, dirty, realAi, setRealAi }: TabProps )
 						) ) }
 					</div>
 				</Row>
-				<SearchRows s={ s } set={ set } />
+				<SearchRows s={ s } set={ set } ix={ data.index } />
 				<Row label={ __( 'Index', 'flareo' ) } hint={ createInterpolateElement( __( 'Details on the <a>Knowledge</a> screen.', 'flareo' ), { a: <a href={ adminPage( 'flareo-knowledge' ) } /> } ) }>
 					<IndexPanel initial={ data.index } provider={ s.provider } compact />
 				</Row>

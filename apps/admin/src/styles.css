@@ -421,3 +421,18 @@ html[data-theme="dark"] body.wp-admin #wpfooter {
 	white-space: nowrap;
 	cursor: default;
 }
+
+/* D11: the knowledge entries left out of the prompt, under the warning that counts them. */
+.flareo-admin.flareo-admin .notice .left-out__head {
+	margin-top: var(--space-sm);
+}
+
+.flareo-admin.flareo-admin .left-out__list {
+	margin: var(--space-xs) 0 0;
+	padding-left: var(--space-lg);
+	list-style: disc;
+}
+
+.flareo-admin.flareo-admin .left-out__list li + li {
+	margin-top: var(--space-xs);
+}

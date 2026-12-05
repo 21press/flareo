@@ -20,7 +20,7 @@ import {
 } from './knowledge-files';
 import type { KnowledgeEntry, KnowledgeImportResult, KnowledgeList } from './types';
 import { AppNotices, Drawer, Icon, LoadError, Modal, Notice, Shell, SkeletonRows, Spinner, Toast, Toggle, focusOpener } from './ui';
-import { IndexPanel } from './IndexStatus';
+import { IndexPanelView, LeftOutNotice, useIndexStatus } from './IndexStatus';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 type Status = 'all' | 'active' | 'draft';
@@ -66,6 +66,13 @@ export function KnowledgeScreen() {
 	const [ tick, setTick ] = useState( 0 );
 
 	const reload = useCallback( () => setTick( ( n ) => n + 1 ), [] );
+	// The index status is shared by the Search index card and the D11 left-out warning; it is read again after any
+	// change to the entries (saving, activating or deleting one changes what fits).
+	const ixState = useIndexStatus();
+	const ixReload = ixState.reload;
+	useEffect( () => {
+		if ( tick ) void ixReload();
+	}, [ tick ] );
 
 	useEffect( () => {
 		const params = new URLSearchParams( { status, search: query, page: String( page ), per_page: '20' } );
@@ -157,7 +164,7 @@ export function KnowledgeScreen() {
 						</h2>
 					</div>
 					<div className="card__body">
-						<IndexPanel provider="" />
+						<IndexPanelView state={ ixState } provider="" />
 					</div>
 				</section>
 				<section className="card card--flush">
@@ -183,6 +190,11 @@ export function KnowledgeScreen() {
 							</div>
 						) }
 					</div>
+					{ ( ixState.ix?.kb_left_out?.length ?? 0 ) > 0 && (
+						<div className="knowledge__notice">
+							<LeftOutNotice ix={ ixState.ix } onEdit={ ( id ) => setPanel( { kind: 'edit', id } ) } />
+						</div>
+					) }
 					<div className="knowledge__notice">
 						<Notice kind="warning">{ __( 'Active entries go to your AI provider with every question, whatever the search mode, and the bot can share anything in them with any visitor. Don\'t put passwords, internal contacts or anything private here.', 'flareo' ) }</Notice>
 					</div>
