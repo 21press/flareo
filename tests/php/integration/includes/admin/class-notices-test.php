@@ -162,6 +162,13 @@ final class Notices_Test extends Integration_Test_Case {
 		} finally {
 			$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
-		$this->assertMatchesRegularExpression( '/"notices":\[\{"id":"mail-failing","tone":"danger","text":"The last 3 emails failed to send/', $before );
+		// The real build's own state may add `build-stale` (a checkout whose sources are newer than its
+		// build): look for this test's notice among them, not at a fixed position.
+		$this->assertSame( 1, preg_match( '/window\.FlareoAdmin=(\{.*\});/s', $before, $m ) );
+		$boot = json_decode( $m[1], true );
+		$mail = array_values( array_filter( (array) $boot['notices'], static fn( array $n ): bool => 'mail-failing' === $n['id'] ) );
+		$this->assertCount( 1, $mail );
+		$this->assertSame( 'danger', $mail[0]['tone'] );
+		$this->assertStringStartsWith( 'The last 3 emails failed to send', $mail[0]['text'] );
 	}
 }

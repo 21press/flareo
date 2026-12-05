@@ -107,6 +107,7 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 	public function test_a_stale_build_prints_its_notice_in_the_frame_outside_the_app_root(): void {
 		$stamp  = P21_FLAREO_DIR . '/build/version.txt';
 		$before = is_readable( $stamp ) ? (string) file_get_contents( $stamp ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Test fixture.
+		$mtime  = null === $before ? 0 : (int) filemtime( $stamp ); // Put back too: a fresh mtime would make a stale checkout look built for the rest of the run.
 		file_put_contents( $stamp, "0.0.1 test\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
 		try {
 			$_GET['page'] = Admin_Page::SLUG;
@@ -115,7 +116,13 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 			$html = (string) ob_get_clean();
 			unset( $_GET['page'] );
 		} finally {
-			null === $before ? unlink( $stamp ) : file_put_contents( $stamp, $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPress.WP.AlternativeFunctions.unlink_unlink -- Test fixture.
+			if ( null === $before ) {
+				unlink( $stamp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Test fixture.
+			} else {
+				file_put_contents( $stamp, $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+				touch( $stamp, $mtime ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- Test fixture.
+				clearstatcache( true, $stamp );
+			}
 		}
 		$notice = strpos( $html, 'id="flareo-build-notice"' );
 		$root   = strpos( $html, 'id="flareo-admin"' );
