@@ -37,6 +37,8 @@ p,h2{margin:0}
 .flareo-header__btn svg{width:18px;height:18px}
 
 .flareo-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 14px;display:flex;flex-direction:column;gap:12px}
+.flareo-body{-webkit-mask-image:linear-gradient(transparent,#000 10px);mask-image:linear-gradient(transparent,#000 10px)}
+[data-view=home] .flareo-body{-webkit-mask-image:none;mask-image:none}
 [data-view=home] .flareo-body{padding:0 0 14px;gap:8px}
 .flareo-center{align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px}
 .flareo-log{display:flex;flex-direction:column;gap:12px;margin-top:auto}

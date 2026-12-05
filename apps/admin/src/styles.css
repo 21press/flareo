@@ -97,7 +97,6 @@ body:has(#flareo-admin .flareo-admin[data-theme="light"]) { background: #F4F1E8;
 .flareo-admin.flareo-admin .usage__caption { padding-bottom: 6px; text-align: start; font-weight: 600; }
 .flareo-admin.flareo-admin :is(.usage__table .table, .usage__models) { width: 100%; }
 .flareo-admin.flareo-admin .usage__table .disclosure__body { max-height: 320px; overflow: auto; padding-inline-start: 0; }
-.flareo-admin.flareo-admin .stat__value--small { font-size: 18px; }
 .flareo-admin.flareo-admin .placement__types { margin: 8px 0 0; padding: 0; padding-inline-start: 30px; border: 0; }
 .flareo-admin.flareo-admin .placement__types legend { margin-bottom: 4px; padding: 0; }
 .flareo-admin.flareo-admin .field__message--warning { padding-inline-start: 8px; border-inline-start: 3px solid var(--flareo-a-warning); color: var(--flareo-a-ink); }

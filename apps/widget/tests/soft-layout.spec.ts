@@ -104,11 +104,13 @@ test('/config offset_x 0 docks the tab, more floats it (data-float follows the s
 	await launcher(page).click();
 	await expect(panel(page)).toBeVisible();
 	await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-float', /.*/);
-	await page.evaluate(() => sessionStorage.clear());
-	await page.goto('/?s=floatcfg');
-	await launcher(page).click();
-	await expect(panel(page)).toBeVisible();
-	await expect(page.locator('flareo-chat')).toHaveAttribute('data-float', '');
+	// A fresh tab (its own sessionStorage): clearing it here raced the open panel's state, which is saved again in
+	// an effect, so the next page restored the panel open and the click closed it (a flake on CI).
+	const p2 = await page.context().newPage();
+	await p2.goto('/?s=floatcfg');
+	await launcher(p2).click();
+	await expect(panel(p2)).toBeVisible();
+	await expect(p2.locator('flareo-chat')).toHaveAttribute('data-float', '');
 });
 
 test('Windows forced colours: the tab, teaser, panel and its controls keep visible borders @mobile', async ({ page, browserName }) => {
@@ -142,4 +144,21 @@ test('Windows forced colours: the tab, teaser, panel and its controls keep visib
 		return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 1;
 	});
 	expect(ring).toBe(true);
+});
+
+test('DSGN R5 1a: no hard line under the header; the chat log fades in its top 10 px, home has no fade @mobile', async ({ page }) => {
+	await page.goto('/?s=ok');
+	await launcher(page).click();
+	await expect(panel(page)).toBeVisible();
+	const mask = () => page.evaluate(() => {
+		const b = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-body') as HTMLElement;
+		const cs = getComputedStyle(b);
+		return (cs.maskImage || (cs as any).webkitMaskImage || 'none') + ' | pad ' + cs.paddingTop;
+	});
+	expect(await mask()).toMatch(/^none/); // home: the hero reaches the top
+	await page.locator('.flareo-option--bot').click();
+	await expect(page.locator('.flareo-log .flareo-msg--intro')).toBeVisible();
+	const m = await mask();
+	expect(m).toMatch(/linear-gradient\((transparent|rgba\(0, 0, 0, 0\)), .*10px\)/);
+	expect(m).toMatch(/pad 10px$/); // the fade sits in the padding: nothing at rest is faded
 });
