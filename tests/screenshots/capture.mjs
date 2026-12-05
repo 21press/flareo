@@ -24,10 +24,10 @@ const W = 1280;
 const H = 800;
 const SCALE = 1.5;
 /** The one scale for the composites (4 and 5): three chat panels fit 1280 px with 48 px sides. */
-const K = 0.91;
+const K = 0.8; // 1.0: the panel is 400 px wide; 5's two admin cards fit side by side
 const BACKDROP = '#f0f0f1';
-/** Room around a chat panel for its shadow. */
-const SHADOW = 60;
+/** Room around a chat panel for its whole shadow (1.0: 0 30px 70px). */
+const SHADOW = 110;
 const only = process.env.ONLY ? process.env.ONLY.split( ',' ) : null;
 const want = ( n ) => ! only || only.includes( String( n ) );
 mkdirSync( out, { recursive: true } );
@@ -37,7 +37,7 @@ const wp = ( ...args ) => execFileSync( 'npx', [ 'wp-env', '--config=tests/env/w
 const setting = ( json ) => wp( 'eval', `$r = P21\\Flareo\\Settings::update( json_decode( '${ json }', true ) ); if ( is_wp_error( $r ) ) { echo $r->get_error_message(); exit( 1 ); }` );
 
 const browser = await chromium.launch( { args: [ `--host-resolver-rules=MAP acme.example 127.0.0.1:${ port }` ] } );
-const context = ( scheme = 'light', width = W ) => browser.newContext( { viewport: { width, height: H }, deviceScaleFactor: SCALE, colorScheme: scheme, reducedMotion: 'reduce' } );
+const context = ( scheme = 'light', width = W, height = H ) => browser.newContext( { viewport: { width, height }, deviceScaleFactor: SCALE, colorScheme: scheme, reducedMotion: 'reduce' } );
 
 async function login( ctx ) {
 	const page = await ctx.newPage();
@@ -45,7 +45,12 @@ async function login( ctx ) {
 	await page.fill( '#user_login', 'admin' );
 	await page.fill( '#user_pass', 'password' );
 	await Promise.all( [ page.waitForNavigation(), page.click( '#wp-submit' ) ] );
-	// Freemius's opt-in notice is dismissible ("Dismiss", as an admin would): dismissed, so it is out of frame.
+	// A fresh site: the admin skips the usage-data opt-in, as most do (outbound HTTP is off on this site, so the
+	// SDK sends nothing). Without it the SDK's "one step away" notice sits on Flareo's screens.
+	await page.goto( `${ base }/wp-admin/admin.php?page=flareo&flareo-optin=1`, { waitUntil: 'networkidle' } );
+	const skip = page.locator( '#skip_activation' );
+	if ( await skip.count() ) await Promise.all( [ page.waitForNavigation(), skip.click() ] );
+	// Freemius's other notices are dismissible ("Dismiss", as an admin would): dismissed, so they are out of frame.
 	await page.goto( `${ base }/wp-admin/admin.php?page=flareo`, { waitUntil: 'networkidle' } );
 	for ( const n of await page.locator( '.fs-notice .fs-close' ).all() ) {
 		await Promise.all( [ page.waitForResponse( ( r ) => r.url().includes( 'admin-ajax.php' ) ), n.click() ] );
@@ -126,11 +131,11 @@ async function shot( page, file ) {
 }
 
 /** Render a 1280×800 composite page (on the backdrop, flex-centred) and save it. */
-async function compose( file, body, css ) {
+async function compose( file, body, css, bg = BACKDROP ) {
 	const ctx = await context();
 	const page = await ctx.newPage();
 	await page.setContent( `<!doctype html><html><head><style>
-		body{margin:0;width:${ W }px;height:${ H }px;background:${ BACKDROP };font:500 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#3c434a;display:flex;align-items:center;justify-content:center;gap:24px}
+		body{margin:0;width:${ W }px;height:${ H }px;background:${ bg };font:500 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#3c434a;display:flex;align-items:center;justify-content:center;gap:24px}
 		img{display:block}
 		${ css }
 	</style></head><body>${ body }</body></html>` );
@@ -162,17 +167,24 @@ try {
 			[ '#0f766e', 'light', 'Your brand colour', BACKDROP ],
 		] ) {
 			setting( `{"scheme":"${ scheme }","color_light":"${ brand }"}` );
-			const ctx = await context( scheme );
+			// A taller page, and the panel moved in from the corner (framing only), so no edge cuts its shadow.
+			const ctx = await context( scheme, W, 1000 );
 			const page = await ctx.newPage();
 			await ask( page, '/order-tracking/', [ 'Where can I find the tracking link for my order?' ] );
+			await page.locator( 'flareo-chat' ).evaluate( ( h ) => {
+				const st = document.createElement( 'style' );
+				st.textContent = '.flareo-panel{inset-inline-end:160px!important;bottom:160px!important;animation:none!important}';
+				h.shadowRoot.append( st );
+			} );
+			await page.waitForTimeout( 200 );
 			// The panel alone on a transparent page, with room for its whole shadow; the launcher is left out.
 			await page.addStyleTag( { content: 'html,body{background:transparent!important}.wp-site-blocks{visibility:hidden!important}' } );
 			await page.locator( 'flareo-chat .flareo-launcher' ).evaluate( ( el ) => ( el.style.visibility = 'hidden' ) );
 			const pb = await page.locator( 'flareo-chat .flareo-panel' ).boundingBox();
-			// The panel sits 24 px from the right edge: the shadow room is cut to the viewport there.
-			const x = Math.max( 0, pb.x - SHADOW );
-			const y = Math.max( 0, pb.y - SHADOW );
-			const clip = { x, y, width: Math.min( W, pb.x + pb.width + SHADOW ) - x, height: Math.min( H, pb.y + pb.height + SHADOW ) - y };
+			const x = pb.x - SHADOW;
+			const y = pb.y - SHADOW;
+			if ( x < 0 || y < 0 || pb.x + pb.width + SHADOW > W || pb.y + pb.height + SHADOW > 1000 ) throw new Error( `4 (${ label }): the shadow room leaves the page` );
+			const clip = { x, y, width: pb.width + 2 * SHADOW, height: pb.height + 2 * SHADOW };
 			cells.push( { png: await page.screenshot( { clip, omitBackground: true } ), w: pb.width, h: pb.height, dx: pb.x - x, dy: pb.y - y, cw: clip.width, label, dark: bg !== BACKDROP } );
 			await ctx.close();
 		}
@@ -216,10 +228,15 @@ try {
 		const page = await login( ctx );
 		await admin( page, 'page=flareo#agent' );
 		await noFreemius( page, 'usage' );
-		const u = await page.locator( 'div.setting', { hasText: 'Usage (estimate)' } ).first().locator( '.setting__control' ).evaluate( ( e ) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + window.scrollY, width: r.width, height: r.height }; } );
+		// The period and metric switches, the three totals and the chart; not the numbers table under it.
+		const u = await page.locator( '.usage' ).first().evaluate( ( e ) => {
+			const r = e.getBoundingClientRect();
+			const c = e.querySelector( '.usage__chart' ).getBoundingClientRect();
+			return { x: r.left, y: r.top + window.scrollY, width: r.width, height: c.bottom - r.top };
+		} );
 		const usage = await page.screenshot( { fullPage: true, clip: u } );
-		const pad = 24;
-		const title = 40;
+		const pad = 20; // the admin card's padding
+		const title = 36;
 		const cardH = u.height + 2 * pad + title;
 
 		await admin( page, 'page=flareo-conversations' );
@@ -228,7 +245,7 @@ try {
 			const r = card.getBoundingClientRect();
 			const top = r.top + window.scrollY;
 			const rows = [ ...card.querySelectorAll( 'tbody tr' ) ].map( ( tr ) => tr.getBoundingClientRect().bottom + window.scrollY - top ).filter( ( b ) => b <= max - 2 );
-			return { x: r.left + 1, y: top + 1, width: r.width - 2, height: Math.max( ...rows ) - 1 };
+			return { x: r.left, y: top, width: r.width, height: Math.max( ...rows ) };
 		}, cardH );
 		const list = await page.screenshot( { fullPage: true, clip: l } );
 		await ctx.close();
@@ -236,8 +253,10 @@ try {
 			'screenshot-5.png',
 			`<div class="card" style="width:${ l.width * K }px;height:${ cardH * K }px"><img style="width:${ l.width * K }px;height:${ l.height * K }px" src="${ png64( list ) }" alt=""></div>` +
 				`<div class="card" style="width:${ ( u.width + 2 * pad ) * K }px;height:${ cardH * K }px;padding:${ pad * K }px;box-sizing:border-box"><h2 style="height:${ title * K }px">Usage (estimate)</h2><img style="width:${ u.width * K }px;height:${ u.height * K }px" src="${ png64( usage ) }" alt=""></div>`,
-			`.card{background:#fff;border:1px solid #dcdcde;border-radius:${ 8 * K }px;overflow:hidden;box-sizing:content-box}
-			.card h2{margin:0;font:600 ${ 15 * K }px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d2327}`
+			// The admin's own canvas and card (base.css): white, 16 px corners, no border.
+			`.card{background:#fff;border-radius:${ 16 * K }px;overflow:hidden;box-sizing:content-box}
+			.card h2{margin:0;font:600 ${ 15 * K }px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#141b3c}`,
+			'#f4f1e8'
 		);
 	}
 

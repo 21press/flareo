@@ -104,11 +104,13 @@ test('/config offset_x 0 docks the tab, more floats it (data-float follows the s
 	await launcher(page).click();
 	await expect(panel(page)).toBeVisible();
 	await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-float', /.*/);
-	await page.evaluate(() => sessionStorage.clear());
-	await page.goto('/?s=floatcfg');
-	await launcher(page).click();
-	await expect(panel(page)).toBeVisible();
-	await expect(page.locator('flareo-chat')).toHaveAttribute('data-float', '');
+	// A fresh tab (its own sessionStorage): clearing it here raced the open panel's state, which is saved again in
+	// an effect, so the next page restored the panel open and the click closed it (a flake on CI).
+	const p2 = await page.context().newPage();
+	await p2.goto('/?s=floatcfg');
+	await launcher(p2).click();
+	await expect(panel(p2)).toBeVisible();
+	await expect(p2.locator('flareo-chat')).toHaveAttribute('data-float', '');
 });
 
 test('Windows forced colours: the tab, teaser, panel and its controls keep visible borders @mobile', async ({ page, browserName }) => {
