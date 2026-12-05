@@ -2,7 +2,7 @@
 
 Flareo AI's history starts here. Flareo 0.5.0 and earlier were a different plugin (confetti effects); their code is in this repository's git history.
 
-## 1.0.0-rc.2 (release candidate, 2026-12-05; never deployed to WordPress.org)
+## 1.0.0 (2026-12-05)
 
 **Since 1.0.0-rc.1**
 - Freemius opt-in (audit F1): the return link from the opt-in is accepted only with a single-use, 15-minute state that this user's opt-in screen created, plus the SDK's own nonce. A forged or replayed link goes back to the opt-in screen with a notice, and the Freemius SDK never sees it. The guard acts only on requests the SDK installs from.

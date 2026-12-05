@@ -2,10 +2,13 @@
 // provider: no key, no outside call.
 //   npx wp-env --config=tests/env/wp-env.json run cli wp eval-file wp-content/plugins/flareo/tests/screenshots/seed.php
 //   node tests/screenshots/capture.mjs [outDir=.wordpress-org]
-// Env: WP_PORT (default 8899), WPENV_ROOT (the checkout wp-env runs from; default this one), ONLY=1,3 (some shots).
+// Env: WP_PORT (default 8899), WPENV_ROOT (the checkout wp-env runs from; default this one), ONLY=1,3 (some shots),
+// CHAT_PROVIDER (default mock): the provider the chat shots (1, 4, 5) answer with. A real one (anthropic for the
+// listing) needs its key saved on the wp-env site beforehand and outbound HTTP opened to that host only; this
+// script never handles a key. Settings are set back to mock at the end either way.
 // The site is http://acme.example (seed.php), mapped to localhost:WP_PORT inside this Chromium only.
 // Same framing for all: 1280×800 CSS px at 1.5× → 1920×1200 PNG, no browser chrome. 1–3 are whole screens; 4 and 5
-// lay real crops at one scale within each shot (4 on #F0F0F1, 5 on the admin canvas), at least 48 px at the sides. Every answer is the test
+// lay real crops at one scale within each shot (4 on #F0F0F1, 5 on the admin canvas), at least 48 px at the sides. Every answer is the chat
 // provider's real output for the seeded pages; nothing in the plugin's UI is drawn in.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -158,11 +161,13 @@ async function compose( file, body, css, bg = BACKDROP ) {
 	await ctx.close();
 }
 
+const CHAT = process.env.CHAT_PROVIDER || 'mock';
+if ( ! /^[a-z]+$/.test( CHAT ) ) throw new Error( 'CHAT_PROVIDER: a provider id, such as anthropic.' );
 const png64 = ( b ) => `data:image/png;base64,${ b.toString( 'base64' ) }`;
 
 let lastFixture = 0;
 try {
-	setting( '{"provider":"mock","scheme":"auto","color_light":"","color_dark":""}' );
+	setting( `{"provider":"${ CHAT }","scheme":"auto","color_light":"","color_dark":""}` );
 	// The seeded month of chats; chats asked only for screenshot 4 are removed after it.
 	lastFixture = Number( wp( 'eval', 'global $wpdb; echo (int) $wpdb->get_var( "SELECT MAX(id) FROM " . P21\\Flareo\\Schema::conversations() );' ).trim() );
 
@@ -185,7 +190,9 @@ try {
 			setting( `{"scheme":"${ scheme }","color_light":"${ brand }"}` );
 			const ctx = await context( scheme, W, PH );
 			const page = await ctx.newPage();
-			await ask( page, '/order-tracking/', [ 'Where can I find the tracking link for my order?' ] );
+			// Asked from the Canada page, like shot 1 (the page is hidden here). From the tracking page itself, Haiku 5.5
+			// at times ends a cited answer with the not-in-docs marker, and the panel adds the hand-off card (filed to ARCH).
+			await ask( page, '/shipping-to-canada/', [ 'Where can I find the tracking link for my order?' ] );
 			await page.locator( '#flareo-q' ).fill( 'Do you ship to Canada?' );
 			await page.locator( '#flareo-q' ).blur();
 			await page.addStyleTag( { content: `html,body{background:${ BACKDROP }!important}.wp-site-blocks{visibility:hidden!important}` } );
