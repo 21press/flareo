@@ -472,6 +472,8 @@ final class Index_Test extends Integration_Test_Case {
 			$wpdb->query( "INSERT INTO {$table} (source_type, source_id, post_type, idx, url, title, heading, content, tokens, hash, indexed_at) VALUES " . implode( ',', $values ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 		}
 		Chunks::replace( 'post', 990021, array( self::row( 'AI tools', '', 'Use AI to draft replies.' ) ) );
+		Chunks::replace( 'post', 990022, array( self::row( 'Using AI well', '', 'Tips.' ) ) );
+		Chunks::replace( 'post', 990023, array( self::row( 'Painting', '', 'Mentions ai only in the body.' ) ) );
 		$this->assertGreaterThan( \P21\Flareo\Knowledge\Index::SCAN_CEILING, Chunks::counts()['chunks'] );
 
 		$scans = array();
@@ -486,7 +488,9 @@ final class Index_Test extends Integration_Test_Case {
 			$ranked = Search::keyword( 'AI?', 10 );
 			$this->assertSame( 'short_terms', Search::$last['fallback'] ?? '' );
 			$this->assertTrue( Search::$last['fallback_bounded'] ?? false );
-			$this->assertSame( 'AI tools', Chunks::get( array( (int) array_key_first( $ranked ) ) )[ (int) array_key_first( $ranked ) ]['title'] ?? '', 'the title match is still found' );
+			$titles = array_column( Chunks::get( array_keys( $ranked ) ), 'title' );
+			sort( $titles );
+			$this->assertSame( array( 'AI tools', 'Using AI well' ), $titles, 'title words starting with "ai" (first word or not); not "Painting", nor body-only mentions' );
 			$this->assertSame( array(), Search::keyword( 'zqxv', 10 ), 'a made-up word' );
 			$this->assertSame( 'no_rows', Search::$last['fallback'] ?? '' );
 			$this->assertTrue( Search::$last['fallback_bounded'] ?? false );
