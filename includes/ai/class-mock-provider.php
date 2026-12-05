@@ -62,20 +62,20 @@ final class Mock_Provider implements Streaming_Provider {
 		$cite = null !== $best && '' !== (string) ( $best['n'] ?? '' ) ? ' [' . (int) $best['n'] . ']' : '';
 
 		if ( Answerer::asks_for_human( $question ) ) {
-			$text = "I can connect you with the team: they reply by email.\n\n_Test provider: no AI was used._\n" . Answerer::HUMAN_REQUESTED;
+			$text = "I can connect you with the team: they reply by email.\n\nTest provider: no AI was used.\n" . Answerer::HUMAN_REQUESTED;
 		} elseif ( null === $best || $score < 3.0 ) {
-			$text = "[[NOT_IN_DOCS]]I don't know: I could not find that in the docs. Would you like to talk to a human?\n\n_Test provider: no AI was used._";
+			$text = "[[NOT_IN_DOCS]]I don't know: I could not find that in the docs. Would you like to talk to a human?\n\nTest provider: no AI was used.";
 		} elseif ( str_starts_with( $best['id'], 'kb-' ) ) {
 			// A knowledge entry: quoted with no link (it has no URL), and listed in the sources marker.
 			$title   = html_entity_decode( $best['title'], ENT_QUOTES, 'UTF-8' );
 			$excerpt = mb_substr( trim( (string) preg_replace( "/\n{2,}/", "\n\n", (string) preg_replace( '/^#+ .*$/m', '', $best['text'] ) ) ), 0, 420 );
-			$text    = "From our notes on **{$title}**{$cite}:\n\n{$excerpt}\n\n_Test provider: no AI was used._\n[[SOURCES: {$best['id']}]]";
+			$text    = "From our notes on **{$title}**{$cite}:\n\n{$excerpt}\n\nTest provider: no AI was used.\n[[SOURCES: {$best['id']}]]";
 		} else {
 			$title   = html_entity_decode( $best['title'], ENT_QUOTES, 'UTF-8' );
 			$url     = html_entity_decode( $best['id'], ENT_QUOTES, 'UTF-8' );
 			$excerpt = trim( (string) preg_replace( '/^## .*$/m', '', $best['text'] ) );
 			$excerpt = mb_substr( (string) preg_replace( "/\n{2,}/", "\n\n", $excerpt ), 0, 420 );
-			$text    = "From **{$title}**{$cite}:\n\n{$excerpt}…\n\nRead more: [{$title}]({$url})\n\n_Test provider: no AI was used._";
+			$text    = "From **{$title}**{$cite}:\n\n{$excerpt}…\n\nRead more: [{$title}]({$url})\n\nTest provider: no AI was used.";
 		}
 		return new Answer(
 			$text,
