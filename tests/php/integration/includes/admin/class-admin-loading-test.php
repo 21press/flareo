@@ -66,12 +66,33 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 		$this->assertArrayHasKey( 'settings', $body );
 		$this->assertArrayHasKey( 'instructions_default', $body );
 		$this->assertArrayNotHasKey( 'anthropic_key_enc', $body['settings'], 'never a secret in the page' );
+		$this->assertArrayHasKey( 'providers', $data['/p21-flareo/v1/admin/providers']['body'], 'Connection loads with no request' );
+		$this->assertArrayHasKey( '/p21-flareo/v1/admin/usage', $data, 'the 30-day usage report too' );
+	}
+
+	public function test_inline_json_cannot_close_the_script_tag(): void {
+		$id = \P21\Flareo\Knowledge\Knowledge_Base::create( 'Script test', 'Before <!-- <script> after </script> & "quotes" \'apos\'', true );
+		$this->assertIsInt( $id );
+		$_GET['edit'] = (string) $id;
+		$scripts      = wp_scripts();
+		$scripts->registered['wp-api-fetch']->extra['after'] = array();
+		Admin_Page::enqueue( get_plugin_page_hookname( Admin_Page::KNOWLEDGE, Admin_Page::SLUG ) );
+		unset( $_GET['edit'] );
+		$after = implode( "\n", (array) $scripts->get_data( 'wp-api-fetch', 'after' ) );
+		$this->assertStringContainsString( '\u003C!-- \u003Cscript\u003E', $after, 'audit L1: hex-escaped' );
+		foreach ( array( '<!--', '<script', '</script', '"quotes"' ) as $raw ) {
+			$this->assertStringNotContainsString( $raw, $after );
+		}
+		$before = implode( "\n", (array) $scripts->get_data( 'flareo-admin', 'before' ) );
+		$this->assertStringContainsString( 'window.FlareoAdmin={', $before );
+		$this->assertStringNotContainsString( "'", $before, 'HEX flags on the boot data too' );
 	}
 
 	public function test_knowledge_and_conversations_preload_their_first_list_page(): void {
 		$knowledge = $this->preloaded( 'knowledge' );
 		$this->assertArrayHasKey( '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all', $knowledge );
 		$this->assertArrayHasKey( 'items', $knowledge['/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all']['body'] );
+		$this->assertArrayHasKey( 'kb_left_out', $knowledge['/p21-flareo/v1/admin/index/status']['body'], 'the index panel and D11 warning load with no request' );
 
 		$conversations = $this->preloaded( 'conversations' );
 		$this->assertArrayHasKey( '/p21-flareo/v1/admin/conversations?page=1&per_page=20&search=&status=', $conversations );
@@ -79,7 +100,8 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 	}
 
 	public function test_the_paths_match_what_the_app_asks_for(): void {
-		$this->assertSame( array( '/p21-flareo/v1/admin/settings' ), Admin_Page::preload_paths( 'settings' ) );
+		$this->assertSame( array( '/p21-flareo/v1/admin/settings', '/p21-flareo/v1/admin/providers', '/p21-flareo/v1/admin/usage' ), Admin_Page::preload_paths( 'settings' ) );
+		$this->assertSame( array( '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all', '/p21-flareo/v1/admin/index/status' ), Admin_Page::preload_paths( 'knowledge' ) );
 		$this->assertSame( array(), Admin_Page::preload_paths( 'unknown' ) );
 	}
 

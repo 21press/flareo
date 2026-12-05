@@ -9,12 +9,10 @@ declare( strict_types=1 );
 
 namespace P21\Flareo\Admin;
 
-use P21\Flareo\Plugin;
-
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Three screens: Settings and Knowledge (manage_options), and Conversations (p21_flareo_view_logs). Assets load
+ * Three screens: Settings, Knowledge and Conversations, all manage_options in 1.0 (audit L2). Assets load
  * only on these screens. React comes from WordPress (wp-element), never bundled.
  */
 final class Admin_Page {
@@ -43,25 +41,20 @@ final class Admin_Page {
 	 * The menu.
 	 */
 	public static function menu(): void {
-		$cap = current_user_can( 'manage_options' ) ? 'manage_options' : Plugin::CAP_VIEW;
+		// 1.0: every screen is manage_options (contract C2, audit L2), as the REST routes behind them.
 		add_menu_page(
 			__( 'Flareo AI', 'flareo' ),
 			__( 'Flareo AI', 'flareo' ),
-			$cap,
-			current_user_can( 'manage_options' ) ? self::SLUG : self::CONVERSATIONS,
+			'manage_options',
+			self::SLUG,
 			array( self::class, 'render' ),
 			Bot_Icon::menu_icon(), // The Flareo AI mark, tinted by wp-admin.
 			81
 		);
-		if ( current_user_can( 'manage_options' ) ) {
-			self::$screens['settings'] = (string) add_submenu_page( self::SLUG, __( 'Flareo AI settings', 'flareo' ), __( 'Settings', 'flareo' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
-			$parent                    = self::SLUG;
-			// §7.6: between Settings and Conversations, as in the design mockup.
-			self::$screens['knowledge'] = (string) add_submenu_page( self::SLUG, __( 'Knowledge', 'flareo' ), __( 'Knowledge', 'flareo' ), 'manage_options', self::KNOWLEDGE, array( self::class, 'render' ) );
-		} else {
-			$parent = self::CONVERSATIONS;
-		}
-		self::$screens['conversations'] = (string) add_submenu_page( $parent, __( 'Conversations', 'flareo' ), __( 'Conversations', 'flareo' ), Plugin::CAP_VIEW, self::CONVERSATIONS, array( self::class, 'render' ) );
+		self::$screens['settings'] = (string) add_submenu_page( self::SLUG, __( 'Flareo AI settings', 'flareo' ), __( 'Settings', 'flareo' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
+		// §7.6: between Settings and Conversations, as in the design mockup.
+		self::$screens['knowledge']     = (string) add_submenu_page( self::SLUG, __( 'Knowledge', 'flareo' ), __( 'Knowledge', 'flareo' ), 'manage_options', self::KNOWLEDGE, array( self::class, 'render' ) );
+		self::$screens['conversations'] = (string) add_submenu_page( self::SLUG, __( 'Conversations', 'flareo' ), __( 'Conversations', 'flareo' ), 'manage_options', self::CONVERSATIONS, array( self::class, 'render' ) );
 	}
 
 	/**
@@ -178,7 +171,7 @@ final class Admin_Page {
 	private static function frame_script(): void {
 		$script = sprintf(
 			'(function(){var r=document.getElementById("flareo-admin");if(!r)return;var b=document.getElementById("flareo-build-notice");var t="light";try{if(localStorage.getItem("flareo-admin-theme")==="dark")t="dark";}catch(e){}var s=r.querySelector(".flareo-admin");if(s)s.setAttribute("data-theme",t);if(b)b.setAttribute("data-theme",t);if(b&&b.firstElementChild){var n=b.firstElementChild,p=function(){var y=r.querySelector(".plugin__body");if(y){if(n.parentNode!==y)y.insertBefore(n,y.firstChild);}else if(n.parentNode!==b){b.appendChild(n);}};new MutationObserver(p).observe(r,{childList:true,subtree:true});p();}setTimeout(function(){if(!r.dataset.mounted){r.innerHTML=%1$s;}},%2$d);})();',
-			wp_json_encode( self::failed_notice() ),
+			wp_json_encode( self::failed_notice(), \P21\Flareo\Widget::INLINE_JSON ),
 			self::APP_START_TIMEOUT
 		);
 		wp_print_inline_script_tag( $script, array( 'id' => 'flareo-admin-frame' ) );
@@ -194,9 +187,10 @@ final class Admin_Page {
 	public static function preload_paths( string $screen ): array {
 		switch ( $screen ) {
 			case 'settings':
-				return array( '/p21-flareo/v1/admin/settings' );
+				// The provider list (Connection) and the 30-day usage report (Pricing and cost) load with the screen.
+				return array( '/p21-flareo/v1/admin/settings', '/p21-flareo/v1/admin/providers', '/p21-flareo/v1/admin/usage' );
 			case 'knowledge':
-				$paths = array( '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all' );
+				$paths = array( '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all', '/p21-flareo/v1/admin/index/status' );
 				$edit  = isset( $_GET['edit'] ) ? absint( $_GET['edit'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Which entry the drawer opens; no action.
 				if ( $edit ) {
 					$paths[] = '/p21-flareo/v1/admin/knowledge/' . $edit;
@@ -240,7 +234,7 @@ final class Admin_Page {
 		if ( $preload ) {
 			wp_add_inline_script(
 				'wp-api-fetch',
-				sprintf( 'wp.apiFetch.use( wp.apiFetch.createPreloadingMiddleware( %s ) );', wp_json_encode( array_reduce( $preload, 'rest_preload_api_request', array() ) ) ),
+				sprintf( 'wp.apiFetch.use( wp.apiFetch.createPreloadingMiddleware( %s ) );', wp_json_encode( array_reduce( $preload, 'rest_preload_api_request', array() ), \P21\Flareo\Widget::INLINE_JSON ) ),
 				'after'
 			);
 		}
@@ -257,7 +251,8 @@ final class Admin_Page {
 					'botName'    => \P21\Flareo\Settings::bot_name(), // The AI's label in transcripts (no hard-coded name, 0.2.1).
 					'widgetI18n' => (object) \P21\Flareo\Widget_Strings::translated(), // The live preview's chat box strings (§19.3).
 					'notices'    => Notices::for_screen( (string) array_search( $hook, self::$screens, true ) ), // Shown in the content column, not by admin_notices (0.2.5).
-				)
+				),
+				\P21\Flareo\Widget::INLINE_JSON
 			) . ';',
 			'before'
 		);
