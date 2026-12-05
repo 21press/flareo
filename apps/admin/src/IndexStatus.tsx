@@ -1,7 +1,7 @@
 /**
- * A7: the knowledge index (rest-v1 §3.1–3.2). Which search the agent uses (whole site, hybrid or keyword) and why,
+ * A7: the knowledge index (rest-v1 §3.1–3.2). Which search the chatbot uses (whole site, hybrid or keyword) and why,
  * the embedding progress while a rebuild runs (polled every 3 s, only while it runs), and "Rebuild now". Shown on the
- * Knowledge screen, with a short version in Settings → AI agent → Knowledge. The search settings (`retrieval`,
+ * Knowledge screen, with a short version in Settings → Chatbot → Knowledge. The search settings (`retrieval`,
  * `embed_provider`) are in Settings, next to it.
  */
 import { useEffect, useRef, useState } from 'react';

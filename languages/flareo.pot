@@ -92,7 +92,6 @@ msgid "Chat box"
 msgstr ""
 
 #: includes/admin/class-admin-page.php:136
-#: build/admin/admin.js:4133
 msgid "AI agent"
 msgstr ""
 
@@ -102,8 +101,6 @@ msgid "Human support"
 msgstr ""
 
 #: includes/admin/class-admin-page.php:140
-#: build/admin/admin.js:4267
-#: build/admin/admin.js:6233
 msgid "The chat box on your site: an AI agent that answers from your content, and your team for the rest."
 msgstr ""
 
@@ -113,7 +110,6 @@ msgid "Loading settings"
 msgstr ""
 
 #: includes/admin/class-admin-page.php:146
-#: build/admin/admin.js:1690
 msgid "Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files."
 msgstr ""
 
@@ -586,16 +582,16 @@ msgid "Ask something else…"
 msgstr ""
 
 #: includes/class-widget-strings.php:57
-msgid "Assistant unavailable"
-msgstr ""
-
-#: includes/class-widget-strings.php:58
 #: build/admin/admin.js:3093
 msgid "Back"
 msgstr ""
 
-#: includes/class-widget-strings.php:59
+#: includes/class-widget-strings.php:58
 msgid "Back to start"
+msgstr ""
+
+#: includes/class-widget-strings.php:59
+msgid "Chatbot unavailable"
 msgstr ""
 
 #: includes/class-widget-strings.php:60
@@ -855,11 +851,11 @@ msgstr ""
 
 #. translators: %s: list of names.
 #: includes/class-widget-strings.php:119
-msgid "The assistant is unavailable right now"
+msgid "The chatbot is unavailable right now"
 msgstr ""
 
 #: includes/class-widget-strings.php:120
-msgid "The assistant is writing an answer"
+msgid "The chatbot is writing an answer"
 msgstr ""
 
 #: includes/class-widget-strings.php:121
@@ -893,7 +889,7 @@ msgid "This chat has ended."
 msgstr ""
 
 #: includes/class-widget-strings.php:128
-msgid "This is a preview, so nothing was sent. On your site, the agent answers from your content here."
+msgid "This is a preview, so nothing was sent. On your site, the chatbot answers from your content here."
 msgstr ""
 
 #: includes/class-widget-strings.php:129
@@ -1794,7 +1790,8 @@ msgid "Retry send"
 msgstr ""
 
 #: build/admin/admin.js:1107
-msgid "Agent"
+#: build/admin/admin.js:4133
+msgid "Chatbot"
 msgstr ""
 
 #: build/admin/admin.js:1109
@@ -2094,6 +2091,10 @@ msgstr[1] ""
 msgid "Search index"
 msgstr ""
 
+#: build/admin/admin.js:1690
+msgid "Notes the chatbot reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files."
+msgstr ""
+
 #: build/admin/admin.js:1701
 #: build/admin/admin.js:1775
 #: build/admin/admin.js:2462
@@ -2116,7 +2117,7 @@ msgid "No knowledge yet"
 msgstr ""
 
 #: build/admin/admin.js:1764
-msgid "Add what the agent should know that your site pages do not say: prices, policies, opening hours. Write an entry, or import the .md files you already have."
+msgid "Add what the chatbot should know that your site pages do not say: prices, policies, opening hours. Write an entry, or import the .md files you already have."
 msgstr ""
 
 #: build/admin/admin.js:1830
@@ -2218,13 +2219,13 @@ msgstr ""
 
 #. translators: 1: number of active entries, 2: their word count, e.g. "1,200 words".
 #: build/admin/admin.js:2037
-msgid "The agent uses the %1$s active entry · %2$s"
-msgid_plural "The agent uses the %1$s active entries · %2$s"
+msgid "The chatbot uses the %1$s active entry · %2$s"
+msgid_plural "The chatbot uses the %1$s active entries · %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
 #: build/admin/admin.js:2037
-msgid "The agent uses no entries yet. Make one active to use it."
+msgid "The chatbot uses no entries yet. Make one active to use it."
 msgstr ""
 
 #: build/admin/admin.js:2046
@@ -2253,8 +2254,8 @@ msgid "Cancel"
 msgstr ""
 
 #: build/admin/admin.js:2126
-msgid "The agent stops using it at once. You cannot undo this. To keep it without using it, move it to draft."
-msgid_plural "The agent stops using them at once. You cannot undo this. To keep them without using them, move them to draft."
+msgid "The chatbot stops using it at once. You cannot undo this. To keep it without using it, move it to draft."
+msgid_plural "The chatbot stops using them at once. You cannot undo this. To keep them without using them, move them to draft."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -2281,7 +2282,7 @@ msgid "Keep the title under 200 characters."
 msgstr ""
 
 #: build/admin/admin.js:2196
-msgid "Write what the agent should know."
+msgid "Write what the chatbot should know."
 msgstr ""
 
 #: build/admin/admin.js:2197
@@ -2338,11 +2339,11 @@ msgid "Content"
 msgstr ""
 
 #: build/admin/admin.js:2322
-msgid "Write what the agent should know. Markdown works: # headings, lists, **bold**."
+msgid "Write what the chatbot should know. Markdown works: # headings, lists, **bold**."
 msgstr ""
 
 #: build/admin/admin.js:2335
-msgid "Markdown. The agent reads it as written."
+msgid "Markdown. The chatbot reads it as written."
 msgstr ""
 
 #: build/admin/admin.js:2335
@@ -2358,7 +2359,7 @@ msgid "The file's text replaces the content above. Check it, then save."
 msgstr ""
 
 #: build/admin/admin.js:2361
-msgid "The agent uses this entry"
+msgid "The chatbot uses this entry"
 msgstr ""
 
 #: build/admin/admin.js:2362
@@ -2508,7 +2509,7 @@ msgid "Connect the AI"
 msgstr ""
 
 #: build/admin/admin.js:2932
-msgid "The agent answers visitors with your AI provider. The key stays encrypted on this site."
+msgid "The chatbot answers visitors with your AI provider. The key stays encrypted on this site."
 msgstr ""
 
 #: build/admin/admin.js:2940
@@ -2560,11 +2561,11 @@ msgid "Stored encrypted. It is never shown again or sent to the browser."
 msgstr ""
 
 #: build/admin/admin.js:2990
-msgid "What should the agent answer from?"
+msgid "What should the chatbot answer from?"
 msgstr ""
 
 #: build/admin/admin.js:2993
-msgid "The agent only answers from the content you pick here."
+msgid "The chatbot only answers from the content you pick here."
 msgstr ""
 
 #. translators: 1: post type name, 2: number of published posts.
@@ -2886,7 +2887,7 @@ msgid "Monthly budget"
 msgstr ""
 
 #: build/admin/admin.js:3672
-msgid "When this month's estimate reaches it, the agent stops answering until the 1st (UTC); visitors can still email the team. 0 = no cap."
+msgid "When this month's estimate reaches it, the chatbot stops answering until the 1st (UTC); visitors can still email the team. 0 = no cap."
 msgstr ""
 
 #: build/admin/admin.js:3693
@@ -2908,7 +2909,7 @@ msgid "%1$s of %2$s (%3$s%%)"
 msgstr ""
 
 #: build/admin/admin.js:3738
-msgid "The budget is used up: the agent is off until the 1st. Raise the budget to turn it back on now."
+msgid "The budget is used up: the chatbot is off until the 1st. Raise the budget to turn it back on now."
 msgstr ""
 
 #: build/admin/admin.js:3741
@@ -3036,15 +3037,15 @@ msgid "The chosen provider is not available on this site."
 msgstr ""
 
 #: build/admin/admin.js:4099
-msgid "Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (AI agent → Knowledge)."
+msgid "Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (Chatbot → Knowledge)."
 msgstr ""
 
 #: build/admin/admin.js:4100
-msgid "The AI provider has no API key (AI agent → Connection)."
+msgid "The AI provider has no API key (Chatbot → Connection)."
 msgstr ""
 
 #: build/admin/admin.js:4106
-msgid "Assistant"
+msgid "Flareo mark"
 msgstr ""
 
 #: build/admin/admin.js:4110
@@ -3061,6 +3062,11 @@ msgstr ""
 
 #: build/admin/admin.js:4194
 msgid "Changes saved."
+msgstr ""
+
+#: build/admin/admin.js:4267
+#: build/admin/admin.js:6233
+msgid "The chat box on your site: a chatbot that answers from your content, and your team for the rest."
 msgstr ""
 
 #: build/admin/admin.js:4273
@@ -3405,11 +3411,11 @@ msgid "Reset to defaults"
 msgstr ""
 
 #: build/admin/admin.js:4816
-msgid "Visitors don't see the agent yet."
+msgid "Visitors don't see the chatbot yet."
 msgstr ""
 
 #: build/admin/admin.js:4820
-msgid "Until then the chat box offers only “Talk to a human”, so the agent's name and avatar don't show."
+msgid "Until then the chat box offers only “Talk to a human”, so the chatbot's name and avatar don't show."
 msgstr ""
 
 #: build/admin/admin.js:4826
@@ -3421,7 +3427,7 @@ msgid "Answer with AI"
 msgstr ""
 
 #: build/admin/admin.js:4829
-msgid "The agent answers visitors from your content."
+msgid "The chatbot answers visitors from your content."
 msgstr ""
 
 #: build/admin/admin.js:4836
@@ -3509,7 +3515,7 @@ msgid "Privacy line"
 msgstr ""
 
 #: build/admin/admin.js:4974
-msgid "In the texts: <bot/> is the agent's name, <product/> the site name, <days/> how long chats are kept."
+msgid "In the texts: <bot/> is the chatbot's name, <product/> the site name, <days/> how long chats are kept."
 msgstr ""
 
 #: build/admin/admin.js:4981
@@ -3521,7 +3527,7 @@ msgid "Pricing page"
 msgstr ""
 
 #: build/admin/admin.js:4985
-msgid "The agent links it for pricing and billing questions and offers a human. Empty: it always offers a person."
+msgid "The chatbot links it for pricing and billing questions and offers a human. Empty: it always offers a person."
 msgstr ""
 
 #: build/admin/admin.js:5008
@@ -3996,7 +4002,7 @@ msgid "Add the AI provider key"
 msgstr ""
 
 #: build/admin/admin.js:6020
-msgid "Choose what the agent answers from"
+msgid "Choose what the chatbot answers from"
 msgstr ""
 
 #. translators: %s: email address.
@@ -4058,7 +4064,7 @@ msgid "Default"
 msgstr ""
 
 #: build/admin/admin.js:6147
-msgid "Who the agent is, what it talks about, its tone, length and language. Plain text. You can use <bot/>, <product/> and <pricing/>; they are filled in for each answer."
+msgid "Who the chatbot is, what it talks about, its tone, length and language. Plain text. You can use <bot/>, <product/> and <pricing/>; they are filled in for each answer."
 msgstr ""
 
 #: build/admin/admin.js:6169

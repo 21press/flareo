@@ -1,4 +1,4 @@
-// Settings → AI agent → Instructions (plan v1.20 §7.7): the editable text with its badge, counter and reset, the
+// Settings → Chatbot → Instructions (plan v1.20 §7.7): the editable text with its badge, counter and reset, the
 // read-only system rules, and the live preview's "Try with real AI" switch. The built admin.js and widget.js run
 // against the in-memory mock (dev/mock-api.ts). FLAREO_SHOTS=<dir> also saves screenshots.
 import { expect, test, type Page } from '@playwright/test';

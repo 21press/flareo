@@ -20,15 +20,15 @@ const AI_STATUS: Record< string, string > = {
 	'': __( 'Answering from your content.', 'flareo' ),
 	ai_off: __( 'AI answers are switched off.', 'flareo' ),
 	provider_not_allowed: __( 'The chosen provider is not available on this site.', 'flareo' ),
-	no_sources: __( 'Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (AI agent → Knowledge).', 'flareo' ),
-	no_key: __( 'The AI provider has no API key (AI agent → Connection).', 'flareo' ),
+	no_sources: __( 'Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (Chatbot → Knowledge).', 'flareo' ),
+	no_key: __( 'The AI provider has no API key (Chatbot → Connection).', 'flareo' ),
 };
 
 type Tab = 'chat-box' | 'agent' | 'human';
 
 /** The bot's icon (§8.8): one setting (`launcher_icon`) for the launcher, the teaser, the cards, the chat and the menu. */
 const BOT_ICONS: { id: Exclude< NonNullable< Settings[ 'launcher_icon' ] >, 'image' >; label: string }[] = [
-	{ id: 'assistant', label: __( 'Assistant', 'flareo' ) },
+	{ id: 'assistant', label: __( 'Flareo mark', 'flareo' ) },
 	{ id: 'face', label: __( 'Bubble face', 'flareo' ) },
 	{ id: 'chat', label: __( 'Chat', 'flareo' ) },
 	{ id: 'sparkles', label: __( 'Sparkles', 'flareo' ) },
@@ -36,7 +36,7 @@ const BOT_ICONS: { id: Exclude< NonNullable< Settings[ 'launcher_icon' ] >, 'ima
 ];
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
 	{ id: 'chat-box', label: __( 'Chat box', 'flareo' ), icon: 'message-circle' },
-	{ id: 'agent', label: __( 'AI agent', 'flareo' ), icon: 'sparkles-2' },
+	{ id: 'agent', label: __( 'Chatbot', 'flareo' ), icon: 'sparkles-2' },
 	{ id: 'human', label: __( 'Human support', 'flareo' ), icon: 'headset' },
 ];
 
@@ -131,7 +131,7 @@ export function SettingsScreen() {
 							<div className="card__header">
 								<header className="page-header">
 									<h2 className="page-header__title">{ __( 'Settings', 'flareo' ) }</h2>
-									<p className="page-header__lead">{ __( 'The chat box on your site: an AI agent that answers from your content, and your team for the rest.', 'flareo' ) }</p>
+									<p className="page-header__lead">{ __( 'The chat box on your site: a chatbot that answers from your content, and your team for the rest.', 'flareo' ) }</p>
 								</header>
 							</div>
 							<nav className="tabs tabs--card tabs--nav tabs--sticky" aria-label={ __( 'Settings sections', 'flareo' ) }>
@@ -459,7 +459,7 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 	);
 }
 
-/* ---------------------------------------------------------------- AI agent */
+/* ---------------------------------------------------------------- Chatbot */
 
 function AgentTab( { data, s, set, draft, dirty, realAi, setRealAi }: TabProps ) {
 
@@ -467,12 +467,12 @@ function AgentTab( { data, s, set, draft, dirty, realAi, setRealAi }: TabProps )
 		<Sections>
 			{ data.ai_status && data.ai_status !== 'ai_off' && (
 				<Notice kind="warning">
-					<strong>{ __( 'Visitors don\'t see the agent yet.', 'flareo' ) }</strong> { AI_STATUS[ data.ai_status ] ?? data.ai_status } { __( 'Until then the chat box offers only “Talk to a human”, so the agent\'s name and avatar don\'t show.', 'flareo' ) }
+					<strong>{ __( 'Visitors don\'t see the chatbot yet.', 'flareo' ) }</strong> { AI_STATUS[ data.ai_status ] ?? data.ai_status } { __( 'Until then the chat box offers only “Talk to a human”, so the chatbot\'s name and avatar don\'t show.', 'flareo' ) }
 				</Notice>
 			) }
 			<Group title={ __( 'Status', 'flareo' ) }>
 				<Row label={ __( 'AI answers', 'flareo' ) }>
-					<Toggle label={ __( 'Answer with AI', 'flareo' ) } hint={ __( 'The agent answers visitors from your content.', 'flareo' ) } checked={ s.ai_enabled } onChange={ ( v ) => set( 'ai_enabled', v ) } />
+					<Toggle label={ __( 'Answer with AI', 'flareo' ) } hint={ __( 'The chatbot answers visitors from your content.', 'flareo' ) } checked={ s.ai_enabled } onChange={ ( v ) => set( 'ai_enabled', v ) } />
 				</Row>
 			</Group>
 
@@ -531,11 +531,11 @@ function AgentTab( { data, s, set, draft, dirty, realAi, setRealAi }: TabProps )
 			</Group>
 
 			<div className="card__well">
-				{ createInterpolateElement( __( 'In the texts: <bot/> is the agent\'s name, <product/> the site name, <days/> how long chats are kept.', 'flareo' ), { bot: <code>{ '{bot_name}' }</code>, product: <code>{ '{product}' }</code>, days: <code>{ '{days}' }</code> } ) }
+				{ createInterpolateElement( __( 'In the texts: <bot/> is the chatbot\'s name, <product/> the site name, <days/> how long chats are kept.', 'flareo' ), { bot: <code>{ '{bot_name}' }</code>, product: <code>{ '{product}' }</code>, days: <code>{ '{days}' }</code> } ) }
 			</div>
 
 			<Group title={ __( 'Pricing and cost', 'flareo' ) }>
-				<Row label={ __( 'Pricing page', 'flareo' ) } htmlFor="flareo-pricing" hint={ __( 'The agent links it for pricing and billing questions and offers a human. Empty: it always offers a person.', 'flareo' ) }>
+				<Row label={ __( 'Pricing page', 'flareo' ) } htmlFor="flareo-pricing" hint={ __( 'The chatbot links it for pricing and billing questions and offers a human. Empty: it always offers a person.', 'flareo' ) }>
 					<input id="flareo-pricing" className="field__input" type="url" placeholder="https://" value={ s.pricing_url } onChange={ ( e ) => set( 'pricing_url', e.target.value ) } />
 				</Row>
 				<UsageRows s={ s } set={ set } saved={ data } />
@@ -1218,7 +1218,7 @@ export function setupSteps( data: SettingsResponse ): { done: boolean; label: st
 	const steps: { done: boolean; label: string; href: string }[] = [ { done: st.enabled && ! data.killed, label: __( 'Chat box switched on', 'flareo' ), href: '#chat-box' } ];
 	if ( st.ai_enabled ) {
 		steps.push( { done: st.provider === 'mock' || key.set, label: __( 'Add the AI provider key', 'flareo' ), href: '#agent' } );
-		steps.push( { done: st.sources.length > 0, label: __( 'Choose what the agent answers from', 'flareo' ), href: '#agent' } );
+		steps.push( { done: st.sources.length > 0, label: __( 'Choose what the chatbot answers from', 'flareo' ), href: '#agent' } );
 	}
 	if ( st.human_enabled ) {
 		steps.push( { done: true, label: /* translators: %s: email address. */ sprintf( __( 'Handoffs go to %s', 'flareo' ), st.support_email || st.support_email_effective ), href: '#human' } );
@@ -1311,7 +1311,7 @@ function InstructionsGroup( { data, draft, s, set, realAi, setRealAi }: { data: 
 					{ custom ? <span className="badge badge--accent">{ __( 'Customised', 'flareo' ) }</span> : <span className="badge">{ __( 'Default', 'flareo' ) }</span> }
 				</div>
 				<p className="field__hint">
-					{ createInterpolateElement( __( 'Who the agent is, what it talks about, its tone, length and language. Plain text. You can use <bot/>, <product/> and <pricing/>; they are filled in for each answer.', 'flareo' ), { bot: <code>{ '{bot_name}' }</code>, product: <code>{ '{product}' }</code>, pricing: <code>{ '{pricing_url}' }</code> } ) }
+					{ createInterpolateElement( __( 'Who the chatbot is, what it talks about, its tone, length and language. Plain text. You can use <bot/>, <product/> and <pricing/>; they are filled in for each answer.', 'flareo' ), { bot: <code>{ '{bot_name}' }</code>, product: <code>{ '{product}' }</code>, pricing: <code>{ '{pricing_url}' }</code> } ) }
 				</p>
 				<textarea
 					id="flareo-instructions"
@@ -1372,7 +1372,7 @@ function SettingsLoading( { error, onRetry }: { error: string; onRetry: () => vo
 							<div className="card__header">
 								<header className="page-header">
 									<h2 className="page-header__title">{ __( 'Settings', 'flareo' ) }</h2>
-									<p className="page-header__lead">{ __( 'The chat box on your site: an AI agent that answers from your content, and your team for the rest.', 'flareo' ) }</p>
+									<p className="page-header__lead">{ __( 'The chat box on your site: a chatbot that answers from your content, and your team for the rest.', 'flareo' ) }</p>
 								</header>
 							</div>
 							<nav className="tabs tabs--card tabs--nav" aria-label={ __( 'Settings sections', 'flareo' ) }>

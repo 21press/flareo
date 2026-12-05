@@ -171,7 +171,7 @@ export function KnowledgeScreen() {
 					<div className="card__header">
 						<header className="page-header">
 							<h2 className="page-header__title">{ __( 'Knowledge', 'flareo' ) }</h2>
-							<p className="page-header__lead">{ __( 'Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files.', 'flareo' ) }</p>
+							<p className="page-header__lead">{ __( 'Notes the chatbot reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files.', 'flareo' ) }</p>
 						</header>
 						{ ! empty && (
 							<div className="card__header-actions">
@@ -220,7 +220,7 @@ export function KnowledgeScreen() {
 								<Icon name="book" size="lg" />
 							</div>
 							<h3 className="empty-state__title">{ __( 'No knowledge yet', 'flareo' ) }</h3>
-							<p className="empty-state__description">{ __( 'Add what the agent should know that your site pages do not say: prices, policies, opening hours. Write an entry, or import the .md files you already have.', 'flareo' ) }</p>
+							<p className="empty-state__description">{ __( 'Add what the chatbot should know that your site pages do not say: prices, policies, opening hours. Write an entry, or import the .md files you already have.', 'flareo' ) }</p>
 							<div className="empty-state__actions">
 								<button className="button" type="button" onClick={ ( e ) => {
 									focusOpener( e );
@@ -397,8 +397,8 @@ export function KnowledgeScreen() {
 									<div className="list-table__toolbar list-table__toolbar--bottom">
 										<span className="list-table__count knowledge__footer">
 											{ data.counts.active > 0
-												? /* translators: 1: number of active entries, 2: their word count, e.g. "1,200 words". */ sprintf( _n( 'The agent uses the %1$s active entry · %2$s', 'The agent uses the %1$s active entries · %2$s', data.counts.active, 'flareo' ), data.counts.active.toLocaleString(), formatWords( data.active_words ) )
-												: __( 'The agent uses no entries yet. Make one active to use it.', 'flareo' ) }
+												? /* translators: 1: number of active entries, 2: their word count, e.g. "1,200 words". */ sprintf( _n( 'The chatbot uses the %1$s active entry · %2$s', 'The chatbot uses the %1$s active entries · %2$s', data.counts.active, 'flareo' ), data.counts.active.toLocaleString(), formatWords( data.active_words ) )
+												: __( 'The chatbot uses no entries yet. Make one active to use it.', 'flareo' ) }
 										</span>
 										{ data.pages > 1 && (
 											<div className="list-table__pagination">
@@ -475,7 +475,7 @@ export function KnowledgeScreen() {
 					}
 				>
 					{ deleting.title !== undefined && <p className="knowledge__modal-name">“{ deleting.title }”</p> }
-					{ _n( 'The agent stops using it at once. You cannot undo this. To keep it without using it, move it to draft.', 'The agent stops using them at once. You cannot undo this. To keep them without using them, move them to draft.', deleting.ids.length, 'flareo' ) }
+					{ _n( 'The chatbot stops using it at once. You cannot undo this. To keep it without using it, move it to draft.', 'The chatbot stops using them at once. You cannot undo this. To keep them without using them, move them to draft.', deleting.ids.length, 'flareo' ) }
 				</Modal>
 			) }
 		</Shell>
@@ -549,7 +549,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 		const next: typeof errors = {};
 		if ( ! title.trim() ) next.title = __( 'Enter a title.', 'flareo' );
 		else if ( title.trim().length > 200 ) next.title = __( 'Keep the title under 200 characters.', 'flareo' );
-		if ( ! content.trim() ) next.content = __( 'Write what the agent should know.', 'flareo' );
+		if ( ! content.trim() ) next.content = __( 'Write what the chatbot should know.', 'flareo' );
 		else if ( byteLength( content ) > MAX_BYTES ) next.content = __( 'Keep the content under 1 MB.', 'flareo' );
 		setErrors( next );
 		if ( next.title ) titleRef.current?.focus();
@@ -660,7 +660,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 									rows={ 14 }
 									value={ content }
 									spellCheck={ false }
-									placeholder={ editing ? undefined : __( 'Write what the agent should know. Markdown works: # headings, lists, **bold**.', 'flareo' ) }
+									placeholder={ editing ? undefined : __( 'Write what the chatbot should know. Markdown works: # headings, lists, **bold**.', 'flareo' ) }
 									aria-invalid={ errors.content ? 'true' : undefined }
 									aria-describedby={ `${ prefix }-content-hint` }
 									onChange={ ( e ) => setContent( e.target.value ) }
@@ -671,7 +671,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 									</span>
 								) : (
 									<span className="field__hint" id={ `${ prefix }-content-hint` }>
-										{ editing ? __( 'Markdown. The agent reads it as written.', 'flareo' ) : __( 'Short, clear facts work best. One topic per entry.', 'flareo' ) } { formatWords( words ) }.
+										{ editing ? __( 'Markdown. The chatbot reads it as written.', 'flareo' ) : __( 'Short, clear facts work best. One topic per entry.', 'flareo' ) } { formatWords( words ) }.
 									</span>
 								) }
 							</div>
@@ -690,7 +690,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 					</div>
 					<div className="drawer__section">
 						<h4 className="drawer__section-title">{ __( 'Status', 'flareo' ) }</h4>
-						<Toggle label={ __( 'The agent uses this entry', 'flareo' ) } hint={ __( 'Turn off to keep it as a draft.', 'flareo' ) } checked={ active } onChange={ setActive } />
+						<Toggle label={ __( 'The chatbot uses this entry', 'flareo' ) } hint={ __( 'Turn off to keep it as a draft.', 'flareo' ) } checked={ active } onChange={ setActive } />
 					</div>
 					{ ( editing || source ) && (
 						<div className="drawer__section">
