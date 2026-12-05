@@ -1116,7 +1116,7 @@ final class Visitor_Controller {
 	private static function busy(): \WP_Error {
 		return new \WP_Error(
 			'rate_limited',
-			__( 'The assistant is busy. Try again in a few seconds.', 'flareo' ),
+			__( 'The chatbot is busy. Try again in a few seconds.', 'flareo' ),
 			array(
 				'status'      => 429,
 				'retry_after' => 5,
@@ -1133,7 +1133,7 @@ final class Visitor_Controller {
 	private static function budget_reached( int $seconds ): \WP_Error {
 		return new \WP_Error(
 			'budget_reached',
-			__( 'The assistant has reached its limit for this month. You can still reach the team.', 'flareo' ),
+			__( 'The chatbot has reached its limit for this month. You can still reach the team.', 'flareo' ),
 			array(
 				'status'      => 429,
 				'retry_after' => $seconds,
