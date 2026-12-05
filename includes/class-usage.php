@@ -32,7 +32,7 @@ final class Usage {
 	 * Usage of a month.
 	 *
 	 * @param string|null $month YYYYMM.
-	 * @return array{calls: int, input: int, cache_write: int, cache_read: int, output: int, cost: float}
+	 * @return array{calls: int, estimated: int, input: int, cache_write: int, cache_read: int, output: int, cost: float}
 	 */
 	public static function month( ?string $month = null ): array {
 		$month  = $month ?? gmdate( 'Ym' );
@@ -40,6 +40,7 @@ final class Usage {
 		$usage  = array_merge(
 			array(
 				'calls'       => 0,
+				'estimated'   => 0,
 				'input'       => 0,
 				'cache_write' => 0,
 				'cache_read'  => 0,
@@ -89,13 +90,18 @@ final class Usage {
 	 *
 	 * @param array<string, int> $tokens input, cache_write, cache_read, output.
 	 * @param float              $cost   Estimated USD.
-	 * @param string             $model  Model id, for the daily rollup (W9).
+	 * @param string             $model     Model id, for the daily rollup (W9).
+	 * @param bool               $estimated The tokens are an estimate (an aborted stream, D3). The cost
+	 *                                      still counts toward the monthly cap.
 	 */
-	public static function record( array $tokens, float $cost, string $model = '' ): void {
+	public static function record( array $tokens, float $cost, string $model = '', bool $estimated = false ): void {
 		// Atomic increments (§10b): parallel answers never lose each other's counts. Kept 400 days.
 		$prefix = 'usage:' . gmdate( 'Ym' ) . ':';
 		$keep   = 400 * DAY_IN_SECONDS;
 		Conversations\Repository::counter_add( $prefix . 'calls', $keep );
+		if ( $estimated ) {
+			Conversations\Repository::counter_add( $prefix . 'estimated', $keep );
+		}
 		foreach ( array( 'input', 'cache_write', 'cache_read', 'output' ) as $kind ) {
 			$n = (int) ( $tokens[ $kind ] ?? 0 );
 			if ( $n > 0 ) {
@@ -111,7 +117,10 @@ final class Usage {
 			$model,
 			(int) ( $tokens['input'] ?? 0 ) + (int) ( $tokens['cache_write'] ?? 0 ) + (int) ( $tokens['cache_read'] ?? 0 ),
 			(int) ( $tokens['output'] ?? 0 ),
-			$cost
+			$cost,
+			'chatbot',
+			0,
+			$estimated
 		);
 	}
 
@@ -145,6 +154,7 @@ final class Usage {
 	public static function report( string $from, string $to ): array {
 		$zero  = array(
 			'calls'      => 0,
+			'estimated'  => 0,
 			'tokens_in'  => 0,
 			'tokens_out' => 0,
 			'cost_est'   => 0.0,

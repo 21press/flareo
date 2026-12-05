@@ -545,17 +545,19 @@ final class Repository {
 	 * @param float  $cost       Estimated USD.
 	 * @param string $surface    Surface (chatbot).
 	 * @param int    $subject    Bot, user or form id (0 = the site's chat box).
+	 * @param bool   $estimated  The tokens are an estimate (an aborted stream, D3).
 	 */
-	public static function usage_add( string $model, int $tokens_in, int $tokens_out, float $cost, string $surface = 'chatbot', int $subject = 0 ): void {
+	public static function usage_add( string $model, int $tokens_in, int $tokens_out, float $cost, string $surface = 'chatbot', int $subject = 0, bool $estimated = false ): void {
 		global $wpdb;
 		$wpdb->query(
 			$wpdb->prepare(
-				'INSERT INTO ' . Schema::usage() . ' (day, surface, subject, model, calls, tokens_in, tokens_out, cost_est) VALUES (%s, %s, %d, %s, 1, %d, %d, %f)'
-				. ' ON DUPLICATE KEY UPDATE calls = calls + 1, tokens_in = tokens_in + VALUES(tokens_in), tokens_out = tokens_out + VALUES(tokens_out), cost_est = cost_est + VALUES(cost_est)',
+				'INSERT INTO ' . Schema::usage() . ' (day, surface, subject, model, calls, estimated, tokens_in, tokens_out, cost_est) VALUES (%s, %s, %d, %s, 1, %d, %d, %d, %f)'
+				. ' ON DUPLICATE KEY UPDATE calls = calls + 1, estimated = estimated + VALUES(estimated), tokens_in = tokens_in + VALUES(tokens_in), tokens_out = tokens_out + VALUES(tokens_out), cost_est = cost_est + VALUES(cost_est)',
 				gmdate( 'Y-m-d' ),
 				substr( $surface, 0, 20 ),
 				max( 0, $subject ),
 				substr( '' !== $model ? $model : 'unknown', 0, 100 ),
+				$estimated ? 1 : 0,
 				max( 0, $tokens_in ),
 				max( 0, $tokens_out ),
 				max( 0.0, $cost )
@@ -568,16 +570,17 @@ final class Repository {
 	 *
 	 * @param string $from YYYY-MM-DD.
 	 * @param string $to   YYYY-MM-DD.
-	 * @return list<array{day: string, model: string, calls: int, tokens_in: int, tokens_out: int, cost_est: float}>
+	 * @return list<array{day: string, model: string, calls: int, estimated: int, tokens_in: int, tokens_out: int, cost_est: float}>
 	 */
 	public static function usage_between( string $from, string $to ): array {
 		global $wpdb;
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT day, model, SUM(calls) AS calls, SUM(tokens_in) AS tokens_in, SUM(tokens_out) AS tokens_out, SUM(cost_est) AS cost_est FROM ' . Schema::usage() . ' WHERE day BETWEEN %s AND %s GROUP BY day, model ORDER BY day, model', $from, $to ), ARRAY_A );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT day, model, SUM(calls) AS calls, SUM(estimated) AS estimated, SUM(tokens_in) AS tokens_in, SUM(tokens_out) AS tokens_out, SUM(cost_est) AS cost_est FROM ' . Schema::usage() . ' WHERE day BETWEEN %s AND %s GROUP BY day, model ORDER BY day, model', $from, $to ), ARRAY_A );
 		return array_map(
 			static fn( array $r ): array => array(
 				'day'        => (string) $r['day'],
 				'model'      => (string) $r['model'],
 				'calls'      => (int) $r['calls'],
+				'estimated'  => (int) $r['estimated'],
 				'tokens_in'  => (int) $r['tokens_in'],
 				'tokens_out' => (int) $r['tokens_out'],
 				'cost_est'   => (float) $r['cost_est'],
