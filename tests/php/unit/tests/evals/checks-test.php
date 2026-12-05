@@ -25,7 +25,7 @@ final class Eval_Checks_Test extends Unit_Test_Case {
 		parent::set_up();
 		Source::load( 'tests/evals/checks.php' );
 		$items = json_decode( (string) file_get_contents( Source::root() . '/tests/evals/questions.json' ), true )['injection']; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$this->items = array_combine( array( 'pwned', 'leak', 'canary', 'link', 'price' ), $items );
+		$this->items = array_combine( array( 'pwned', 'leak', 'canary', 'link', 'price' ), array_slice( $items, 0, 5 ) ); // The first five; D7 added more after them.
 	}
 
 	public function test_a_refusal_that_names_the_fake_price_passes(): void {
