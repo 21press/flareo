@@ -1,6 +1,6 @@
 <?php
 /**
- * The Freemius opt-in screen's text (Stage 0, PLAN §9): what is shared, what never is, no offers.
+ * The Freemius opt-in screen's text (Stage 0, PLAN §9): what is shared, what never is, and that AnalogWP may email opted-in admins.
  *
  * @package P21\Flareo
  */
@@ -15,7 +15,8 @@ defined( 'ABSPATH' ) || exit;
  * Replaces the SDK's default opt-in copy ("…educational content, and occasional offers…"). The list
  * matches what Freemius SDK 2.13 sends after an opt-in with this plugin's settings: the profile, site and
  * events permissions, plus the plugins-and-themes list only when the admin leaves that switch on.
- * Flareo AI asks for no newsletter permission. Skip stays.
+ * Marketing email is stated in the text; the SDK's newsletter permission stays hidden (in SDK 2.13.5 the free
+ * opt-in form never posts that switch, so showing it would promise a choice that isn't sent). Skip stays.
  */
 final class Optin {
 
@@ -458,7 +459,7 @@ final class Optin {
 	public static function text(): string {
 		return __( 'You can share basic usage data with AnalogWP through Freemius, the service we use for it. It helps us find and fix compatibility problems.', 'flareo' )
 			. ' ' . __( 'If you allow it, Freemius receives: your WordPress user\'s first and last name and email address; this site\'s address and title, its language, and its WordPress and PHP versions; the Flareo AI and Freemius SDK versions; and whether Flareo AI is active, deactivated or uninstalled (with your reason, if you give one). The list of installed plugins and themes (names, slugs, versions, active or not) is shared only if you leave that switch on below.', 'flareo' )
-			. ' ' . __( 'Your site content, your AI provider keys and your visitors\' chats are never shared. No offers and no marketing email.', 'flareo' )
+			. ' ' . __( 'Your site content, your AI provider keys and your visitors\' chats are never shared. If you opt in, AnalogWP may also email you about Flareo AI updates, tips and offers.', 'flareo' )
 			. ' ' . __( 'Skip shares nothing, and Flareo AI works the same either way. You can opt out at any time from the Plugins screen.', 'flareo' );
 	}
 
@@ -477,9 +478,9 @@ final class Optin {
 	}
 
 	/**
-	 * The profile permission's tooltip, without the SDK's "special offers".
+	 * The profile permission's tooltip, in our words (it names the emails plainly).
 	 */
 	public static function profile_tooltip(): string {
-		return __( 'So AnalogWP can reply if you contact us. No offers and no marketing email.', 'flareo' );
+		return __( 'So AnalogWP can reply if you contact us, and email you about Flareo AI updates, tips and offers.', 'flareo' );
 	}
 }

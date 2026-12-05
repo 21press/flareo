@@ -92,7 +92,7 @@ if ( ! function_exists( 'p21_flareo_fs' ) && function_exists( 'fs_dynamic_init' 
 	// D14 (wp.org: an opt-in never blocks a feature): the opt-in has its own address, so Freemius
 	// never takes over Settings; with override_exact it shows only there.
 	p21_flareo_fs()->add_filter( 'connect_url', static fn( string $url ): string => add_query_arg( 'flareo-optin', '1', $url ) );
-	// The opt-in text: what is shared, what never is, no offers (PLAN §9).
+	// The opt-in text: what is shared, what never is, and that AnalogWP may email opted-in admins (PLAN §9).
 	require_once __DIR__ . '/includes/admin/class-optin.php';
 	\P21\Flareo\Admin\Optin::hooks( p21_flareo_fs() );
 	do_action( 'p21_flareo_fs_loaded' );
@@ -155,6 +155,7 @@ require_once __DIR__ . '/includes/rest/class-providers-controller.php';
 require_once __DIR__ . '/includes/admin/class-admin-page.php';
 require_once __DIR__ . '/includes/admin/class-build-check.php';
 require_once __DIR__ . '/includes/admin/class-notices.php';
+require_once __DIR__ . '/includes/admin/class-review-ask.php';
 require_once __DIR__ . '/includes/admin/class-bot-icon.php';
 require_once __DIR__ . '/includes/class-widget-strings.php';
 require_once __DIR__ . '/includes/class-widget.php';
