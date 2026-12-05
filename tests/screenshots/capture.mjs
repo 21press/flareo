@@ -2,9 +2,11 @@
 // provider: no key, no outside call.
 //   npx wp-env --config=tests/env/wp-env.json run cli wp eval-file wp-content/plugins/flareo/tests/screenshots/seed.php
 //   node tests/screenshots/capture.mjs [outDir=.wordpress-org]
-// Env: WP_BASE (default http://localhost:8899), WPENV_ROOT (the checkout wp-env runs from; default this one),
-// ONLY=1,3 (some shots). Same framing for all: Chromium, 1280×800 CSS px at 1.5× → 1920×1200 PNG, no browser
-// chrome. Every answer is the test provider's real output for the seeded pages; nothing is drawn in.
+// Env: WP_PORT (default 8899), WPENV_ROOT (the checkout wp-env runs from; default this one), ONLY=1,3 (some shots).
+// The site is http://acme.example (seed.php), mapped to localhost:WP_PORT inside this Chromium only.
+// Same framing for all: 1280×800 CSS px at 1.5× → 1920×1200 PNG, no browser chrome. 1–3 are whole screens; 4 and 5
+// lay real crops on one grid (#F0F0F1, the same scale K, at least 48 px at the sides). Every answer is the test
+// provider's real output for the seeded pages; nothing in the plugin's UI is drawn in.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -15,11 +17,17 @@ const here = dirname( fileURLToPath( import.meta.url ) );
 const root = resolve( here, '../..' );
 const { chromium } = createRequire( join( root, 'apps/admin/package.json' ) )( '@playwright/test' );
 const out = resolve( process.argv[ 2 ] || join( root, '.wordpress-org' ) );
-const base = process.env.WP_BASE || 'http://localhost:8899';
+const port = process.env.WP_PORT || '8899';
+const base = 'http://acme.example';
 const envRoot = process.env.WPENV_ROOT || root;
 const W = 1280;
 const H = 800;
 const SCALE = 1.5;
+/** The one scale for the composites (4 and 5): three chat panels fit 1280 px with 48 px sides. */
+const K = 0.91;
+const BACKDROP = '#f0f0f1';
+/** Room around a chat panel for its shadow (Clean: 0 16px 40px). */
+const SHADOW = 60;
 const only = process.env.ONLY ? process.env.ONLY.split( ',' ) : null;
 const want = ( n ) => ! only || only.includes( String( n ) );
 mkdirSync( out, { recursive: true } );
@@ -28,8 +36,8 @@ mkdirSync( out, { recursive: true } );
 const wp = ( ...args ) => execFileSync( 'npx', [ 'wp-env', '--config=tests/env/wp-env.json', 'run', 'cli', 'wp', ...args ], { cwd: envRoot, stdio: [ 'ignore', 'pipe', 'pipe' ] } ).toString();
 const setting = ( json ) => wp( 'eval', `$r = P21\\Flareo\\Settings::update( json_decode( '${ json }', true ) ); if ( is_wp_error( $r ) ) { echo $r->get_error_message(); exit( 1 ); }` );
 
-const browser = await chromium.launch();
-const context = ( scheme = 'light' ) => browser.newContext( { viewport: { width: W, height: H }, deviceScaleFactor: SCALE, colorScheme: scheme, reducedMotion: 'reduce' } );
+const browser = await chromium.launch( { args: [ `--host-resolver-rules=MAP acme.example 127.0.0.1:${ port }` ] } );
+const context = ( scheme = 'light', width = W ) => browser.newContext( { viewport: { width, height: H }, deviceScaleFactor: SCALE, colorScheme: scheme, reducedMotion: 'reduce' } );
 
 async function login( ctx ) {
 	const page = await ctx.newPage();
@@ -43,6 +51,15 @@ async function login( ctx ) {
 		await Promise.all( [ page.waitForResponse( ( r ) => r.url().includes( 'admin-ajax.php' ) ), n.click() ] );
 	}
 	return page;
+}
+
+/** An admin screen without the live preview's chat (it belongs to the site, not to the settings). */
+async function admin( page, path ) {
+	await page.goto( `${ base }/wp-admin/admin.php?${ path }`, { waitUntil: 'networkidle' } );
+	// The host carries an inline all:initial!important; a later inline declaration still wins.
+	await page.waitForTimeout( 500 );
+	await page.evaluate( () => document.querySelectorAll( 'flareo-chat' ).forEach( ( h ) => h.style.setProperty( 'visibility', 'hidden', 'important' ) ) );
+	await park( page );
 }
 
 /** The pointer on the empty middle of the admin bar: no hover menu, no tooltip. */
@@ -67,22 +84,39 @@ async function ask( page, path, questions ) {
 	}
 	await page.locator( '#flareo-q' ).blur();
 	await page.mouse.move( 2, 2 );
-	// The end of the chat: the answer and its sources. The questions below are picked so their answer also
-	// leaves the question in view and the chat's greeting just out of it.
-	await page.locator( '.flareo-body' ).evaluate( ( body ) => ( body.scrollTop = body.scrollHeight ) );
+	// The last question at the top of the chat, so the question, its answer and the sources show together.
+	await page.locator( '.flareo-body' ).evaluate( ( body ) => {
+		const q = [ ...body.querySelectorAll( '.flareo-msg--visitor' ) ].pop();
+		const at = q.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12;
+		body.scrollTop = Math.min( at, body.scrollHeight - body.clientHeight );
+	} );
 	await page.waitForTimeout( 400 );
 }
 
-/** Close the live preview's chat (it opens on Settings) and scroll this heading under the admin bar. */
-async function scrollTo( page, heading ) {
-	const panel = page.locator( 'flareo-chat .flareo-panel' );
-	if ( await panel.isVisible().catch( () => false ) ) {
-		await page.locator( 'flareo-chat .flareo-launcher' ).click();
-		await panel.waitFor( { state: 'hidden' } );
-	}
-	await page.getByRole( 'heading', { name: heading, exact: true } ).first().evaluate( ( el ) => window.scrollBy( 0, el.getBoundingClientRect().top - 80 ) );
-	await park( page );
+/**
+ * A Settings section framed whole, its heading clear of the sticky tabs. `end`: the frame ends where the next section's
+ * heading starts (nothing cut at the bottom). `top`: the heading sits `gap` px under the tabs (nothing cut at the top).
+ * Scrolled twice, since the screen can still grow after load.
+ */
+async function frameSection( page, heading, next, mode = 'end', gap = 28 ) {
+	const place = () => page.evaluate( ( [ h, n, vh, m, g ] ) => {
+		const find = ( t ) => [ ...document.querySelectorAll( '#wpbody h3' ) ].find( ( e ) => e.textContent.trim() === t );
+		const tabs = [ ...document.querySelectorAll( 'nav' ) ].find( ( x ) => x.textContent.includes( 'Human support' ) );
+		const y = 'end' === m ? find( n ).getBoundingClientRect().top + window.scrollY - vh - 12 : find( h ).getBoundingClientRect().top + window.scrollY - tabs.getBoundingClientRect().height - 32 - g;
+		window.scrollTo( 0, y );
+	}, [ heading, next, H, mode, gap ] );
+	await place();
+	await page.waitForTimeout( 800 );
+	await place();
 	await page.waitForTimeout( 300 );
+	const at = await page.evaluate( ( [ h, n ] ) => {
+		const find = ( t ) => [ ...document.querySelectorAll( '#wpbody h3' ) ].find( ( e ) => e.textContent.trim() === t );
+		const tabs = [ ...document.querySelectorAll( 'nav' ) ].find( ( x ) => x.textContent.includes( 'Human support' ) );
+		return { clear: Math.round( find( h ).getBoundingClientRect().top - tabs.getBoundingClientRect().bottom ), next: Math.round( find( n ).getBoundingClientRect().top ) };
+	}, [ heading, next ] );
+	console.log( `  ${ heading }: ${ at.clear } px under the tabs; "${ next }" at ${ at.next } px` );
+	if ( at.clear < 16 ) throw new Error( `${ heading }: the section is taller than the frame` );
+	await park( page );
 }
 
 async function shot( page, file ) {
@@ -91,70 +125,66 @@ async function shot( page, file ) {
 	console.log( 'wrote', join( out, file ) );
 }
 
-async function frame( page, name ) {
-	await noFreemius( page, name );
-	return page.screenshot();
-}
-
-/** Admin cards side by side on one 1280×800 frame, at one scale that fits them all, and save it. */
-async function stack( file, pngs ) {
+/** Render a 1280×800 composite page (on the backdrop, flex-centred) and save it. */
+async function compose( file, body, css ) {
 	const ctx = await context();
 	const page = await ctx.newPage();
-	const sizes = pngs.map( ( p ) => ( { w: p.readUInt32BE( 16 ) / SCALE, h: p.readUInt32BE( 20 ) / SCALE } ) ); // PNG IHDR.
-	const gap = 24;
-	const k = Math.min( 1, ( W - 64 - gap * ( pngs.length - 1 ) ) / sizes.reduce( ( n, x ) => n + x.w, 0 ), ( H - 64 ) / Math.max( ...sizes.map( ( x ) => x.h ) ) );
-	const imgs = pngs.map( ( p, i ) => `<img style="width:${ sizes[ i ].w * k }px" src="data:image/png;base64,${ p.toString( 'base64' ) }" alt="">` ).join( '' );
 	await page.setContent( `<!doctype html><html><head><style>
-		body{margin:0;width:${ W }px;height:${ H }px;background:#f0f0f1;display:flex;align-items:center;justify-content:center;gap:${ gap }px}
-		img{display:block;height:auto;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.14)}
-	</style></head><body>${ imgs }</body></html>` );
+		body{margin:0;width:${ W }px;height:${ H }px;background:${ BACKDROP };font:500 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#3c434a;display:flex;align-items:center;justify-content:center;gap:24px}
+		img{display:block}
+		${ css }
+	</style></head><body>${ body }</body></html>` );
 	await page.waitForLoadState( 'load' );
+	const box = await page.evaluate( () => { const r = [ ...document.body.children ].map( ( e ) => e.getBoundingClientRect() ); return [ Math.round( Math.min( ...r.map( ( x ) => x.left ) ) ), Math.round( Math.max( ...r.map( ( x ) => x.right ) ) ) ]; } );
+	if ( box[ 0 ] < 48 || W - box[ 1 ] < 48 ) throw new Error( `${ file }: side margins ${ box[ 0 ] } / ${ W - box[ 1 ] } px, under 48` );
 	await page.screenshot( { path: join( out, file ) } );
-	console.log( 'wrote', join( out, file ), `(scale ${ k.toFixed( 2 ) })` );
+	console.log( 'wrote', join( out, file ), `(sides ${ box[ 0 ] } / ${ W - box[ 1 ] } px)` );
 	await ctx.close();
 }
 
-/** Lay PNGs out on one 1280×800 frame (1.5×) with captions, and save it. */
-async function composite( file, cells ) {
-	const ctx = await context();
-	const page = await ctx.newPage();
-	const figs = cells.map( ( c ) => `<figure><img style="height:${ c.height }px" src="data:image/png;base64,${ c.png.toString( 'base64' ) }" alt=""><figcaption>${ c.label }</figcaption></figure>` ).join( '' );
-	await page.setContent( `<!doctype html><html><head><style>
-		body{margin:0;width:${ W }px;height:${ H }px;background:#f0f0f1;font:500 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#3c434a;display:flex;align-items:center;justify-content:center;gap:${ cells.length > 2 ? 22 : 24 }px}
-		figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
-		img{display:block;width:auto;max-width:${ Math.floor( ( W - 80 ) / cells.length ) }px;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.14)}
-	</style></head><body>${ figs }</body></html>` );
-	await page.waitForLoadState( 'load' );
-	await page.screenshot( { path: join( out, file ) } );
-	console.log( 'wrote', join( out, file ) );
-	await ctx.close();
-}
+const png64 = ( b ) => `data:image/png;base64,${ b.toString( 'base64' ) }`;
 
+let lastFixture = 0;
 try {
 	setting( '{"provider":"mock","theme":"clean"}' );
+	// The seeded month of chats; chats asked only for screenshot 4 are removed after it.
+	lastFixture = Number( wp( 'eval', 'global $wpdb; echo (int) $wpdb->get_var( "SELECT MAX(id) FROM " . P21\\Flareo\\Schema::conversations() );' ).trim() );
 
 	// 4. The Clean and Bold themes: Clean in light and dark; Bold has one look on light and dark sites
-	// (apps/widget/src/panel/theme.ts: "Bold is always data-scheme=light").
+	// (apps/widget/src/panel/theme.ts: "Bold is always data-scheme=light"). The same question in each. Each cell is the
+	// panel on its own backdrop (the page's content hidden), so the rounded corners and Bold's offset shadow show.
 	if ( want( 4 ) ) {
 		const cells = [];
-		// Bold's larger type needs the one-line question for the same framing.
-		for ( const [ theme, scheme, label, q ] of [
-			[ 'clean', 'light', 'Clean · light', 'How do I track my order once it has shipped?' ],
-			[ 'clean', 'dark', 'Clean · dark', 'How do I track my order once it has shipped?' ],
-			[ 'bold', 'light', 'Bold', 'How do I track my order?' ],
+		for ( const [ theme, scheme, label, bg ] of [
+			[ 'clean', 'light', 'Clean · light', BACKDROP ],
+			[ 'clean', 'dark', 'Clean · dark', '#0b0a09' ],
+			[ 'bold', 'light', 'Bold', BACKDROP ],
 		] ) {
 			setting( `{"theme":"${ theme }","scheme":"${ scheme }"}` );
 			const ctx = await context( scheme );
 			const page = await ctx.newPage();
-			await ask( page, '/order-tracking/', [ q ] );
-			const png = await page.screenshot( { clip: await page.locator( 'flareo-chat .flareo-panel' ).boundingBox() } );
-			cells.push( { png, height: 660, label } );
+			await ask( page, '/order-tracking/', [ 'Where can I find the tracking link for my order?' ] );
+			// The panel alone on a transparent page, with room for its whole shadow; the launcher is left out.
+			await page.addStyleTag( { content: 'html,body{background:transparent!important}.wp-site-blocks{visibility:hidden!important}' } );
+			await page.locator( 'flareo-chat .flareo-launcher' ).evaluate( ( el ) => ( el.style.visibility = 'hidden' ) );
+			const pb = await page.locator( 'flareo-chat .flareo-panel' ).boundingBox();
+			// The panel sits 24 px from the right edge: the shadow room is cut to the viewport there.
+			const x = Math.max( 0, pb.x - SHADOW );
+			const y = Math.max( 0, pb.y - SHADOW );
+			const clip = { x, y, width: Math.min( W, pb.x + pb.width + SHADOW ) - x, height: Math.min( H, pb.y + pb.height + SHADOW ) - y };
+			cells.push( { png: await page.screenshot( { clip, omitBackground: true } ), w: pb.width, h: pb.height, dx: pb.x - x, dy: pb.y - y, cw: clip.width, label, dark: bg !== BACKDROP } );
 			await ctx.close();
 		}
 		setting( '{"theme":"clean","scheme":"auto"}' );
-		await composite( 'screenshot-4.png', cells );
+		// Each cell is the panel plus 16 px; the shadow may spread past it. Clean · dark sits on a dark site colour.
+		const cell = ( c ) => `<figure><div class="cell${ c.dark ? ' dark' : '' }" style="width:${ ( c.w + 32 ) * K }px;height:${ ( c.h + 32 ) * K }px"><img style="left:${ ( 16 - c.dx ) * K }px;top:${ ( 16 - c.dy ) * K }px;width:${ c.cw * K }px" src="${ png64( c.png ) }" alt=""></div><figcaption>${ c.label }</figcaption></figure>`;
+		await compose(
+			'screenshot-4.png',
+			cells.map( cell ).join( '' ),
+			'figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}.cell{position:relative}.cell img{position:absolute;max-width:none}.cell.dark{background:#0b0a09;border-radius:12px;overflow:hidden}figcaption{position:relative;z-index:1}'
+		);
 		// These chats were only for the themes: not in the Conversations screenshot.
-		wp( 'eval', '$r = new P21\\Flareo\\Conversations\\Repository(); global $wpdb; $r->delete( array_map( "intval", $wpdb->get_col( "SELECT id FROM " . P21\\Flareo\\Schema::conversations() ) ) );' );
+		wp( 'eval', `$r = new P21\\Flareo\\Conversations\\Repository(); global $wpdb; $r->delete( array_map( "intval", $wpdb->get_col( "SELECT id FROM " . P21\\Flareo\\Schema::conversations() . " WHERE id > ${ lastFixture }" ) ) );` );
 	}
 
 	// 1. A visitor's answer with the pages it came from.
@@ -166,7 +196,9 @@ try {
 		await ctx.close();
 	}
 
-	// 5. Conversations and daily usage: a few more visitors ask, then the list and the usage chart.
+	// 5. Conversations and daily usage: today's visitors ask (on top of the seeded month), then the list and the
+	// usage chart as two cards of one height on the grid. The list is cut at a row boundary; the usage card has its
+	// title on top (on the screen it is the row's label, to the left).
 	if ( want( 5 ) ) {
 		for ( const [ path, qs ] of [
 			[ '/duties-and-taxes/', [ 'Do I pay duties on an order to Canada?' ] ],
@@ -178,26 +210,42 @@ try {
 			await ask( await ctx.newPage(), path, qs );
 			await ctx.close();
 		}
-		const ctx = await context();
+		// 800 px wide: the narrowest desktop layout, so the list's five columns fit beside the chart at scale K.
+		const ctx = await context( 'light', 800 );
 		const page = await login( ctx );
-		await page.goto( `${ base }/wp-admin/admin.php?page=flareo-conversations`, { waitUntil: 'networkidle' } );
-		await park( page );
-		await noFreemius( page, 'conversations' );
-		const list = await page.locator( 'section.card', { has: page.locator( 'table' ) } ).first().screenshot();
-		await page.goto( `${ base }/wp-admin/admin.php?page=flareo#agent`, { waitUntil: 'networkidle' } );
-		await scrollTo( page, 'Pricing and cost' );
+		await admin( page, 'page=flareo#agent' );
 		await noFreemius( page, 'usage' );
-		const usage = await page.locator( 'div.setting', { hasText: 'Usage (estimate)' } ).first().screenshot();
+		const u = await page.locator( 'div.setting', { hasText: 'Usage (estimate)' } ).first().locator( '.setting__control' ).evaluate( ( e ) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + window.scrollY, width: r.width, height: r.height }; } );
+		const usage = await page.screenshot( { fullPage: true, clip: u } );
+		const pad = 24;
+		const title = 40;
+		const cardH = u.height + 2 * pad + title;
+
+		await admin( page, 'page=flareo-conversations' );
+		await noFreemius( page, 'conversations' );
+		const l = await page.locator( 'section.card', { has: page.locator( 'table' ) } ).first().evaluate( ( card, max ) => {
+			const r = card.getBoundingClientRect();
+			const top = r.top + window.scrollY;
+			const rows = [ ...card.querySelectorAll( 'tbody tr' ) ].map( ( tr ) => tr.getBoundingClientRect().bottom + window.scrollY - top ).filter( ( b ) => b <= max - 2 );
+			return { x: r.left + 1, y: top + 1, width: r.width - 2, height: Math.max( ...rows ) - 1 };
+		}, cardH );
+		const list = await page.screenshot( { fullPage: true, clip: l } );
 		await ctx.close();
-		await stack( 'screenshot-5.png', [ list, usage ] );
+		await compose(
+			'screenshot-5.png',
+			`<div class="card" style="width:${ l.width * K }px;height:${ cardH * K }px"><img style="width:${ l.width * K }px;height:${ l.height * K }px" src="${ png64( list ) }" alt=""></div>` +
+				`<div class="card" style="width:${ ( u.width + 2 * pad ) * K }px;height:${ cardH * K }px;padding:${ pad * K }px;box-sizing:border-box"><h2 style="height:${ title * K }px">Usage (estimate)</h2><img style="width:${ u.width * K }px;height:${ u.height * K }px" src="${ png64( usage ) }" alt=""></div>`,
+			`.card{background:#fff;border:1px solid #dcdcde;border-radius:${ 8 * K }px;overflow:hidden;box-sizing:content-box}
+			.card h2{margin:0;font:600 ${ 15 * K }px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d2327}`
+		);
 	}
 
-	// 3. Knowledge: choose what the chatbot reads.
+	// 3. Knowledge: choose what the chatbot reads (Settings → Chatbot → Knowledge: "Answer from" and the index).
 	if ( want( 3 ) ) {
 		const ctx = await context();
 		const page = await login( ctx );
-		await page.goto( `${ base }/wp-admin/admin.php?page=flareo-knowledge`, { waitUntil: 'networkidle' } );
-		await scrollTo( page, 'Knowledge' );
+		await admin( page, 'page=flareo#agent' );
+		await frameSection( page, 'Knowledge', 'Texts', 'top', 38 );
 		await shot( page, 'screenshot-3.png' );
 		await ctx.close();
 	}
@@ -207,8 +255,8 @@ try {
 		setting( '{"provider":"anthropic"}' );
 		const ctx = await context();
 		const page = await login( ctx );
-		await page.goto( `${ base }/wp-admin/admin.php?page=flareo#agent`, { waitUntil: 'networkidle' } );
-		await scrollTo( page, 'Connection' );
+		await admin( page, 'page=flareo#agent' );
+		await frameSection( page, 'Connection', 'Knowledge' );
 		await shot( page, 'screenshot-2.png' );
 		await ctx.close();
 	}
