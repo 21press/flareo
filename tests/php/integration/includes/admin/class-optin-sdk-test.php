@@ -374,6 +374,7 @@ final class Optin_Sdk_Test extends Integration_Test_Case {
 		$this->assertStringContainsString( 'page=flareo&flareo-optin=1&flareo-optin-failed=1', $to, 'stopped before the SDK stores the account' );
 		$this->assertContains( 'GET /v1/users/1/plugins/22563/plans.json', $this->asked() );
 		$this->assertFalse( self::stored(), 'nothing stored' );
+		$this->assertEmpty( get_option( 'fs_api_cache' ), 'the API answers (with the new keys) are not kept' );
 		self::forget_account(); // The request ended at the redirect; the user object lived only in memory.
 
 		$_GET = array( 'flareo-optin-failed' => '1' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -462,6 +463,16 @@ final class Optin_Sdk_Test extends Integration_Test_Case {
 			$this->assertSame( array(), self::states(), $when );
 		}
 		$this->assertStringContainsString( "'p21_flareo_optin_state'", (string) file_get_contents( P21_FLAREO_DIR . '/uninstall.php' ), 'uninstall' );
+	}
+
+	public function test_a_forged_link_is_refused_even_where_admin_menu_fires_outside_wp_admin(): void {
+		// WAD re-audit 3, L3: the SDK installs on admin_menu without checking is_admin().
+		set_current_screen( 'front' );
+		$this->assertFalse( is_admin() );
+		$forged = $this->keyed( remove_query_arg( array( Optin::STATE_PARAM, '_wpnonce' ), $this->form_return() ) );
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( $forged ) );
+		$this->assertSame( array(), $this->asked(), 'no SDK call' );
+		$this->assertFalse( self::stored() );
 	}
 
 	public function test_the_opt_in_has_its_own_address(): void {
