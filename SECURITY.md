@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security issues **privately** by email to **hello@21press.com**.
+Please report security issues **privately** by email to **hello@analogwp.com**.
 
 Don't open a public GitHub issue or pull request, and don't post in the WordPress.org support forum, for anything that could put sites at risk before a fix is out.
 
