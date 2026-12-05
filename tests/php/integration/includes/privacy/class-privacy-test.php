@@ -10,6 +10,7 @@ namespace P21\Flareo\Tests\Integration;
 use P21\Flareo\Conversations\Repository;
 use P21\Flareo\Privacy\Privacy;
 use P21\Flareo\Schema;
+use P21\Flareo\Settings;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
@@ -53,7 +54,7 @@ final class Privacy_Test extends Integration_Test_Case {
 			)
 		);
 		$text = self::policy();
-		$this->assertStringContainsString( 'is sent to Google,', $text, 'audit M3: not "Anthropic" for every provider' );
+		$this->assertStringContainsString( 'we send Google what you type, the earlier messages in that chat and the address of the page you are on', $text, 'audit M3: not "Anthropic" for every provider' );
 		$this->assertStringNotContainsString( 'Anthropic', $text );
 		$this->assertStringNotContainsString( 'Turnstile', $text );
 		$this->assertStringNotContainsString( 'numbers used for search', $text, 'Google embeds too: one processor' );
@@ -67,8 +68,8 @@ final class Privacy_Test extends Integration_Test_Case {
 			)
 		);
 		$text = self::policy();
-		$this->assertStringContainsString( 'is sent to Anthropic,', $text );
-		$this->assertStringContainsString( 'also sent to OpenAI, which turns it into numbers used for search', $text, 'the embeddings provider when it differs' );
+		$this->assertStringContainsString( 'we send Anthropic what you type', $text );
+		$this->assertStringContainsString( 'may also be sent to OpenAI, which turns it into numbers used for search', $text, 'the embeddings provider when it differs' );
 
 		$this->settings(
 			array(
@@ -77,7 +78,7 @@ final class Privacy_Test extends Integration_Test_Case {
 				'compatible'     => array( 'preset' => 'mistral' ),
 			)
 		);
-		$this->assertStringContainsString( 'is sent to Mistral,', self::policy(), 'the preset name' );
+		$this->assertStringContainsString( 'we send Mistral what you type', self::policy(), 'the preset name' );
 
 		$this->settings(
 			array(
@@ -87,7 +88,7 @@ final class Privacy_Test extends Integration_Test_Case {
 				),
 			)
 		);
-		$this->assertStringContainsString( 'is sent to llm.example.net,', self::policy(), 'else the host' );
+		$this->assertStringContainsString( 'we send llm.example.net what you type', self::policy(), 'else the host' );
 
 		$this->settings(
 			array(
@@ -96,7 +97,33 @@ final class Privacy_Test extends Integration_Test_Case {
 				'turnstile_secret'   => '1x0000000000000000000000000000000AA',
 			)
 		);
-		$this->assertStringContainsString( 'Cloudflare Turnstile', self::policy() );
+		$text = self::policy();
+		$this->assertStringContainsString( 'Cloudflare Turnstile', $text );
+		$this->assertStringContainsString( 'this site sends Cloudflare the result and your IP address', $text, 'siteverify' );
+
+		// SMM 07: the lines that always show.
+		foreach ( array( 'scrambled form of your IP address', 'random key for the chat for 24 hours', 'If you gave us your email address, you can ask us to export or erase your chats', 'Apple for Safari' ) as $line ) {
+			$this->assertStringContainsString( $line, $text, $line );
+		}
+		foreach ( array( 'public documentation', 'who reply to you' ) as $gone ) {
+			$this->assertStringNotContainsString( $gone, $text, $gone );
+		}
+	}
+
+	public function test_a_model_on_this_server_is_not_called_an_outside_processor(): void {
+		$this->settings(
+			array(
+				'provider'       => 'compatible',
+				'embed_provider' => 'none',
+				'compatible'     => array( 'preset' => 'ollama' ),
+			)
+		);
+		update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), array( 'retention_days' => 0 ) ) ); // Stored by hand: a save refuses 0.
+		Settings::flush();
+		$text = self::policy();
+		$this->assertStringContainsString( 'runs on the same server as this site', $text, 'string 1b' );
+		$this->assertStringNotContainsString( 'localhost', $text, 'never "sent to localhost"' );
+		$this->assertStringContainsString( 'for 1 days after the last message', $text, 'max(1, retention_days), as the purge counts it' );
 	}
 
 	public function test_the_tables_exist_with_the_release_2_columns(): void {

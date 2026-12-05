@@ -39,6 +39,9 @@ final class Handoff_Test extends Integration_Test_Case {
 		$this->assertSame( 'ann@example.test', $row['visitor_email'] );
 		$this->assertNotEmpty( $row['emailed_at'] );
 		$this->assertSame( 'sent', $row['email_status'] );
+
+		$system = array_values( array_filter( ( new Repository() )->messages( (int) $row['id'] ), static fn( array $m ): bool => 'system' === $m['sender'] ) );
+		$this->assertSame( 'Sent. The site team has your message, and any reply will go to ann@example.test.', end( $system )['body'], 'no promise of a reply on the owner\'s behalf (SMM 07)' );
 	}
 
 	public function test_the_honeypot_answers_normally_and_sends_nothing(): void {

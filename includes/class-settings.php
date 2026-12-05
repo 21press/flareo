@@ -250,7 +250,7 @@ final class Settings {
 			array(
 				'{name}'     => self::brand_name(),
 				'{product}'  => self::product_name(),
-				'{days}'     => (string) (int) self::get( 'retention_days' ),
+				'{days}'     => (string) max( 1, (int) self::get( 'retention_days' ) ), // As the purge counts it.
 				'{bot_name}' => self::bot_name(),
 			)
 		);
