@@ -11,13 +11,25 @@ if (shots) mkdirSync(shots, { recursive: true });
 
 const launcher = (p: Page) => p.locator('flareo-chat .flareo-launcher');
 
-/** What a click at the launcher's centre would hit: true when it is our widget. */
-const launcherOnTop = (p: Page) =>
+/** 1.0: the tab slides in from the screen edge (220 ms); measure once it has arrived. */
+const slid = (p: Page) =>
 	p.evaluate(() => {
+		const l = document.querySelector('flareo-chat')?.shadowRoot?.querySelector('.flareo-launcher');
+		return Promise.all((l?.getAnimations() || []).filter((a) => (a as CSSAnimation).animationName === 'flareo-slide').map((a) => a.finished)).then(() => {});
+	});
+
+/** Default bottom offset: 28px, 20px at ≤ 480px (widget-spec §1; the dev page's inline brand sets no offset_y). */
+const restOffset = (p: Page) => (p.viewportSize()!.width <= 480 ? 20 : 28);
+
+/** What a click at the launcher's centre would hit: true when it is our widget. */
+const launcherOnTop = async (p: Page) => {
+	await slid(p);
+	return p.evaluate(() => {
 		const host = document.querySelector('flareo-chat')!;
 		const r = host.shadowRoot!.querySelector('.flareo-launcher')!.getBoundingClientRect();
 		return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === host;
 	});
+};
 
 const geometry = (p: Page) =>
 	p.evaluate(() => {
@@ -73,7 +85,7 @@ test('cookie card bottom-right: launcher lifts 12px above it, its button stays c
 
 	await page.locator('.test-accept').click();
 	await expect(page.locator('.test-cookie')).toHaveCount(0);
-	const offset = page.viewportSize()!.width < 640 ? 16 : 24;
+	const offset = restOffset(page);
 	await expect.poll(async () => Math.round((await geometry(page)).viewport - (await geometry(page)).launcherBottom), { timeout: 3000 }).toBe(offset);
 	if (shots) {
 		await page.waitForTimeout(300);
@@ -109,7 +121,7 @@ test('no fixed element under it: the launcher stays at its offset @mobile', asyn
 	await expect(launcher(page)).toBeVisible();
 	await page.waitForTimeout(1200);
 	const g = await geometry(page);
-	expect(Math.round(g.viewport - g.launcherBottom)).toBe(page.viewportSize()!.width < 640 ? 16 : 24);
+	expect(Math.round(g.viewport - g.launcherBottom)).toBe(restOffset(page));
 });
 
 test('full-screen consent wall: launcher hidden and out of the tab order, wall button clickable, back after closing @mobile', async ({ page }) => {
@@ -137,7 +149,7 @@ test('full-screen consent wall: launcher hidden and out of the tab order, wall b
 	await expect(launcher(page)).toBeVisible({ timeout: 3000 });
 	await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-covered', '');
 	expect(await launcherOnTop(page)).toBe(true);
-	const offset = page.viewportSize()!.width < 640 ? 16 : 24;
+	const offset = restOffset(page);
 	const g = await geometry(page);
 	expect(Math.round(g.viewport - g.launcherBottom)).toBe(offset);
 });

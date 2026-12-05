@@ -2,7 +2,7 @@
 // launcher side and offsets, font. Every value is validated; anything invalid is ignored.
 import type { Brand } from './types';
 
-const DARK_TEXT = '#1A120D';
+const DARK_TEXT = '#141B3C'; // midnight, the 1.0 ink (design/v2/final)
 
 function rgbOf(shadow: ShadowRoot, color: string): number[] | null {
 	const probe = document.createElement('i');
@@ -21,12 +21,12 @@ function luminance([r, g, b]: number[]): number {
 	return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
 
-/** Ink #1A120D or #FFFFFF, whichever contrasts more with the brand colour (SPEC §2). */
+/** Ink #141B3C or #FFFFFF, whichever contrasts more with the brand colour (SPEC §2). */
 export function onBrand(shadow: ShadowRoot, color: string): string | null {
 	const rgb = rgbOf(shadow, color);
 	if (!rgb) return null;
 	const l = luminance(rgb);
-	const dark = luminance([0x1a, 0x12, 0x0d]);
+	const dark = luminance([0x14, 0x1b, 0x3c]);
 	return (l + 0.05) / (dark + 0.05) >= 1.05 / (l + 0.05) ? DARK_TEXT : '#FFFFFF';
 }
 
@@ -83,7 +83,8 @@ function readable(text: Rgb, bg: Rgb, t: number, min: number): Rgb {
 }
 
 const STATUS = { light: { danger: [0xb4, 0x23, 0x18], warning: [0x7a, 0x52, 0x00] }, dark: { danger: [0xff, 0x8a, 0x7a], warning: [0xf2, 0xc2, 0x5b] } };
-const INK = { light: [0x1a, 0x17, 0x14], dark: [0xf5, 0xf2, 0xee] };
+const DEEP = { light: [0x14, 0x1b, 0x3c], dark: [0x27, 0x31, 0x70] };
+const INK = { light: [0x14, 0x1b, 0x3c], dark: [0xee, 0xf0, 0xfa] };
 
 /** Panel colours for one scheme from its Background (and Text, else the default ink that reads best on it). */
 export function panelPalette(bgRgb: Rgb, textRgb: Rgb | null, scheme: 'light' | 'dark'): Record<string, string> {
@@ -103,21 +104,21 @@ export function panelPalette(bgRgb: Rgb, textRgb: Rgb | null, scheme: 'light' | 
 		link: hex(text),
 		'danger-bg': hex(mixRgb(STATUS[scheme].danger, bgRgb, 0.1)),
 		'warning-bg': hex(mixRgb(STATUS[scheme].warning, bgRgb, 0.1)),
+		// The visitor's message and the AI pill: a light tint of the text, like a hover.
+		chip: hex(mixRgb(text, bgRgb, 0.1)),
 	};
 }
 
 // J2 (JS audit): only #rrggbb, as the server stores; no var(), currentColor or color-mix() from a future source.
 const okColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) && CSS.supports('color', v);
 
-const PALETTE_KEYS = ['surface', 'surface-body', 'surface-sunken', 'surface-hover', 'border', 'border-control', 'ink', 'ink-muted', 'focus', 'link', 'danger-bg', 'warning-bg'];
+const PALETTE_KEYS = ['surface', 'surface-body', 'surface-sunken', 'surface-hover', 'border', 'border-control', 'ink', 'ink-muted', 'focus', 'link', 'danger-bg', 'warning-bg', 'chip'];
 
-/** The theme (A1): "bold" or "clean" (default). Read from /config `theme`, else brand.theme. */
-export const themeOf = (v: unknown) => (v === 'bold' ? 'bold' : 'clean');
-
-export function applyBrand(host: HTMLElement, shadow: ShadowRoot, brand: Brand | null | undefined, theme?: unknown): void {
+// 1.0 has one theme ("Soft", R3 decision 2): a stored or sent `theme` ("clean", "bold", "soft" or anything else) is
+// ignored, so every site draws the same theme. The server keeps the stored value for a rollback.
+export function applyBrand(host: HTMLElement, shadow: ShadowRoot, brand: Brand | null | undefined): void {
 	if (!brand || typeof brand !== 'object') return;
 	const set = (k: string, v: string) => host.style.setProperty(k, v);
-	host.setAttribute('data-theme', themeOf(theme ?? brand.theme));
 	// `accent` is the plan's original single colour: treat it as the light-scheme colour.
 	const light = okColor(brand.color_light) ? brand.color_light : okColor(brand.accent) ? brand.accent : null;
 	const dark = okColor(brand.color_dark) ? brand.color_dark : null;
@@ -135,7 +136,11 @@ export function applyBrand(host: HTMLElement, shadow: ShadowRoot, brand: Brand |
 	const off = (v: unknown) => (typeof v === 'number' && v >= 0 && v <= 200 ? Math.round(v) + 'px' : null);
 	const x = off(brand.offset_x);
 	const y = off(brand.offset_y);
-	if (x) set('--flareo-launcher-offset-x', x);
+	if (x) {
+		set('--flareo-launcher-offset-x', x);
+		// 0 docks the tab to the screen edge; more floats it as a full pill (widget-spec §1).
+		host.toggleAttribute('data-float', x !== '0px');
+	}
 	if (y) set('--flareo-launcher-offset-y', y);
 	if (brand.position === 'left' || brand.position === 'right') host.setAttribute('data-side', brand.position);
 	// font: "inherit" uses the page's body font (already loaded, nothing downloaded); "system" the OS UI font.
@@ -152,6 +157,12 @@ export function applyPalette(host: HTMLElement, shadow: ShadowRoot, brand: Brand
 	if (!brand || typeof brand !== 'object') return;
 	const set = (k: string, v: string) => host.style.setProperty(k, v);
 	for (const scheme of ['light', 'dark'] as const) {
+		// The bot's mark sits in the brand colour on the deep tile (avatar-themable.svg). An owner colour that doesn't
+		// reach 3:1 on it (a dark brand) draws the mark in white instead.
+		const c = scheme === 'light' ? (okColor(brand.color_light) ? brand.color_light : okColor(brand.accent) ? brand.accent : null) : okColor(brand.color_dark) ? brand.color_dark : null;
+		const cRgb = c ? rgbOf(shadow, c) : null;
+		if (cRgb && ratio(cRgb, DEEP[scheme]) < 3) set(`--flareo-mark-${scheme}`, '#FFFFFF');
+		else host.style.removeProperty(`--flareo-mark-${scheme}`);
 		const bg = brand[`bg_${scheme}`];
 		const tx = brand[`text_${scheme}`];
 		const bgRgb = okColor(bg) ? rgbOf(shadow, bg) : null;

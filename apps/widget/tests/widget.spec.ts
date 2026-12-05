@@ -64,11 +64,13 @@ test('no REST call and no panel chunk until the bubble is opened', async ({ page
 	expect(after[0].cookie).toBe('no');
 });
 
-test('launcher: fixed 56px, outside page flow, max z-index', async ({ page }) => {
+test('launcher: the 62 × 56 tab docked to the screen edge, outside page flow, max z-index', async ({ page }) => {
 	await page.goto('/?s=ok');
 	await expect(launcher(page)).toBeVisible();
+	// After the slide-in (it enters from the screen edge): offset 0 = docked, the tab's outer edge on the screen edge.
+	await expect.poll(async () => { const b = await launcher(page).boundingBox(); return b!.x + b!.width; }).toBe(page.viewportSize()!.width);
 	const box = await launcher(page).boundingBox();
-	expect([box!.width, box!.height]).toEqual([56, 56]);
+	expect([box!.width, box!.height]).toEqual([62, 56]); // 1.0 edge tab (widget-spec §1)
 	const host = await page.evaluate(() => {
 		const h = document.querySelector('flareo-chat')!;
 		const r = h.getBoundingClientRect();
@@ -90,6 +92,7 @@ test('home (§8.6): greeting, no composer, rows Talk to a human → Talk to Assi
 	await expect(page.locator('.flareo-option--human')).toContainText('We reply by email');
 	await expect(page.locator('.flareo-option--bot')).toContainText('Handles instant support');
 	await expect(page.locator('.flareo-option--bot .flareo-bot--assistant svg')).toBeVisible(); // §8.8: Assistant's icon, the plugin mark by default
+	await expect(page.locator('.flareo-option--human .flareo-option__icon svg')).toBeVisible(); // 1.0: an icon tile on each option
 	await expect(page.locator('.flareo-privacy')).toContainText("Assistant's answers come from our docs and collective knowledge of Acme. Chats are stored for 90 days");
 	await expect(page.locator('.flareo-privacy a')).toHaveAttribute('href', /\/privacy-policy\/$/);
 	await expect.poll(() => active(page)).toContain('flareo-option--human'); // first row focused
@@ -106,7 +109,7 @@ test('ask → answer: ASSISTANT label, Markdown, doc chips in the same tab, toke
 	await expect(ai.locator('.flareo-msg__label').first()).toHaveText('AssistantAI'); // bot name + "AI" badge (§8.5)
 	await expect(ai.locator('.flareo-msg__label .flareo-ai').first()).toHaveText('AI');
 	await expect(page.locator('#flareo-title')).toHaveText('Assistant'); // AI chat header
-	await expect(ai.locator('.flareo-msg__label').first()).toHaveCSS('text-transform', 'uppercase');
+	await expect(ai.locator('.flareo-msg__label').first()).toHaveCSS('text-transform', 'none'); // 1.0: sentence case, no mono labels (W9)
 	await expect(ai.locator('pre code')).toContainText("add_filter( 'acme_header_layout'");
 	await expect(ai.locator('.flareo-sources .flareo-msg__label')).toHaveText('Sources');
 	await expect(ai.locator('.flareo-chip')).toHaveCount(2);
@@ -317,6 +320,8 @@ test('theme CSS does not leak in, widget CSS does not leak out (hostile page)', 
 	await openPanel(page);
 	await page.locator('.flareo-option--bot').click(); // the composer lives in the chat (§8.6)
 	await expect(input(page)).toBeVisible();
+	await page.mouse.move(0, 0); // off the tab: hovered, it slides out 6px
+	await expect(launcher(page)).toHaveCSS('width', '62px');
 	const s = await page.evaluate(() => {
 		const sr = document.querySelector('flareo-chat')!.shadowRoot!;
 		const cs = (sel: string) => getComputedStyle(sr.querySelector(sel)!);
@@ -333,8 +338,8 @@ test('theme CSS does not leak in, widget CSS does not leak out (hostile page)', 
 			btnBg: cs('.flareo-header__btn').backgroundColor,
 		};
 	});
-	expect(parseFloat(s.panelLine)).toBeCloseTo(21.7, 1); // 14px × 1.55 (Clean --flareo-leading)
-	expect(s).toMatchObject({ panelSize: '14px', panelTransform: 'none', panelSpacing: 'normal', title: '16px', launcherPad: '0px', iconW: '56px', inputBox: 'border-box' });
+	expect(parseFloat(s.panelLine)).toBeCloseTo(22.475, 1); // 14.5px × 1.55 (--flareo-leading)
+	expect(s).toMatchObject({ panelSize: '14.5px', panelTransform: 'none', panelSpacing: 'normal', title: '14.5px', launcherPad: '0px', iconW: '62px', inputBox: 'border-box' });
 	expect(s.inputBorder).not.toBe('rgb(0, 128, 0)');
 	expect(s.btnBg).not.toBe('rgb(255, 105, 180)');
 	expect(await page.locator('main button').first().evaluate((b) => getComputedStyle(b).backgroundColor)).toBe('rgb(255, 105, 180)');
@@ -343,27 +348,27 @@ test('theme CSS does not leak in, widget CSS does not leak out (hostile page)', 
 test('scheme: page data-theme wins, flips live', async ({ page }) => {
 	await openPanel(page);
 	const bg = () => panel(page).evaluate((el) => getComputedStyle(el).backgroundColor);
-	expect(await bg()).toBe('rgb(255, 255, 255)'); // OS light (Playwright default) → light (neutral default, #41)
+	expect(await bg()).toBe('rgb(244, 241, 232)'); // OS light (Playwright default) → light: paper #F4F1E8 (1.0)
 	await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-	await expect.poll(bg).toBe('rgb(28, 25, 23)'); // Clean dark surface #1C1917 (A1)
+	await expect.poll(bg).toBe('rgb(13, 18, 48)'); // dark #0D1230
 	await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-	await expect.poll(bg).toBe('rgb(255, 255, 255)');
+	await expect.poll(bg).toBe('rgb(244, 241, 232)');
 });
 
 test('scheme: a dark page without data-theme gets the dark widget even on a light OS (acme.example)', async ({ page }) => {
 	await page.goto('/?s=ok&bg=dark');
 	await expect(launcher(page)).toBeVisible();
 	await expect(page.locator('flareo-chat')).toHaveAttribute('data-scheme', 'dark');
-	await expect(launcher(page)).toHaveCSS('background-color', 'rgb(255, 122, 69)'); // Clean dark ember #FF7A45 on the dark page (A1)
+	await expect(launcher(page)).toHaveCSS('background-color', 'rgb(255, 197, 49)'); // flare yellow #FFC531 in the dark scheme too (before /config, no owner colour)
 });
 
 test('scheme: OS dark when the page has no switch and no background; brand.scheme=light forces light', async ({ browser }) => {
 	const ctx = await browser.newContext({ colorScheme: 'dark' });
 	const page = await ctx.newPage();
 	await openPanel(page, 'ok&bg=none');
-	expect(await panel(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(28, 25, 23)');
+	expect(await panel(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(13, 18, 48)');
 	await openPanel(page, 'forcelight&bg=none');
-	await expect.poll(() => panel(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+	await expect.poll(() => panel(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(244, 241, 232)');
 	await ctx.close();
 });
 
@@ -900,10 +905,10 @@ const teamInfo = async (p: Page) => {
 	});
 };
 
-test('team: none → text-only row, no icon box, visible text is the name @mobile', async ({ page }) => {
+test('team: none → the icon tile and the text, no avatars, visible text is the name @mobile', async ({ page }) => {
 	await openPanel(page, 'teamnone');
 	const t = await teamInfo(page);
-	expect(t.hasIconBox).toBe(false);
+	expect(t.hasIconBox).toBe(true); // 1.0: every option has its icon tile (widget-spec §4)
 	expect(t.items).toHaveLength(0);
 	expect(t.label).toBeNull();
 	await expect(humanRow(page)).toHaveAccessibleName(/^Talk to a human/);
@@ -915,16 +920,16 @@ test('team: one member → one avatar, name "Talk to a human. Team: Maya" @mobil
 	await expect(humanRow(page)).toHaveAccessibleName('Talk to a human. Team: Maya');
 	const t = await teamInfo(page);
 	expect(t.items.map((i) => i.tag)).toEqual(['IMG']);
-	expect(t.items[0]).toMatchObject({ alt: '', loading: 'lazy', decoding: 'async', wa: '28', ha: '28', w: 28, h: 28 });
+	expect(t.items[0]).toMatchObject({ alt: '', loading: 'lazy', decoding: 'async', wa: '28', ha: '28', w: 26, h: 26 }); // 1.0: 26 px tiles
 });
 
-test('team: three members → 2 avatars + initials, overlapping 8px, first on top, no +N @mobile', async ({ page }) => {
+test('team: three members → 2 avatars + initials, overlapping 6px, first on top, no +N @mobile', async ({ page }) => {
 	await openPanel(page, 'teamthree');
 	await expect(humanRow(page)).toHaveAccessibleName('Talk to a human. Team: Maya, Raj and Ana');
 	const t = await teamInfo(page);
 	expect(t.items.map((i) => i.tag)).toEqual(['IMG', 'IMG', 'SPAN']);
 	expect(t.items[2].text).toBe('A'); // initials fallback for an empty avatar_url
-	expect(Math.round(t.items[1].left - t.items[0].left)).toBe(20); // 28px circles overlapping by 8px
+	expect(Math.round(t.items[1].left - t.items[0].left)).toBe(20); // 26px tiles overlapping by 6px
 	expect(Number(t.items[0].z)).toBeGreaterThan(Number(t.items[1].z));
 	// First-picked on top: the overlap point hits the first avatar.
 	const hit = await page.evaluate(() => {
@@ -1096,7 +1101,7 @@ test('team: an avatar that fails to load falls back to the initial, not a broken
 	await expect(humanRow(page)).toHaveAccessibleName('Talk to a human. Team: Maya and Raj');
 	await expect.poll(async () => (await teamInfo(page)).items.map((i) => i.tag + ':' + (i.tag === 'SPAN' ? i.text : ''))).toEqual(['IMG:', 'SPAN:R']);
 	const t = await teamInfo(page);
-	expect([t.items[1].w, t.items[1].h]).toEqual([28, 28]); // same box: no layout shift
+	expect([t.items[1].w, t.items[1].h]).toEqual([26, 26]); // same box: no layout shift
 });
 
 // ----- 0.1.4 §8.6: Assistant's identity and the home screen -----
@@ -1120,7 +1125,7 @@ test('Talk to Assistant opens a new AI chat with the intro first (Assistant avat
 	await expect(intro).toContainText("Hi, I'm Assistant. Ask me anything about Acme and I'll answer from our docs.");
 	await expect(intro.locator('.flareo-msg__label').first()).toHaveText('AssistantAI');
 	await expect(intro.locator('.flareo-bot--assistant svg')).toBeVisible(); // §8.8: Assistant's icon
-	expect(await intro.locator('.flareo-bot-av').evaluate((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height])).toEqual([24, 24]);
+	expect(await intro.locator('.flareo-bot-av').evaluate((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height])).toEqual([22, 22]);
 	await expect(page.locator('.flareo-header__id .flareo-bot--assistant svg')).toBeVisible(); // Assistant's icon in the AI chat header
 	await expect(page.locator('#flareo-title')).toHaveText('Assistant');
 	await expect(page.locator('.flareo-msg--visitor')).toHaveCount(0);
@@ -1144,19 +1149,18 @@ test('Talk to Assistant opens a new AI chat with the intro first (Assistant avat
 const LONG = ('How do I change the footer layout on archive pages without touching the templates, keep the sidebar on the right, and still let editors pick a different footer per category from the block editor? ' +
 	'Also, does this work with the classic widgets screen, and will it survive a theme update next month? And what about the mobile menu?').slice(0, 300);
 
-test('Continue card: a 300-character question stays on one line with an ellipsis at 320 and 1280 px; full question in the name; Assistant avatar, no leading icon @mobile', async ({ page }) => {
+test('Continue card: a 300-character question stays on one line with an ellipsis at 320 and 1280 px; full question in the name; Assistant avatar as the leading tile @mobile', async ({ page }) => {
 	test.setTimeout(60_000);
 	expect(LONG.length).toBe(300);
 	await openPanel(page);
 	await askAndWait(page, LONG, 1);
 	await back(page).click();
 	await expect(card(page)).toHaveAccessibleName(`Continue with Assistant: ${LONG}`);
-	await expect(card(page).locator('.flareo-option__icon')).toHaveCount(0); // the leading chat icon is gone
-	await expect(card(page).locator('.flareo-bot-av')).toBeVisible(); // Assistant on the right, 28 px
-	await expect.poll(() => card(page).locator('.flareo-bot-av').evaluate((el) => el.getBoundingClientRect().width)).toBe(28);
+	await expect(card(page).locator('.flareo-bot-av')).toBeVisible(); // 1.0: Assistant's avatar is the option's 36 px icon tile, on the left
+	await expect.poll(() => card(page).locator('.flareo-bot-av').evaluate((el) => el.getBoundingClientRect().width)).toBe(36);
 	expect(await card(page).evaluate((el) => {
 		const kids = [...el.children].map((k) => k.className);
-		return kids.findIndex((k) => String(k).includes('flareo-bot-av')) > kids.findIndex((k) => String(k).includes('flareo-option__text'));
+		return kids.findIndex((k) => String(k).includes('flareo-bot-av')) < kids.findIndex((k) => String(k).includes('flareo-option__text'));
 	})).toBe(true);
 	for (const width of [320, 1280]) {
 		await page.setViewportSize({ width, height: 800 });

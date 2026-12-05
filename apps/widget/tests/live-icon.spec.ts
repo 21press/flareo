@@ -8,6 +8,9 @@ import { expect, test, type Page } from '@playwright/test';
 const SITE = process.env.FLAREO_LIVE_URL || ''; // a live site running the plugin, e.g. https://example.com/
 const shots = process.env.FLAREO_SHOTS;
 test.skip(!process.env.FLAREO_LIVE || !SITE, 'FLAREO_LIVE and FLAREO_LIVE_URL not set');
+// R4: these check the site's 0.x widget against an earlier local build. A 1.0 local build (FLAREO_TAG=after) has
+// neither, so they only run for the site as it is.
+test.skip(process.env.FLAREO_TAG === 'after', 'the 0.x teaser avatar; the 1.0 teaser has none (icon.spec.ts covers the other places)');
 
 async function inject(page: Page, baseURL: string, kind: 'assistant' | 'image') {
 	const cfgRes = await page.request.get(SITE + 'wp-json/p21-flareo/v1/config');

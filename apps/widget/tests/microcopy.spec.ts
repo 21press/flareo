@@ -25,9 +25,11 @@ test('chat: placeholders with an ellipsis, "Writing…" while the answer streams
 	await expect(page.locator('#flareo-q')).toHaveAttribute('placeholder', 'Ask a question…');
 	await page.locator('#flareo-q').fill('progressive: how do I change the header');
 	await page.locator('#flareo-q').press('Enter');
-	await expect(page.locator('.flareo-header__status')).toHaveText('Writing…');
-	await expect(page.locator('.flareo-log .flareo-msg--ai:not(.flareo-msg--intro)')).toBeVisible({ timeout: 20000 });
+	// 1.0: "Writing…" sits in the answer card's label while it streams; the header keeps where answers come from.
+	await expect(page.locator('.flareo-stream .flareo-msg__status')).toHaveText('Writing…');
 	await expect(page.locator('.flareo-header__status')).toHaveText('Answers from this site');
+	await expect(page.locator('.flareo-log .flareo-msg--ai:not(.flareo-msg--intro)')).toBeVisible({ timeout: 20000 });
+	await expect(page.locator('#flareo-panel .flareo-msg__status')).toHaveCount(0);
 	await expect(page.locator('.flareo-sources .flareo-msg__label')).toHaveText('Sources');
 	await expect(page.locator('#flareo-q')).toHaveAttribute('placeholder', 'Ask a follow-up…');
 });

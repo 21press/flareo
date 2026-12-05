@@ -23,7 +23,7 @@ export interface Brand {
 	/** The bot's icon everywhere he appears (plan §8.8); `image` = the uploaded bot_avatar (bot_avatar_url). */
 	launcher_icon?: 'assistant' | 'face' | 'chat' | 'sparkles' | 'help' | 'image';
 	/** A1: widget theme (DSGN21000x): Clean (light/dark) or Bold (one look). In the boot data so the launcher has it. */
-	theme?: 'clean' | 'bold';
+	theme?: string; // ignored since 1.0: one theme (R3 decision 2)
 }
 
 /** Inline data the plugin prints before widget.js (window.FlareoWidget). Cache-safe: no nonce, nothing per user. */
@@ -56,7 +56,7 @@ export interface BootData {
 
 export interface SiteConfig {
 	/** Stage 1 §3: the theme (top level; brand.theme is the fallback). */
-	theme?: 'clean' | 'bold';
+	theme?: string; // ignored since 1.0: one theme (R3 decision 2)
 	/** Stage 1 §3: the stream self-test result; "buffered" → ask for one JSON reply straight away (A5). */
 	streaming?: 'ok' | 'buffered' | 'unknown';
 	/** Stage 1 §3 / W10: show "Powered by Flareo AI" (off by default, wp.org guideline 10). */

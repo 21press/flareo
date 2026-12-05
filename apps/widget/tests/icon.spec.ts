@@ -1,5 +1,6 @@
 // PLAN v1.18 §8.8 (0.1.8): one Rio icon, set by brand.launcher_icon, drawn the same in every place Rio appears:
-// the launcher, the teaser, the Talk to Rio / Continue card, the AI chat header and each "Rio · AI" label.
+// the launcher, the Talk to Rio / Continue card, the AI chat header and each "Rio · AI" label. Since 1.0 the teaser
+// has no avatar: it sits beside the tab, which carries the icon.
 // All 5 projects (@mobile). FLAREO_SHOTS=<dir> also saves the launcher, teaser, home and chat for `assistant` and `image`.
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -32,7 +33,6 @@ const fingerprints = (p: Page) =>
 		const kind = (el: Element | null) => [...(el?.classList || [])].find((c) => c.startsWith('flareo-bot--')) || 'none';
 		const places = {
 			launcher: sr.querySelector('.flareo-launcher .i-chat'),
-			teaser: sr.querySelector('.flareo-teaser__av'),
 			card: sr.querySelector('.flareo-option--bot .flareo-bot-av'),
 			header: sr.querySelector('.flareo-header__id .flareo-bot-av'),
 			label: sr.querySelector('.flareo-log .flareo-msg__head .flareo-bot-av'),
@@ -41,16 +41,16 @@ const fingerprints = (p: Page) =>
 	});
 
 for (const kind of KINDS) {
-	test(`one icon (${kind}): the launcher, teaser, Rio card, AI chat header and "Rio · AI" label all match @mobile`, async ({ page }, info) => {
+	test(`one icon (${kind}): the launcher, Rio card, AI chat header and "Rio · AI" label all match @mobile`, async ({ page }, info) => {
 		await open(page, kind);
 		await expect(page.locator('flareo-chat .flareo-teaser')).toBeVisible({ timeout: 5000 });
-		const before = await fingerprints(page); // launcher and teaser, before the panel loads
+		const before = await fingerprints(page); // the launcher, before the panel loads
 		await launcher(page).click();
 		await expect(page.locator('.flareo-option--bot')).toBeVisible();
 		await page.locator('.flareo-option--bot').click();
 		await expect(page.locator('.flareo-log .flareo-msg--intro')).toBeVisible();
 		const after = await fingerprints(page);
-		const all = { launcher: before.launcher, teaser: before.teaser, header: after.header, label: after.label };
+		const all = { launcher: before.launcher, header: after.header, label: after.label };
 		// The card: back on home.
 		await page.locator('#flareo-panel').getByRole('button', { name: 'Back', exact: true }).click();
 		await expect(page.locator('.flareo-option--bot')).toBeVisible();
@@ -77,7 +77,6 @@ test('one icon: an image that fails to load becomes `assistant` everywhere, neve
 	await open(page, 'imagebad', 'bad');
 	await expect(page.locator('flareo-chat .flareo-teaser')).toBeVisible({ timeout: 5000 });
 	await expect(page.locator('flareo-chat .flareo-launcher .i-chat.flareo-bot--assistant svg')).toBeAttached();
-	await expect(page.locator('flareo-chat .flareo-teaser__av.flareo-bot--assistant svg')).toBeVisible();
 	await launcher(page).click();
 	await expect(page.locator('.flareo-option--bot .flareo-bot--assistant svg')).toBeVisible();
 	await page.locator('.flareo-option--bot').click();
@@ -129,8 +128,8 @@ test('one icon: no image request unless `image` is chosen @mobile', async ({ pag
 });
 
 /** WCAG contrast of the mark against its disc in one place. */
-const markContrast = (p: Page, sel: string) =>
-	p.evaluate((sel) => {
+const markContrast = (p: Page, sel: string, markSel = 'svg') =>
+	p.evaluate(([sel, markSel]) => {
 		const el = document.querySelector('flareo-chat')!.shadowRoot!.querySelector(sel)! as HTMLElement;
 		const parse = (c: string) => (c.match(/[\d.]+/g) || []).map(Number).slice(0, 3);
 		const lum = ([r, g, b]: number[]) => {
@@ -139,41 +138,39 @@ const markContrast = (p: Page, sel: string) =>
 		};
 		const cs = getComputedStyle(el);
 		const disc = parse(cs.backgroundColor);
-		const svg = el.querySelector('svg')!;
+		const svg = el.querySelector(markSel)!;
 		const mark = parse(getComputedStyle(svg).color);
 		const [a, b] = [lum(disc), lum(mark)].sort((x, y) => y - x);
 		return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
-	}, sel);
+	}, [sel, markSel] as const);
 
 for (const kind of ['assistant', 'face', 'chat'] as const) {
-	test(`one icon (${kind}): the teaser avatar sits on the page with the launcher's colours, not swapped @mobile`, async ({ page }) => {
+	test(`one icon (${kind}): the teaser has no avatar; the tab's mark is the on-brand colour @mobile`, async ({ page }) => {
 		await open(page, kind);
 		await expect(page.locator('flareo-chat .flareo-teaser')).toBeVisible({ timeout: 5000 });
+		await expect(page.locator('flareo-chat .flareo-teaser__av')).toHaveCount(0);
+		await expect(page.locator('flareo-chat .flareo-teaser svg, flareo-chat .flareo-teaser img')).toHaveCount(0);
 		for (const scheme of ['dark', 'light']) {
 			await page.evaluate((s) => document.documentElement.setAttribute('data-theme', s), scheme);
 			await page.waitForTimeout(200);
 			const c = await page.evaluate(() => {
-				const sr = document.querySelector('flareo-chat')!.shadowRoot!;
-				const av = sr.querySelector('.flareo-teaser__av')!;
-				const l = sr.querySelector('.flareo-launcher')!;
-				const svg = av.querySelector('svg')!;
-				const lsvg = l.querySelector('.i-chat svg')!;
-				return { avBg: getComputedStyle(av).backgroundColor, lBg: getComputedStyle(l).backgroundColor, avInk: getComputedStyle(svg).color, lInk: getComputedStyle(lsvg).color };
+				const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!;
+				return { lInk: getComputedStyle(l).color, mark: getComputedStyle(l.querySelector('.i-chat svg')!).color };
 			});
-			expect(c.avBg, `disc = launcher background (${scheme})`).toBe(c.lBg);
-			expect(c.avInk, `mark = launcher mark (${scheme})`).toBe(c.lInk);
+			expect(c.lInk, `launcher ink is midnight (${scheme})`).toBe('rgb(20, 27, 60)');
+			if (kind !== 'face') expect(c.mark, `mark = on-brand (${scheme})`).toBe(c.lInk);
 		}
 	});
 }
 
 for (const kind of ['assistant', 'chat'] as const) {
-	test(`one icon (${kind}): mark contrast ≥ 3:1 on its disc in dark and light (card, label, teaser) @mobile`, async ({ page }) => {
+	test(`one icon (${kind}): mark contrast ≥ 3:1 on its tile in dark and light (launcher, card, label, header) @mobile`, async ({ page }) => {
 		await open(page, kind);
 		await expect(page.locator('flareo-chat .flareo-teaser')).toBeVisible({ timeout: 5000 });
 		for (const scheme of ['dark', 'light']) {
 			await page.evaluate((s) => document.documentElement.setAttribute('data-theme', s), scheme);
 			await page.waitForTimeout(200);
-			expect(await markContrast(page, '.flareo-teaser__av'), `teaser ${scheme}`).toBeGreaterThanOrEqual(3);
+			expect(await markContrast(page, '.flareo-launcher', '.i-chat svg'), `launcher ${scheme}`).toBeGreaterThanOrEqual(3);
 		}
 		await launcher(page).click();
 		await page.locator('.flareo-option--bot').click();
@@ -183,6 +180,12 @@ for (const kind of ['assistant', 'chat'] as const) {
 			await page.waitForTimeout(200);
 			expect(await markContrast(page, '.flareo-log .flareo-msg__head .flareo-bot-av'), `label ${scheme}`).toBeGreaterThanOrEqual(3);
 			expect(await markContrast(page, '.flareo-header__id .flareo-bot-av'), `header ${scheme}`).toBeGreaterThanOrEqual(3);
+		}
+		await page.locator('#flareo-panel').getByRole('button', { name: 'Back', exact: true }).click();
+		for (const scheme of ['dark', 'light']) {
+			await page.evaluate((s) => document.documentElement.setAttribute('data-theme', s), scheme);
+			await page.waitForTimeout(200);
+			expect(await markContrast(page, '.flareo-option--bot .flareo-bot-av'), `card ${scheme}`).toBeGreaterThanOrEqual(3);
 		}
 	});
 }

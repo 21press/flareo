@@ -54,7 +54,7 @@ const setHidden = (p: Page, hidden: boolean) =>
 		document.dispatchEvent(new Event('visibilitychange'));
 	}, hidden);
 
-test('teaser: a new visit shows it at 3 s, above the launcher, once; it stays open on the next page; no new greeting after × @mobile', async ({ page }) => {
+test('teaser: a new visit shows it at 3 s, beside the tab, once; it stays open on the next page; no new greeting after × @mobile', async ({ page }) => {
 	await page.goto('/?s=ok&teaser=1');
 	await expect(launcher(page)).toBeVisible();
 	await page.waitForTimeout(2000);
@@ -62,20 +62,21 @@ test('teaser: a new visit shows it at 3 s, above the launcher, once; it stays op
 	await expect(teaser(page)).toBeVisible({ timeout: 3000 });
 	await expect(page.locator('.flareo-teaser__open')).toHaveAccessibleName('Open chat: 👋 Hi, this is Assistant. How can I help you?');
 	await expect(page.locator('.flareo-teaser__x')).toHaveCount(0); // §8.6: no ×
-	await expect(page.locator('.flareo-teaser__open .flareo-bot--assistant svg')).toBeVisible(); // §8.8: Assistant's icon, the plugin mark by default
-	expect(await page.locator('.flareo-teaser__av').getAttribute('aria-hidden')).toBe('true'); // decorative
+	await expect(page.locator('.flareo-teaser__av, .flareo-teaser svg, .flareo-teaser img')).toHaveCount(0); // 1.0 (W2): no avatar
 	expect(await teaser(page).getAttribute('aria-live')).toBeNull();
+	await page.mouse.move(0, 0);
 	await page.waitForTimeout(300);
 	const g = await page.evaluate(() => {
 		const sr = document.querySelector('flareo-chat')!.shadowRoot!;
 		const t = sr.querySelector('.flareo-teaser')!.getBoundingClientRect();
 		const l = sr.querySelector('.flareo-launcher')!.getBoundingClientRect();
-		return { gap: l.top - t.bottom, rightDiff: Math.abs(l.right - t.right), w: t.width };
+		return { gap: l.left - t.right, mid: Math.abs(l.top + l.height / 2 - (t.top + t.height / 2)), w: t.width, left: t.left };
 	});
-	expect(g.gap).toBeGreaterThanOrEqual(15); // §8.6: 16 px above the launcher
-	expect(g.gap).toBeLessThanOrEqual(17);
-	expect(g.rightDiff).toBeLessThanOrEqual(1);
-	expect(g.w).toBeLessThanOrEqual(page.viewportSize()!.width < 640 ? 220 : 260);
+	expect(g.gap).toBeGreaterThanOrEqual(13); // widget-spec §1: 14 px to the inside of the tab
+	expect(g.gap).toBeLessThanOrEqual(15);
+	expect(g.mid).toBeLessThanOrEqual(1); // vertically centred on the tab
+	expect(g.w).toBeLessThanOrEqual(240);
+	expect(g.left).toBeGreaterThanOrEqual(0);
 	const order = await page.evaluate(() => [...document.querySelector('flareo-chat')!.shadowRoot!.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => b.className.split(' ')[0]));
 	expect(order).toEqual(['flareo-teaser__open', 'flareo-launcher']);
 
@@ -183,12 +184,13 @@ test('pulse: repeats every 12 s (≥ 4 bursts in 50 s) and pauses while the tab 
 	const anim = await page.evaluate(() => {
 		const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!;
 		l.setAttribute('data-pulse', '');
-		const cs = getComputedStyle(l.querySelector('.flareo-ring')!); // live object: read before removing the attribute
-		const out = { name: cs.animationName, count: cs.animationIterationCount, dur: cs.animationDuration };
+		const cs = getComputedStyle(l); // live object: read before removing the attribute
+		const out = { name: cs.animationName, count: cs.animationIterationCount, dur: cs.animationDuration, ring: !!l.querySelector('.flareo-ring') };
 		l.removeAttribute('data-pulse');
 		return out;
 	});
-	expect(anim).toEqual({ name: 'flareo-ring', count: '2', dur: '1.2s' });
+	// 1.0: the nudge, 2 × 600 ms; the slide stays in the list so adding the nudge doesn't replay the arrival.
+	expect(anim).toEqual({ name: 'flareo-slide, flareo-nudge', count: '1, 2', dur: '0.22s, 0.6s', ring: false });
 
 	await setHidden(page, true);
 	await countBursts(page);
@@ -199,25 +201,25 @@ test('pulse: repeats every 12 s (≥ 4 bursts in 50 s) and pauses while the tab 
 	expect(await bursts(page)).toBeGreaterThanOrEqual(1);
 });
 
-test('pulse: none at all with reduced motion (no rings, no breathe) @mobile', async ({ browser }, info) => {
+test('pulse: none at all with reduced motion (no nudge, no slide) @mobile', async ({ browser }, info) => {
 	const ctx = await browser.newContext({ ...info.project.use, reducedMotion: 'reduce' });
 	const p = await ctx.newPage();
 	await p.goto('/?s=ok&pulse=1');
 	await countBursts(p);
 	await p.waitForTimeout(5000);
 	expect(await bursts(p)).toBe(0);
-	expect(await p.locator('flareo-chat .flareo-ring').evaluate((r) => getComputedStyle(r).display)).toBe('none');
 	expect(await p.evaluate(() => {
 		const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!;
-		l.setAttribute('data-arrive', '');
+		const rest = getComputedStyle(l).animationName;
+		l.setAttribute('data-pulse', '');
 		const name = getComputedStyle(l).animationName;
-		l.removeAttribute('data-arrive');
-		return name;
-	})).toBe('none');
+		l.removeAttribute('data-pulse');
+		return rest + ' / ' + name;
+	})).toBe('none / none');
 	await ctx.close();
 });
 
-test('pulse (v1.15): arrival burst between 1 and 1.6 s with the breathe, then every 12 s, also while the teaser shows @mobile', async ({ page }) => {
+test('pulse (v1.15): arrival burst between 1 and 1.6 s, then every 12 s, also while the teaser shows @mobile', async ({ page }) => {
 	await page.clock.install();
 	await pulseProbe(page);
 	await page.goto('/?s=ok&teaser=1&pulse=1');
@@ -227,7 +229,7 @@ test('pulse (v1.15): arrival burst between 1 and 1.6 s with the breathe, then ev
 	expect(first).toBeLessThanOrEqual(1600);
 	const at = await pulseAt(page);
 	expect(at.length).toBe(1);
-	expect(await breathe(page)).toEqual(['flareo-breathe 0.6s']);
+	expect(await breathe(page)).toEqual([]); // 1.0: no breathe; the tab slides in as it paints (CSS)
 	await page.clock.runFor(2000); // 3.6 s: the teaser is up
 	await expect(teaser(page)).toBeVisible();
 	await page.clock.runFor(10000); // 13.6 s: the second burst, while the teaser shows
@@ -235,7 +237,6 @@ test('pulse (v1.15): arrival burst between 1 and 1.6 s with the breathe, then ev
 	const at2 = await pulseAt(page);
 	expect(at2.length).toBe(2);
 	expect(Math.abs(at2[1] - at2[0] - 12000)).toBeLessThanOrEqual(5); // 12 s apart (a 1 ms rounding under load is fine)
-	expect((await breathe(page)).length).toBe(1); // the breathe only on arrival
 	await page.clock.runFor(24000); // 37.6 s: 25 and 37 s
 	expect((await pulseAt(page)).length).toBe(4);
 });
@@ -360,7 +361,7 @@ test('pulse frame shots @mobile', async ({ page }, info) => {
 	}
 });
 
-// ----- v1.11.2 (0.1.4): the teaser stands out (launcher colours) and doesn't wait for a small consent card -----
+// ----- v1.11.2 (0.1.4): the teaser doesn't wait for a small consent card. 1.0: a surface pill beside the tab -----
 
 const geo = (p: Page) =>
 	p.evaluate(() => {
@@ -376,7 +377,6 @@ const geo = (p: Page) =>
 			l: l.getBoundingClientRect().toJSON(),
 			card: card?.getBoundingClientRect().toJSON() ?? null,
 			btnHit: b ? document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === btn : null,
-			side: document.querySelector('flareo-chat')!.getAttribute('data-teaser-at'),
 			vh: innerHeight,
 			vw: innerWidth,
 		};
@@ -398,36 +398,19 @@ const contrast = (p: Page) =>
 			const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
 			return (x + 0.05) / (y + 0.05);
 		};
-		const m = sr.querySelector('.flareo-teaser__msg')!; // the message bubble carries the colours (§8.6)
+		const m = sr.querySelector('.flareo-teaser__open')!; // the pill carries the colours (widget-spec §1)
 		const bg = rgb(getComputedStyle(m).backgroundColor);
 		const fg = rgb(getComputedStyle(m).color);
-		const page = rgb(getComputedStyle(document.body).backgroundColor);
-		return { text: ratio(fg, bg), edge: ratio(bg, page) };
+		return { text: ratio(fg, bg) };
 	});
 
-test('teaser bubble uses the launcher colours (background and text) @mobile', async ({ page }) => {
-	for (const bg of ['', '&bg=dark']) {
+test('teaser pill: the panel surface and ink in each scheme (1.0, widget-spec §1) @mobile', async ({ page }) => {
+	for (const [bg, want] of [['', ['rgb(255, 255, 255)', 'rgb(20, 27, 60)']], ['&bg=dark', ['rgb(24, 32, 70)', 'rgb(238, 240, 250)']]] as const) {
 		await page.goto(`/?s=ok&teaser=1${bg}`);
 		await expect(teaser(page)).toBeVisible({ timeout: 5000 });
-		const c = await page.evaluate(() => {
-			const sr = document.querySelector('flareo-chat')!.shadowRoot!;
-			const cs = (sel: string) => getComputedStyle(sr.querySelector(sel)!);
-			return { tBg: cs('.flareo-teaser__msg').backgroundColor, lBg: cs('.flareo-launcher').backgroundColor, tFg: cs('.flareo-teaser__msg').color, lFg: cs('.flareo-launcher').color, x: cs('.flareo-teaser__msg').color };
-		});
-		expect(c.tBg).toBe(c.lBg);
-		expect(c.tFg).toBe(c.lFg);
-		expect(c.x).toBe(c.lFg);
-		await page.evaluate(() => sessionStorage.clear());
-	}
-});
-
-test('teaser contrast: text ≥ 4.5:1 on the teaser, teaser edge ≥ 3:1 against dark and light pages @mobile', async ({ page }) => {
-	for (const bg of ['&bg=dark', '']) {
-		await page.goto(`/?s=ok&teaser=1${bg}`);
-		await expect(teaser(page)).toBeVisible({ timeout: 5000 });
-		const r = await contrast(page);
-		expect(r.text, `text ${bg || 'light'}`).toBeGreaterThanOrEqual(4.5);
-		expect(r.edge, `edge ${bg || 'light'}`).toBeGreaterThanOrEqual(3);
+		const cs = await page.locator('.flareo-teaser__open').evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color, getComputedStyle(el).borderRadius]);
+		expect(cs).toEqual([...want, '18px']);
+		expect((await contrast(page)).text, `text ${bg || 'light'}`).toBeGreaterThanOrEqual(4.5);
 		await page.evaluate(() => sessionStorage.clear());
 	}
 });
@@ -440,14 +423,14 @@ test('a 200px consent card: teaser at 3 s above the lifted launcher, card button
 	let g = await geo(page);
 	expect(g.l.bottom).toBeLessThanOrEqual(g.card!.top - 11); // launcher lifted over the card
 	expect(g.t.top).toBeGreaterThanOrEqual(0);
-	if (!g.side) expect(Math.round(g.l.top - g.t.bottom)).toBe(16); // above the lifted launcher
+	expect(Math.abs(g.l.top + g.l.height / 2 - (g.t.top + g.t.height / 2))).toBeLessThanOrEqual(1); // beside the lifted tab
 	expect(g.t.bottom).toBeLessThanOrEqual(g.card!.top); // never over the card
 	expect(g.btnHit).toBe(true);
 	await page.locator('.test-accept').click();
 	await expect(page.locator('.test-cookie')).toHaveCount(0);
 	await expect.poll(async () => {
 		const n = await geo(page);
-		return n.shown && Math.round(n.l.top - n.t.bottom) === 16 && n.l.bottom > g.l.bottom + 100;
+		return n.shown && Math.abs(n.l.top + n.l.height / 2 - (n.t.top + n.t.height / 2)) <= 1 && n.l.bottom > g.l.bottom + 100;
 	}, { timeout: 4000 }).toBe(true); // moved down with the launcher
 });
 
@@ -460,7 +443,7 @@ test('a full-screen wall: no teaser until the wall closes @mobile', async ({ pag
 	await expect(teaser(page)).toBeVisible({ timeout: 3000 });
 });
 
-test('short viewports with a card: the teaser stays in view (beside the launcher when there is no room above) @mobile', async ({ page }) => {
+test('short viewports with a card: the teaser stays in view beside the tab @mobile', async ({ page }) => {
 	for (const height of [500, 380]) {
 		await page.setViewportSize({ width: page.viewportSize()!.width, height });
 		await page.goto('/?s=ok&teaser=1&cookie=1');
@@ -472,9 +455,9 @@ test('short viewports with a card: the teaser stays in view (beside the launcher
 		expect(g.t.left).toBeGreaterThanOrEqual(0);
 		expect(g.t.right).toBeLessThanOrEqual(g.vw);
 		expect(g.btnHit).toBe(true);
-		if (g.side) expect(g.t.right).toBeLessThanOrEqual(g.l.left - 11); // beside, not over, the launcher
+		expect(g.t.right).toBeLessThanOrEqual(g.l.left - 11); // beside, not over, the tab
 		await page.evaluate(() => sessionStorage.clear());
 	}
 });
 
-// The teaser avatar is covered with every other place in tests/icon.spec.ts (plan §8.8).
+// 1.0: the teaser has no avatar (tests/icon.spec.ts checks it with the other places of the bot's icon).

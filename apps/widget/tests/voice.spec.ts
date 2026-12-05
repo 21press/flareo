@@ -199,14 +199,21 @@ test.describe('errors: typing always still works', () => {
 	});
 });
 
-test('listening pulses; with reduced motion it is a still ring', async ({ page }) => {
+test('listening: the mic is a still danger-tinted button (1.0, widget-spec §3), in both motion settings', async ({ page }) => {
 	await fakeSpeech(page);
 	await openChat(page);
+	const idle = await mic(page).evaluate((el) => getComputedStyle(el).backgroundColor);
 	await mic(page).click();
-	expect(await mic(page).evaluate((el) => getComputedStyle(el).animationName)).toBe('flareo-mic');
+	await expect(mic(page)).toHaveAttribute('aria-pressed', 'true');
+	await page.mouse.move(0, 0);
+	await expect(mic(page)).toHaveCSS('background-color', 'rgb(253, 236, 234)'); // --flareo-danger-bg, light (after its 140ms fade)
+	const on = () => mic(page).evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
+	const [anim, bg, ink] = await on();
+	expect(anim).toBe('none');
+	expect(bg).not.toBe(idle);
+	expect(ink).toBe('rgb(180, 35, 24)'); // --flareo-danger
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	expect(await mic(page).evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
-	expect(await mic(page).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+	expect(await on()).toEqual([anim, bg, ink]);
 });
 
 test('a hidden tab stops dictation at once and keeps the words (the silence timer may not run there) @mobile', async ({ page }) => {

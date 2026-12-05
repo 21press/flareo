@@ -6,6 +6,9 @@ import { expect, test, type Page } from '@playwright/test';
 const SITE = process.env.FLAREO_LIVE_URL || ''; // a live site running the plugin, e.g. https://example.com/
 const shots = process.env.FLAREO_SHOTS;
 test.skip(!process.env.FLAREO_LIVE || !SITE, 'FLAREO_LIVE and FLAREO_LIVE_URL not set');
+// R4: these check the site's 0.x widget against an earlier local build. A 1.0 local build (FLAREO_TAG=after) has
+// neither, so they only run for the site as it is.
+test.skip(process.env.FLAREO_TAG === 'after', 'the 0.x ring pulse; the 1.0 build has no ring (its nudge: teaser.spec.ts)');
 
 async function useLocalBuild(page: Page, baseURL: string) {
 	await page.route('**/plugins/flareo/build/widget/*.js*', async (route) => {
