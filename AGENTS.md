@@ -20,7 +20,7 @@ Build and test rules for this repository. See [CONTRIBUTING.md](CONTRIBUTING.md)
 - Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
 ## Git
-- `main` is what is live on WordPress.org. `flareo-ai` is the integration branch: work on a branch and open a pull request into `flareo-ai`; another person reviews it. `main` gets `flareo-ai` only at a stable release, with the owner's OK.
+- `main` is what is live on WordPress.org. `develop` is the integration branch: work on a branch and open a pull request into `develop`; another person reviews it. `main` gets `develop` only at a stable release, with the owner's OK.
 - Releases: only a plain `X.Y.Z` tag deploys to WordPress.org (`deploy-to-wpdotorg.yml`, pinned by `npm run check:workflows`). Alphas, betas and release candidates never get a deploy tag; they ship as the CI build artifact. Before a stable release, run `npm run cloudflare-ips` (the bundled Cloudflare ranges; the plugin never downloads them) and `npm run release`.
 - Never commit API keys, tokens, `.env` files or `wp-config.php`. Never put a key in an issue, a pull request or a log.
 - Tests never send email to real addresses; use a mail catcher.

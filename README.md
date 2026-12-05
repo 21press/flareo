@@ -4,8 +4,6 @@ A chat box for WordPress. Visitors ask a question and get an answer from an AI t
 
 Free and open source (GPL-2.0-or-later). Made by [AnalogWP](https://analogwp.com/). The confetti plugin Flareo 0.5.0 lives on in this repository's git history.
 
-> **Release candidate.** 1.0.0-rc.2 isn't on WordPress.org yet; the WordPress.org listing still serves Flareo 0.5.0.
-
 - [Install](#install)
 - [Set up](#set-up)
 - [AI providers and costs](#ai-providers-and-costs)
