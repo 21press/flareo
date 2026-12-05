@@ -92,7 +92,8 @@ msgid "Chat box"
 msgstr ""
 
 #: includes/admin/class-admin-page.php:136
-msgid "Chatbot"
+#: build/admin/admin.js:4133
+msgid "AI agent"
 msgstr ""
 
 #: includes/admin/class-admin-page.php:136
@@ -101,7 +102,9 @@ msgid "Human support"
 msgstr ""
 
 #: includes/admin/class-admin-page.php:140
-msgid "The chat box on your site: a chatbot that answers from your content, and your team for the rest."
+#: build/admin/admin.js:4267
+#: build/admin/admin.js:6233
+msgid "The chat box on your site: an AI agent that answers from your content, and your team for the rest."
 msgstr ""
 
 #: includes/admin/class-admin-page.php:142
@@ -110,7 +113,8 @@ msgid "Loading settings"
 msgstr ""
 
 #: includes/admin/class-admin-page.php:146
-msgid "Notes the chatbot reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files."
+#: build/admin/admin.js:1690
+msgid "Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files."
 msgstr ""
 
 #: includes/admin/class-admin-page.php:147
@@ -1407,11 +1411,11 @@ msgid "This conversation belongs to someone else."
 msgstr ""
 
 #: includes/rest/class-visitor-controller.php:1119
-msgid "The chatbot is busy. Try again in a few seconds."
+msgid "The assistant is busy. Try again in a few seconds."
 msgstr ""
 
 #: includes/rest/class-visitor-controller.php:1136
-msgid "The chatbot has reached its limit for this month. You can still reach the team."
+msgid "The assistant has reached its limit for this month. You can still reach the team."
 msgstr ""
 
 #: includes/security/class-turnstile.php:60
@@ -2088,10 +2092,6 @@ msgstr[1] ""
 
 #: build/admin/admin.js:1668
 msgid "Search index"
-msgstr ""
-
-#: build/admin/admin.js:1690
-msgid "Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files."
 msgstr ""
 
 #: build/admin/admin.js:1701
@@ -3059,17 +3059,8 @@ msgstr ""
 msgid "Sparkles"
 msgstr ""
 
-#: build/admin/admin.js:4133
-msgid "AI agent"
-msgstr ""
-
 #: build/admin/admin.js:4194
 msgid "Changes saved."
-msgstr ""
-
-#: build/admin/admin.js:4267
-#: build/admin/admin.js:6233
-msgid "The chat box on your site: an AI agent that answers from your content, and your team for the rest."
 msgstr ""
 
 #: build/admin/admin.js:4273
