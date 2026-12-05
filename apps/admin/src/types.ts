@@ -301,7 +301,8 @@ export interface Message {
 	id: number;
 	sender: 'visitor' | 'ai' | 'agent' | 'system';
 	body: string;
-	meta: { model?: string; cost?: number; links?: string[]; answered?: boolean; usage?: Record< string, number >; kb?: { id: number; title: string }[] };
+	/** cited: the server's n for each source the answer cited (D5: internal IDs; shown as 1, 2, 3… by first use). */
+	meta: { model?: string; cost?: number; links?: string[]; answered?: boolean; usage?: Record< string, number >; kb?: { id: number; title: string }[]; cited?: number[] };
 	created_at: string;
 }
 
