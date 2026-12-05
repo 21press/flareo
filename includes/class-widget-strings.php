@@ -43,6 +43,7 @@ final class Widget_Strings {
 	public static function all(): array {
 		// phpcs:disable WordPress.Arrays.MultipleStatementAlignment -- Generated.
 		return array(
+			'(opens in a new tab)' => __( '(opens in a new tab)', 'flareo' ),
 			'%1$s and %2$s' => /* translators: 1, 2: names. */ __( '%1$s and %2$s', 'flareo' ),
 			'%1$s, %2$s and %3$s' => /* translators: 1, 2, 3: names. */ __( '%1$s, %2$s and %3$s', 'flareo' ),
 			'%1$s, %2$s and %3$s others' => /* translators: 1, 2: names, 3: how many more people. */ __( '%1$s, %2$s and %3$s others', 'flareo' ),
@@ -93,6 +94,7 @@ final class Widget_Strings {
 			'Our inbox is busy, try again later.' => __( 'Our inbox is busy, try again later.', 'flareo' ),
 			'Please complete the security check above.' => __( 'Please complete the security check above.', 'flareo' ),
 			'Please try again later.' => __( 'Please try again later.', 'flareo' ),
+			'Powered by Flareo AI' => __( 'Powered by Flareo AI', 'flareo' ),
 			'Privacy' => __( 'Privacy', 'flareo' ),
 			'Question limit reached' => __( 'Question limit reached', 'flareo' ),
 			'Quick check' => __( 'Quick check', 'flareo' ),

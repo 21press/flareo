@@ -42,6 +42,9 @@ let botName = 'Assistant'; // The default name, a name: not translated.
 let siteHost = location.host.toLowerCase();
 /** §10b: Turnstile site key ('' = off). */
 let turnstileKey = '';
+/** §9a row 10: the "Powered by Flareo AI" credit, off unless the admin turns it on (/config.poweredBy). */
+let poweredBy = false;
+const POWERED_URL = 'https://wordpress.org/plugins/flareo/';
 let turnstileTheme: 'auto' | 'light' | 'dark' = 'auto';
 /** AI message label: the bot's name and an "AI" badge, so visitors always know it's an AI (§8.5). */
 /** The bot's icon (plan §8.8): brand.launcher_icon and bot_avatar_url from /config, else the inline boot values.
@@ -545,6 +548,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 	botName = (c?.bot_name || ctx.boot.bot_name || 'Assistant').trim().slice(0, 30) || 'Assistant';
 	siteHost = (typeof c?.site_host === 'string' && c.site_host.trim() ? c.site_host : location.host).trim().toLowerCase();
 	turnstileKey = typeof c?.turnstile_site_key === 'string' ? c.turnstile_site_key.trim() : '';
+	poweredBy = c?.poweredBy === true;
 	turnstileTheme = c?.turnstile_theme === 'light' || c?.turnstile_theme === 'dark' ? c.turnstile_theme : 'auto';
 	botIconKind = c?.brand?.launcher_icon || ctx.boot.brand?.launcher_icon || 'assistant';
 	botUrl = (c ? c.bot_avatar_url : ctx.boot.bot_avatar_url) || '';
@@ -794,7 +798,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 
 function Privacy({ text, url }: { text: string; url: string }) {
 	const href = url ? safeHref(url) : null;
-	if (!text && !href) return null;
+	if (!text && !href && !poweredBy) return null;
 	return (
 		<p class="flareo-privacy" id="flareo-privacy">
 			{text}
@@ -802,6 +806,16 @@ function Privacy({ text, url }: { text: string; url: string }) {
 				<>
 					{text ? ' ' : null}
 					<a href={href}>{t('Privacy')}</a>
+				</>
+			) : null}
+			{poweredBy ? (
+				<>
+					{text || href ? <span aria-hidden="true"> · </span> : null}
+					{/* §9a row 10 (ARCH): the plugin page, no tracking parameters; nofollow, opens in a new tab. */}
+					<a class="flareo-powered" href={POWERED_URL} target="_blank" rel="nofollow noopener">
+						{t('Powered by Flareo AI')}
+						<span class="flareo-sr"> {t('(opens in a new tab)')}</span>
+					</a>
 				</>
 			) : null}
 		</p>

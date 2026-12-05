@@ -184,7 +184,7 @@ export function KnowledgeScreen() {
 						) }
 					</div>
 					<div className="knowledge__notice">
-						<Notice kind="warning">{ __( 'Active entries are sent to your AI provider with every question, and the bot can share anything in them with any visitor. Don\'t put passwords, internal contacts or anything private here.', 'flareo' ) }</Notice>
+						<Notice kind="warning">{ __( 'Active entries go to your AI provider with every question, whatever the search mode, and the bot can share anything in them with any visitor. Don\'t put passwords, internal contacts or anything private here.', 'flareo' ) }</Notice>
 					</div>
 					{ error && (
 						<div className="knowledge__notice">

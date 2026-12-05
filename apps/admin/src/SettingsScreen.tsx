@@ -276,6 +276,14 @@ function ChatBoxTab( { data, s, set }: TabProps ) {
 				<Row label={ __( 'Privacy page', 'flareo' ) } htmlFor="flareo-privacy-url">
 					<input id="flareo-privacy-url" className="field__input" type="url" placeholder={ __( 'The site\'s privacy policy page', 'flareo' ) } value={ s.privacy_url } onChange={ ( e ) => set( 'privacy_url', e.target.value ) } />
 				</Row>
+				<Row label={ __( 'Credit', 'flareo' ) }>
+					<Toggle
+						label={ __( 'Show "Powered by Flareo AI"', 'flareo' ) }
+						hint={ __( 'A small link to the plugin\'s page under the chat box, next to the privacy line. Off by default.', 'flareo' ) }
+						checked={ !! s.powered_by }
+						onChange={ ( v ) => set( 'powered_by', v ) }
+					/>
+				</Row>
 				<Row label={ __( 'On delete', 'flareo' ) }>
 					<Toggle label={ __( 'Delete chats and settings', 'flareo' ) } hint={ __( 'When the plugin is deleted. This cannot be undone.', 'flareo' ) } checked={ s.delete_on_uninstall } onChange={ ( v ) => set( 'delete_on_uninstall', v ) } />
 				</Row>

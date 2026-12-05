@@ -40,7 +40,7 @@ test( 'list as drawn: views with counts, columns, a row, the footer, the provide
 	await expect( row( page, 'Shipping times' ).locator( '.list-table__actions' ) ).toContainText( 'Make active' );
 	await expect( page.locator( '.list-table__toolbar' ).first() ).toContainText( '6 entries' );
 	await expect( page.locator( '.knowledge__footer' ) ).toHaveText( /^The agent uses the 3 active entries · \d+ words$/ );
-	await expect( page.locator( '.notice' ).first() ).toHaveText( "Active entries are sent to your AI provider with every question, and the bot can share anything in them with any visitor. Don't put passwords, internal contacts or anything private here." );
+	await expect( page.locator( '.notice' ).first() ).toHaveText( "Active entries go to your AI provider with every question, whatever the search mode, and the bot can share anything in them with any visitor. Don't put passwords, internal contacts or anything private here." );
 	expect( await titles( page ) ).toEqual( [ 'Pricing and licences', 'Refund policy', 'Setting up the header', 'WooCommerce support', 'Shipping times', 'Unsafe sample' ] ); // updated, newest first
 	await shot( page, 'list' );
 } );
@@ -381,7 +381,7 @@ test( 'drawers and the delete modal start below the wp-admin toolbar (32 px; 46 
 test( "the provider notice stays in the Knowledge card when wp-admin's common.js moves notices @mobile", async ( { page } ) => {
 	await open( page );
 	await page.waitForTimeout( 600 ); // the harness mimics common.js at 400 ms
-	const notice = page.locator( '.notice', { hasText: 'Active entries are sent to your AI provider' } );
+	const notice = page.locator( '.notice', { hasText: 'Active entries go to your AI provider' } );
 	await expect( notice ).toHaveClass( /\binline\b/ );
 	expect( await notice.evaluate( ( n ) => !! n.closest( '.card' ) ) ).toBe( true );
 	expect( await notice.evaluate( ( n ) => !! n.closest( '.plugin__topbar' ) ) ).toBe( false );

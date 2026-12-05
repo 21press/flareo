@@ -58,10 +58,12 @@ const config = (scenario, host = '') => ({
 	greeting: scenario.startsWith('nogreet') ? '' : 'Hi. How can we help?',
 	intro: 'Ask about Acme and get an answer from our docs, or leave a message for the team.',
 	human_reply_text: 'We reply by email',
-	privacy_text_ai: scenario.startsWith('nobot') ? '' : "Assistant's answers come from our docs and collective knowledge of Acme. Chats are stored for 90 days for better user experience.",
-	privacy_text_human: 'We use your name and email only to reply. Chats are stored for 90 days.',
-	privacy_url: '/privacy-policy/',
+	privacy_text_ai: scenario.startsWith('nobot') || scenario.startsWith('poweredonly') ? '' : "Assistant's answers come from our docs and collective knowledge of Acme. Chats are stored for 90 days for better user experience.",
+	privacy_text_human: scenario.startsWith('poweredonly') ? '' : 'We use your name and email only to reply. Chats are stored for 90 days.',
+	privacy_url: scenario.startsWith('poweredonly') ? '' : '/privacy-policy/',
 	retention_days: 90,
+	// §9a row 10: the credit link is off unless the admin turns it on (powered* scenarios).
+	poweredBy: scenario.startsWith('powered'),
 	brand: {
 		name: 'Acme help',
 		logo_url: null,
