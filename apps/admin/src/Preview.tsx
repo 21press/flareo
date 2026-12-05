@@ -49,6 +49,7 @@ export function previewConfig( s: Settings, data: SettingsResponse ): PreviewCon
 		greeting: fill( s.greeting, 'greeting' ),
 		intro: fill( s.intro, 'intro' ),
 		privacy_url: s.privacy_url,
+		poweredBy: !! s.powered_by,
 		brand: {
 			name: product,
 			logo_url: s.logo_url || null,
@@ -216,10 +217,38 @@ export function LivePreview( { s, data, visible, realAi = false, instructions = 
 		};
 	}, [ visible ] );
 
-	if ( ! visible || status === 'ready' ) return null;
+	// The loading card is wider than the launcher, so the save bar's corner clearance doesn't cover it (on phones it sat
+	// on Save): while the save bar shows, the card sits above it.
+	const [ barH, setBarH ] = useState( 0 );
+	const waiting = visible && status !== 'ready';
+	useEffect( () => {
+		if ( ! waiting ) return;
+		const wrap = document.querySelector( '.flareo-admin' );
+		if ( ! wrap ) return;
+		let bar: Element | null = null;
+		const ro = new ResizeObserver( () => setBarH( bar ? Math.ceil( bar.getBoundingClientRect().height ) : 0 ) );
+		const find = () => {
+			const next = wrap.querySelector( '.save-bar' );
+			if ( next === bar ) return;
+			if ( bar ) ro.unobserve( bar );
+			bar = next;
+			if ( bar ) ro.observe( bar );
+			setBarH( bar ? Math.ceil( bar.getBoundingClientRect().height ) : 0 );
+		};
+		const mo = new MutationObserver( find );
+		mo.observe( wrap, { childList: true, subtree: true } );
+		find();
+		return () => {
+			mo.disconnect();
+			ro.disconnect();
+		};
+	}, [ waiting ] );
+
+	if ( ! waiting ) return null;
 	const side = s.position === 'left' ? 'left' : 'right';
+	const bottom = Math.max( 0, s.offset_y ) + ( barH ? barH + 8 : 0 );
 	return (
-		<div className={ `preview-loading card preview-loading--${ side }` } style={ { [ side ]: `${ Math.max( 0, s.offset_x ) }px`, bottom: `${ Math.max( 0, s.offset_y ) }px` } } role="status">
+		<div className={ `preview-loading card preview-loading--${ side }` } style={ { [ side ]: `${ Math.max( 0, s.offset_x ) }px`, bottom: `${ bottom }px` } } role="status">
 			{ status === 'loading' ? (
 				<>
 					<span className="spinner spinner--sm" aria-hidden="true" />

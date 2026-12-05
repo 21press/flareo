@@ -75,3 +75,27 @@ test( 'the live preview says so when widget.js can\'t load', async ( { page } ) 
 	await expect( page.locator( '.preview-loading' ) ).toContainText( 'couldn\'t load' );
 	await expect( page.locator( '#flareo-instructions' ) ).toBeVisible();
 } );
+
+// ARCH (Stage 1 report): on phones the "Loading preview…" card sat on the save bar's Save button. While the save bar
+// shows, the card sits above it, on every width.
+test( '"Loading preview…" stays clear of the save bar @mobile', async ( { page } ) => {
+	await page.route( '**/widget*.js', () => {} ); // never answers: the card stays
+	await page.goto( '/?screen=settings' );
+	const card = page.locator( '.preview-loading' );
+	await expect( card ).toContainText( 'Loading preview…' );
+	await page.locator( 'label.toggle', { has: page.getByRole( 'checkbox', { name: /Show to admins only/ } ) } ).locator( '.toggle__track' ).click();
+	const save = page.getByRole( 'button', { name: 'Save changes' } );
+	await expect( save ).toBeVisible();
+	await expect.poll( async () => {
+		const c = ( await card.boundingBox() )!;
+		const bar = ( await page.locator( '.save-bar' ).boundingBox() )!;
+		return c.y + c.height <= bar.y;
+	} ).toBe( true );
+	// Save is clickable (nothing on top of it).
+	await save.click( { trial: true } );
+	// Saved: the bar goes, and the card returns to the launcher's corner.
+	await save.click();
+	await expect( page.locator( '.save-bar' ) ).toHaveCount( 0 );
+	const vh = page.viewportSize()!.height;
+	await expect.poll( async () => Math.round( vh - ( ( await card.boundingBox() )!.y + ( await card.boundingBox() )!.height ) ) ).toBeLessThan( 40 );
+} );

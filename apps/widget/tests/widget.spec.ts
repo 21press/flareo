@@ -1325,3 +1325,32 @@ test('v1.13 follow-up: a handoff sent straight from home shows "Continue with th
 	await page.locator('.flareo-option--human').click();
 	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 });
+
+// §9a row 10 (ARCH): the credit link shows only when /config.poweredBy is true: the plugin page, no tracking
+// parameters, rel="nofollow noopener", a new tab (and screen readers are told so).
+test('"Powered by Flareo AI": off by default; on, a plain nofollow link after the privacy line @mobile', async ({ page }) => {
+	// The panel's open state is kept per tab, so clear it before each scenario (else the launcher click closes it).
+	const fresh = async (sc: string) => {
+		if (page.url().startsWith('http')) await page.evaluate(() => (sessionStorage.clear(), localStorage.clear()));
+		await page.goto('/?s=' + sc + test.info().project.name.replace(/[^a-z]/g, ''));
+		await page.locator('flareo-chat .flareo-launcher').click();
+	};
+	await fresh('default');
+	await expect(page.locator('.flareo-privacy').filter({ visible: true }).first()).toBeVisible();
+	await expect(page.locator('.flareo-powered')).toHaveCount(0);
+
+	await fresh('powered');
+	const link = page.locator('.flareo-privacy .flareo-powered').filter({ visible: true }).first();
+	await expect(link).toBeVisible();
+	await expect(link).toHaveAttribute('href', 'https://wordpress.org/plugins/flareo/');
+	await expect(link).toHaveAttribute('rel', 'nofollow noopener');
+	await expect(link).toHaveAttribute('target', '_blank');
+	await expect(link).toHaveAccessibleName('Powered by Flareo AI (opens in a new tab)');
+	await expect(page.locator('.flareo-privacy').filter({ visible: true }).first()).toContainText(/Privacy · Powered by Flareo AI/);
+	expect((await link.boundingBox())!.height).toBeGreaterThan(10);
+
+	// With no privacy text or page, the credit stands alone (no stray separator).
+	await fresh('poweredonly');
+	await page.locator('.flareo-option--bot').click();
+	await expect(page.locator('.flareo-footer .flareo-privacy').filter({ visible: true })).toHaveText('Powered by Flareo AI (opens in a new tab)');
+});
