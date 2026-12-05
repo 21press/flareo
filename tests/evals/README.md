@@ -1,6 +1,6 @@
 # AI answer evals
 
-Run on a local site (local or development environment type) with the docs imported (`tests/bin/import-docs.php`). The provider key is used only for the command, never stored:
+Run on a local site (local or development environment type) with the docs imported (`tests/bin/import-docs.php … rename=Delta:Acme`: the questions and knowledge fixtures call the product Acme, and the run tells the model the site is Acme whatever the local site title). The provider key is used only for the command, never stored:
 
 ```sh
 ANTHROPIC_API_KEY=… wp eval-file tests/evals/run.php provider=anthropic [model=claude-sonnet-5-5] [only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [limit=N]

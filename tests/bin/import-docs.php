@@ -2,8 +2,11 @@
 /**
  * Import the public docs from a WordPress site's REST API into a local site (WP-CLI).
  *
- *   wp eval-file tests/bin/import-docs.php [source] [type ...]
- *   wp eval-file "$PWD/tests/bin/import-docs.php" https://docs.example.com doc integration
+ *   wp eval-file tests/bin/import-docs.php [source] [type ...] [rename=From:To]
+ *   wp eval-file "$PWD/tests/bin/import-docs.php" https://docs.example.com doc integration rename=Delta:Acme
+ *
+ * rename=From:To swaps a product name in titles and content (case-sensitive), so the corpus names
+ * the product the eval questions and knowledge fixtures name (Acme).
  *
  * Upserts by slug: title, content (raw block HTML as rendered), menu order, modified date. Needs
  * the post types registered (tests/fixtures/mu-plugins/flareo-dev-docs.php). Local sites
@@ -25,7 +28,19 @@ $flareo_source = rtrim( (string) ( $args[0] ?? '' ), '/' );
 if ( '' === $flareo_source ) {
 	WP_CLI::error( 'Pass the source site URL as the first argument.' );
 }
-$flareo_types  = array_slice( (array) $args, 1 ) ?: array( 'doc', 'integration' );
+$flareo_rename = array();
+$flareo_types  = array();
+foreach ( array_slice( (array) $args, 1 ) as $flareo_arg ) {
+	if ( str_starts_with( (string) $flareo_arg, 'rename=' ) ) {
+		$flareo_pair = explode( ':', substr( (string) $flareo_arg, 7 ), 2 );
+		if ( 2 === count( $flareo_pair ) && '' !== $flareo_pair[0] ) {
+			$flareo_rename[ $flareo_pair[0] ] = $flareo_pair[1];
+		}
+		continue;
+	}
+	$flareo_types[] = (string) $flareo_arg;
+}
+$flareo_types = $flareo_types ?: array( 'doc', 'integration' );
 
 foreach ( $flareo_types as $flareo_type ) {
 	if ( ! post_type_exists( $flareo_type ) ) {
@@ -53,8 +68,8 @@ foreach ( $flareo_types as $flareo_type ) {
 				'post_type'         => $flareo_type,
 				'post_status'       => 'publish',
 				'post_name'         => (string) $flareo_item['slug'],
-				'post_title'        => html_entity_decode( (string) $flareo_item['title']['rendered'], ENT_QUOTES, 'UTF-8' ),
-				'post_content'      => (string) $flareo_item['content']['rendered'],
+				'post_title'        => strtr( html_entity_decode( (string) $flareo_item['title']['rendered'], ENT_QUOTES, 'UTF-8' ), $flareo_rename ),
+				'post_content'      => strtr( (string) $flareo_item['content']['rendered'], $flareo_rename ),
 				'menu_order'        => (int) ( $flareo_item['menu_order'] ?? 0 ),
 				'post_date_gmt'     => (string) $flareo_item['date_gmt'],
 				'post_modified_gmt' => (string) $flareo_item['modified_gmt'],

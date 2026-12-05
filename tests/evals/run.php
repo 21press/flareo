@@ -2,7 +2,7 @@
 /**
  * AI answer evals, run inside a local site with the docs imported (WP-CLI).
  *
- *   wp eval-file tests/evals/run.php [provider=anthropic] [model=claude-haiku-5-5] [mode=auto|whole|keyword] [only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [limit=N] [embed=openai|google] [max_cost=USD]
+ *   wp eval-file tests/evals/run.php [provider=anthropic] [model=claude-haiku-5-5] [mode=auto|whole|keyword] [only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [limit=N] [embed=openai|google] [max_cost=USD] [product=Acme]
  *
  * The provider key comes from the environment (ANTHROPIC_API_KEY / OPENAI_API_KEY) through the
  * p21_flareo_api_key filter, so it is never written to the site or a file. Each question is
@@ -42,6 +42,7 @@ $flareo_opts = array(
 	'model'    => '',
 	'mode'     => 'auto',
 	'only'     => '',
+	'product'  => '',
 	'limit'    => 0,
 	'embed'    => '',
 	'max_cost' => 0,
@@ -73,6 +74,10 @@ $flareo_overrides = array_filter(
 	)
 );
 add_filter( 'option_' . Settings::OPTION, static fn( $value ) => array_merge( is_array( $value ) ? $value : array(), $flareo_overrides ) );
+// The product the questions and knowledge fixtures name (product=…, default "Acme"), not the
+// local site's title: import the docs with rename=Delta:Acme so the corpus names it too.
+$flareo_product = '' !== $flareo_opts['product'] ? (string) $flareo_opts['product'] : 'Acme';
+add_filter( 'p21_flareo_product_name', static fn(): string => $flareo_product );
 // No rate limits during the run.
 add_filter( 'p21_flareo_rate_limits', '__return_empty_array' );
 Settings::flush();
