@@ -38,7 +38,13 @@ final class Index {
 	public const ACTION_POST     = 'p21_flareo_index_post';
 	public const ACTION_REBUILD  = 'p21_flareo_index_rebuild';
 	public const ACTION_FINALIZE = 'p21_flareo_index_finalize';
-	public const ACTION_EMBED    = 'p21_flareo_index_embed';
+
+	/** Action: rebuild the FULLTEXT index so deleted rows stop skewing its ranking. */
+	public const ACTION_OPTIMIZE = 'p21_flareo_index_optimize';
+
+	/** When the FULLTEXT index was last rebuilt (Unix time). */
+	public const OPTIMIZED_OPTION = 'p21_flareo_fulltext_optimized';
+	public const ACTION_EMBED     = 'p21_flareo_index_embed';
 
 	/** Posts per rebuild action (W1). */
 	public const BATCH = 25;
@@ -79,6 +85,7 @@ final class Index {
 		add_action( self::ACTION_POST, array( self::class, 'run_post' ) );
 		add_action( self::ACTION_REBUILD, array( self::class, 'run_rebuild' ) );
 		add_action( self::ACTION_FINALIZE, array( self::class, 'finalize' ) );
+		add_action( self::ACTION_OPTIMIZE, array( self::class, 'optimize' ) );
 		add_action( self::ACTION_EMBED, array( self::class, 'run_embed' ) );
 		add_action( 'init', array( self::class, 'maybe_build_after_upgrade' ), 25 );
 		add_filter( 'posts_where', array( self::class, 'keyset_where' ), 10, 2 );
@@ -255,6 +262,7 @@ final class Index {
 			Chunks::delete_other_types( self::source_types() );
 			delete_option( self::REBUILD_OPTION );
 			self::finalize();
+			self::queue_optimize( true );
 			return false;
 		}
 		$ids = get_posts(
@@ -387,6 +395,32 @@ final class Index {
 	}
 
 	/**
+	 * Queue a FULLTEXT rebuild: after a full rebuild, else at most once a day after edits. InnoDB keeps
+	 * deleted rows in its FULLTEXT statistics until the index is rebuilt; after three rebuilds the
+	 * keyword eval fell from 31/35 to 26/35 until OPTIMIZE ran. It runs in Action Scheduler only
+	 * (it copies the table and commits), never in a visitor's or an admin's request.
+	 *
+	 * @param bool $force After a full rebuild.
+	 */
+	public static function queue_optimize( bool $force ): void {
+		if ( ! Schema::has_fulltext() ) {
+			return;
+		}
+		if ( ! $force && time() - (int) get_option( self::OPTIMIZED_OPTION, 0 ) < DAY_IN_SECONDS ) {
+			return;
+		}
+		self::enqueue( self::ACTION_OPTIMIZE, array() );
+	}
+
+	/**
+	 * Action: rebuild the FULLTEXT index (OPTIMIZE TABLE on the chunk table).
+	 */
+	public static function optimize(): void {
+		Chunks::optimize();
+		update_option( self::OPTIMIZED_OPTION, time(), false );
+	}
+
+	/**
 	 * Action: refresh the stats, the hash and the exact token count; queue embedding when needed.
 	 */
 	public static function finalize(): void {
@@ -413,6 +447,7 @@ final class Index {
 		}
 		$meta['whole'] = self::fits( $meta );
 		update_option( self::META_OPTION, $meta, false );
+		self::queue_optimize( false );
 		if ( $embedder && $counts['embedded'] < $counts['chunks'] && ! self::is_scheduled( self::ACTION_EMBED ) ) {
 			self::enqueue( self::ACTION_EMBED, array() );
 		}
