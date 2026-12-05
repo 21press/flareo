@@ -94,6 +94,23 @@ final class Registry {
 	}
 
 	/**
+	 * The thinking level a model uses by default (D4): the lowest it allows, from the registry
+	 * (`thinking`, Gemini's generationConfig.thinkingConfig.thinkingLevel), or '' to leave the
+	 * provider's default.
+	 *
+	 * @param string $provider Provider id.
+	 * @param string $model    Model id.
+	 */
+	public static function thinking( string $provider, string $model ): string {
+		foreach ( (array) ( self::data()['providers'][ $provider ]['models'] ?? array() ) as $m ) {
+			if ( (string) ( $m['id'] ?? '' ) === $model ) {
+				return (string) ( $m['thinking'] ?? '' );
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * The OpenAI-compatible presets.
 	 *
 	 * @return array<int, array{id: string, label: string, base_url: string, needs_key: bool, stream_usage: bool}>

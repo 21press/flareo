@@ -155,6 +155,22 @@ final class Provider_Fixtures_Test extends Unit_Test_Case {
 		$this->assertSame( array( 'RULES', 'PAGE' ), array_column( $this->sent['body']['systemInstruction']['parts'], 'text' ) );
 		$this->assertSame( array( 'user', 'model', 'user' ), array_column( $this->sent['body']['contents'], 'role' ) );
 		$this->assertSame( 900, $this->sent['body']['generationConfig']['maxOutputTokens'] );
+		$this->assertSame( array( 'thinkingLevel' => 'MINIMAL' ), $this->sent['body']['generationConfig']['thinkingConfig'], 'D4: the lowest level the model allows' );
+	}
+
+	public function test_google_thinking_level_comes_from_the_registry_per_model(): void {
+		foreach ( array(
+			'gemini-3.8-flash'      => 'LOW',
+			'gemini-4-carbon'       => 'LOW',
+			'gemini-3.5-flash-lite' => 'MINIMAL',
+		) as $model => $level ) {
+			$this->post_answers( 200, self::fixture( 'google-generate.json' ) );
+			( new Google_Provider( 'k' ) )->answer( new Prompt( 'R', 'P' ), self::turns(), array( 'model' => $model ) );
+			$this->assertSame( $level, $this->sent['body']['generationConfig']['thinkingConfig']['thinkingLevel'], $model );
+		}
+		$this->post_answers( 200, self::fixture( 'google-generate.json' ) );
+		( new Google_Provider( 'k' ) )->answer( new Prompt( 'R', 'P' ), self::turns(), array( 'model' => 'gemini-live-only-model' ) );
+		$this->assertArrayNotHasKey( 'thinkingConfig', $this->sent['body']['generationConfig'], 'a model the registry does not know keeps Google\'s default' );
 	}
 
 	public function test_google_output_cap_never_passes_1200(): void {

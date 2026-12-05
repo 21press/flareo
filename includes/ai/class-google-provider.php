@@ -66,8 +66,15 @@ final class Google_Provider implements Streaming_Provider {
 				'maxOutputTokens' => min( Provider::MAX_OUTPUT_TOKENS, max( 1, (int) ( $options['max_tokens'] ?? 900 ) ) ), // §10b.
 			),
 		);
+		// D4: the lowest thinking level the model allows (registry), for speed and cost on answers
+		// grounded in retrieved pages. Thinking tokens bill as output.
+		$level = Registry::thinking( 'google', self::model( $options ) );
+		if ( '' !== $level ) {
+			$body['generationConfig']['thinkingConfig'] = array( 'thinkingLevel' => $level );
+		}
 		/**
-		 * Filters the Gemini request body (for example to set generationConfig.thinkingConfig).
+		 * Filters the Gemini request body, for example to raise
+		 * generationConfig.thinkingConfig.thinkingLevel ("LOW", "MEDIUM", "HIGH").
 		 *
 		 * @param array  $body  Body.
 		 * @param string $model Model id.
