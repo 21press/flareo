@@ -141,7 +141,17 @@ final class Embed_Test extends Integration_Test_Case {
 	}
 
 	public function test_the_block_registers_from_its_build_folder_and_renders_server_side(): void {
-		$this->assertFalse( \WP_Block_Type_Registry::get_instance()->is_registered( Widget::BLOCK ), 'not before the build ships' );
+		$registry = \WP_Block_Type_Registry::get_instance();
+		// From the real build folder: registered exactly when the build ships the block (A6).
+		if ( $registry->is_registered( Widget::BLOCK ) ) {
+			$registry->unregister( Widget::BLOCK );
+		}
+		Widget::register_embeds();
+		$this->assertSame( is_readable( P21_FLAREO_DIR . '/build/block/block.json' ), $registry->is_registered( Widget::BLOCK ), 'registered exactly when the build has block.json' );
+		if ( $registry->is_registered( Widget::BLOCK ) ) {
+			$registry->unregister( Widget::BLOCK );
+		}
+		// From a fixture folder (the filter), whatever the build holds.
 		add_filter( 'p21_flareo_block_dir', static fn(): string => P21_FLAREO_DIR . '/tests/php/fixtures/block' );
 		Widget::register_embeds();
 		$this->assertTrue( \WP_Block_Type_Registry::get_instance()->is_registered( Widget::BLOCK ) );
