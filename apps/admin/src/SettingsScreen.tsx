@@ -250,10 +250,10 @@ function ChatBoxTab( { data, s, set }: TabProps ) {
 					</div>
 				</Row>
 				<Row label={ __( 'Pulse', 'flareo' ) }>
-					<Toggle label={ __( 'Pulse the launcher', 'flareo' ) } hint={ __( 'A ring every 12 s until the chat is opened. Off for visitors who prefer less motion.', 'flareo' ) } checked={ s.launcher_pulse } onChange={ ( v ) => set( 'launcher_pulse', v ) } />
+					<Toggle label={ __( 'Nudge the chat tab', 'flareo' ) } hint={ __( 'The tab nudges sideways twice as each page loads. Off for visitors who prefer less motion.', 'flareo' ) } checked={ s.launcher_pulse } onChange={ ( v ) => set( 'launcher_pulse', v ) } />
 				</Row>
 				<Row label={ __( 'Teaser', 'flareo' ) }>
-					<Toggle label={ __( 'Show a teaser', 'flareo' ) } hint={ __( 'A short message above the launcher, once per visit, 3 s after the first page.', 'flareo' ) } checked={ s.teaser_enabled } onChange={ ( v ) => set( 'teaser_enabled', v ) } />
+					<Toggle label={ __( 'Show a teaser', 'flareo' ) } hint={ __( 'A short message beside the chat tab, once per visit, 3 s after the first page.', 'flareo' ) } checked={ s.teaser_enabled } onChange={ ( v ) => set( 'teaser_enabled', v ) } />
 				</Row>
 				{ s.teaser_enabled && <TextRow name="teaser_text" label={ __( 'Teaser text', 'flareo' ) } max={ 120 } s={ s } set={ set } defaults={ data.settings.text_defaults } help={ __( 'Emoji are fine.', 'flareo' ) } /> }
 			</Group>

@@ -3,11 +3,11 @@
 //   opened in this visit. Once per visit; still open on navigation → it stays. Untouched for 15 s → it auto-hides.
 //   Opening the chat or Escape on the focused teaser hides it for the rest of the visit. Waits while the consent
 //   guard hides the launcher; never with the panel open. Text via textContent only.
-// - Pulse (v1.15, per page view): the tab slides in from the screen edge as it appears (CSS), a nudge burst at 1 s
-//   (1.0: it nudges inward twice in 1.2 s), then one every 12 s while the panel is closed. Independent of the
-//   teaser. Opening the panel or Escape on the teaser stops it for this page view only; the next page pulses again.
-//   Paused while the tab is hidden or the launcher has hover or focus; none with reduced motion. CSS
-//   transform/opacity only; between bursts only one timer is pending.
+// - Pulse (per page view; 1.0, R5: no repeat): the tab slides in from the screen edge as it appears (CSS), then
+//   nudges sideways twice in 1.2 s, once, 1 s after the page loads. Nothing repeats on its own (WCAG 2.2.2).
+//   Independent of the teaser. Opening the panel or Escape on the teaser before then cancels it for this page view.
+//   A hidden tab waits and nudges once when it is shown; hover or focus on the launcher skips it; none with
+//   reduced motion (here and in CSS). CSS translate only; at most one timer is pending.
 import { VISIT_KEY } from './keys';
 import type { BootData } from './types';
 import { t } from './i18n';
@@ -43,7 +43,7 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 	const v0 = visit();
 	let eligible = tz.enabled !== false && !v0.opened && !v0.quiet && v0.teaser !== 'done';
 	// Auto-hide (v1.11.1): untouched for 15 s, the teaser fades out. That counts as shown for the visit (no
-	// re-greet) but not as a dismissal, so the pulse starts about 12 s later. Hover or focus pauses the countdown.
+	// re-greet) but not as a dismissal. Hover or focus pauses the countdown.
 	let left = 15000;
 	let since = 0;
 	let hideT = 0;
@@ -118,23 +118,21 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 	let next = 0;
 	let off = 0;
-	let arrived = false; // this page view's arrival burst has run
+	let arrived = false; // this page view's one burst has run (or was skipped under hover or focus)
 	let stopped = false; // v1.15: opened or Escape on this page view (not stored: the next page pulses again)
 	const stop = () => launcher.removeAttribute('data-pulse');
 	const canPulse = () => boot.pulse !== false && !reduce.matches && !stopped && !host.hasAttribute('data-open') && document.visibilityState === 'visible';
 	const burst = () => {
 		next = 0;
-		if (!canPulse()) return; // schedule() restarts it when the conditions return
-		if (!launcher.matches(':hover') && shadow.activeElement !== launcher) {
-			launcher.setAttribute('data-pulse', ''); // removed 2.4 s later, so each burst starts the animation afresh
-			clearTimeout(off);
-			off = window.setTimeout(stop, 2400);
-		}
+		if (arrived || !canPulse()) return; // a hidden tab: visibilitychange schedules it again
 		arrived = true;
-		next = window.setTimeout(burst, 12000);
+		if (launcher.matches(':hover') || shadow.activeElement === launcher) return; // the visitor is on it already
+		launcher.setAttribute('data-pulse', ''); // removed once the nudge has finished
+		clearTimeout(off);
+		off = window.setTimeout(stop, 2400);
 	};
-	function schedule(delay = arrived ? 4000 : 1000) {
-		if (next || !canPulse()) return;
+	function schedule(delay = 1000) {
+		if (next || arrived || !canPulse()) return;
 		next = window.setTimeout(burst, delay);
 	}
 	const halt = () => {
@@ -162,7 +160,7 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 	const begin = () => {
 		if (ready) sync();
 		else window.setTimeout(() => ((ready = true), sync()), 3000);
-		schedule(1000); // v1.15: the arrival burst, on every page load
+		schedule(); // the one burst, on every page load
 	};
 	if (document.readyState === 'complete') begin();
 	else addEventListener('load', begin, { once: true });

@@ -1,4 +1,5 @@
-// PLAN §8.5: teaser once per visit (tab session, v1.11); pulse on every page load, then every 12 s (v1.15). All 5 projects (@mobile).
+// PLAN §8.5: teaser once per visit (tab session, v1.11), 3 s after the visit's first page; pulse = one nudge burst on
+// every page load and nothing after it (1.0 R5: no repeat, WCAG 2.2.2). All 5 projects (@mobile).
 //   FLAREO_SHOTS=<dir> also saves the teaser on a second visit and a pulse frame.
 import { expect, test, type Page } from '@playwright/test';
 
@@ -174,13 +175,13 @@ test('a new visit greets again, even after the previous visit opened the chat @m
 	await ctx2.close();
 });
 
-test('pulse: repeats every 12 s (≥ 4 bursts in 50 s) and pauses while the tab is hidden @mobile', async ({ page }) => {
+test('pulse: one burst per page load and never again (R5: no repeat); a hidden tab nudges once when shown @mobile', async ({ page }) => {
 	await page.clock.install();
 	await page.goto('/?s=ok&pulse=1');
 	await expect(launcher(page)).toBeVisible();
 	await countBursts(page);
-	await page.clock.runFor(50000);
-	expect(await bursts(page)).toBeGreaterThanOrEqual(4); // 1, 13, 25, 37, 49 s
+	await page.clock.runFor(120000); // two minutes on the page
+	expect(await bursts(page)).toBe(1); // the 1 s burst only
 	const anim = await page.evaluate(() => {
 		const l = document.querySelector('flareo-chat')!.shadowRoot!.querySelector('.flareo-launcher')!;
 		l.setAttribute('data-pulse', '');
@@ -192,13 +193,25 @@ test('pulse: repeats every 12 s (≥ 4 bursts in 50 s) and pauses while the tab 
 	// 1.0: the nudge, 2 × 600 ms; the slide stays in the list so adding the nudge doesn't replay the arrival.
 	expect(anim).toEqual({ name: 'flareo-slide, flareo-nudge', count: '1, 2', dur: '0.22s, 0.6s', ring: false });
 
+	// Hidden, then shown again after the burst: nothing more.
+	await setHidden(page, true);
+	await setHidden(page, false);
+	await countBursts(page);
+	await page.clock.runFor(30000);
+	expect(await bursts(page)).toBe(0);
+
+	// A page loaded in a background tab: no burst while hidden; one when it is shown, then nothing.
+	await page.goto('/docs/header/?s=ok&pulse=1');
+	await expect(launcher(page)).toBeAttached();
 	await setHidden(page, true);
 	await countBursts(page);
 	await page.clock.runFor(60000);
 	expect(await bursts(page)).toBe(0);
 	await setHidden(page, false);
-	await page.clock.runFor(17000);
-	expect(await bursts(page)).toBeGreaterThanOrEqual(1);
+	await page.clock.runFor(1600);
+	expect(await bursts(page)).toBe(1);
+	await page.clock.runFor(60000);
+	expect(await bursts(page)).toBe(1);
 });
 
 test('pulse: none at all with reduced motion (no nudge, no slide) @mobile', async ({ browser }, info) => {
@@ -219,7 +232,7 @@ test('pulse: none at all with reduced motion (no nudge, no slide) @mobile', asyn
 	await ctx.close();
 });
 
-test('pulse (v1.15): arrival burst between 1 and 1.6 s, then every 12 s, also while the teaser shows @mobile', async ({ page }) => {
+test('pulse: the arrival burst between 1 and 1.6 s is the only one, also while the teaser shows @mobile', async ({ page }) => {
 	await page.clock.install();
 	await pulseProbe(page);
 	await page.goto('/?s=ok&teaser=1&pulse=1');
@@ -232,16 +245,14 @@ test('pulse (v1.15): arrival burst between 1 and 1.6 s, then every 12 s, also wh
 	expect(await breathe(page)).toEqual([]); // 1.0: no breathe; the tab slides in as it paints (CSS)
 	await page.clock.runFor(2000); // 3.6 s: the teaser is up
 	await expect(teaser(page)).toBeVisible();
-	await page.clock.runFor(10000); // 13.6 s: the second burst, while the teaser shows
+	await page.clock.runFor(10000); // 13.6 s: no second burst (the old 12 s repeat is gone)
 	await expect(teaser(page)).toBeVisible();
-	const at2 = await pulseAt(page);
-	expect(at2.length).toBe(2);
-	expect(Math.abs(at2[1] - at2[0] - 12000)).toBeLessThanOrEqual(5); // 12 s apart (a 1 ms rounding under load is fine)
-	await page.clock.runFor(24000); // 37.6 s: 25 and 37 s
-	expect((await pulseAt(page)).length).toBe(4);
+	expect((await pulseAt(page)).length).toBe(1);
+	await page.clock.runFor(24000); // 37.6 s
+	expect((await pulseAt(page)).length).toBe(1);
 });
 
-test('teaser auto-hides at 18 s if untouched; the pulse keeps its 12 s rhythm @mobile', async ({ page }) => {
+test('teaser auto-hides at 18 s if untouched; the pulse stays at its one burst @mobile', async ({ page }) => {
 	await page.clock.install();
 	await pulseProbe(page);
 	await page.goto('/?s=ok&teaser=1&pulse=1');
@@ -252,9 +263,9 @@ test('teaser auto-hides at 18 s if untouched; the pulse keeps its 12 s rhythm @m
 	await page.clock.runFor(1000); // 18.5 s
 	await expect(teaser(page)).toBeHidden();
 	expect(await visit(page)).toEqual({ teaser: 'done' }); // shown, not dismissed, not opened
-	expect((await pulseAt(page)).length).toBe(2); // 1 s and 13 s, independent of the teaser
+	expect((await pulseAt(page)).length).toBe(1); // 1 s only, independent of the teaser
 	await page.clock.runFor(19000); // 37.5 s
-	expect((await pulseAt(page)).length).toBe(4);
+	expect((await pulseAt(page)).length).toBe(1);
 });
 
 test('pulse (v1.15): arrival burst on every load, including page 2 and after the chat was opened on an earlier page @mobile', async ({ page }) => {
@@ -297,7 +308,7 @@ test('hover (or focus on phones) holds the teaser past 18 s; leaving restarts th
 	await expect(teaser(page)).toBeHidden();
 });
 
-test('after an auto-hide, a later page of the visit shows no teaser and keeps pulsing @mobile', async ({ page }) => {
+test('after an auto-hide, a later page of the visit shows no teaser and nudges once on load @mobile', async ({ page }) => {
 	await page.clock.install();
 	await page.goto('/?s=ok&teaser=1&pulse=1');
 	await page.clock.runFor(19000);
@@ -305,19 +316,23 @@ test('after an auto-hide, a later page of the visit shows no teaser and keeps pu
 	await page.goto('/docs/header/?s=ok&teaser=1&pulse=1');
 	await expect(launcher(page)).toBeVisible();
 	await countBursts(page);
-	await page.clock.runFor(17000); // 1 s and 13 s bursts
+	await page.clock.runFor(17000); // the 1 s burst, nothing at 13 s
 	await expect(teaser(page)).toHaveCount(0);
-	expect(await bursts(page)).toBeGreaterThanOrEqual(2);
+	expect(await bursts(page)).toBe(1);
 });
 
-test('pulse: pauses on hover or focus @mobile', async ({ page, isMobile }) => {
+test('pulse: skipped while the launcher has hover or focus, and not made up later @mobile', async ({ page, isMobile }) => {
 	await page.clock.install();
 	await page.goto('/?s=ok&pulse=1');
 	await expect(launcher(page)).toBeVisible();
 	if (isMobile) await launcher(page).focus();
 	else await launcher(page).hover();
 	await countBursts(page);
-	await page.clock.runFor(14000); // past the 1 s arrival and the 13 s burst
+	await page.clock.runFor(14000); // past the 1 s burst
+	expect(await bursts(page)).toBe(0);
+	if (isMobile) await page.locator('#lorem').click();
+	else await page.mouse.move(5, 5);
+	await page.clock.runFor(30000);
 	expect(await bursts(page)).toBe(0);
 });
 
@@ -332,13 +347,13 @@ test('pulse: the idle main thread stays near 0 (compositor-only animation)', asy
 	await page.waitForTimeout(1000);
 	const a = await metric();
 	await countBursts(page);
-	await page.waitForTimeout(26000); // spans 2+ bursts
+	await page.waitForTimeout(26000); // the page's one burst, then idle
 	const b = await metric();
 	const task = b.TaskDuration - a.TaskDuration;
 	const script = b.ScriptDuration - a.ScriptDuration;
 	const layout = b.LayoutCount - a.LayoutCount;
 	console.log(JSON.stringify({ bursts: await bursts(page), seconds: 26, taskMs: Math.round(task * 1000), scriptMs: Math.round(script * 1000), layouts: layout, recalcStyle: b.RecalcStyleCount - a.RecalcStyleCount }));
-	expect(await bursts(page)).toBeGreaterThanOrEqual(2);
+	expect(await bursts(page)).toBeLessThanOrEqual(1); // 0 if it ran in the first second, before the count began
 	expect(task).toBeLessThan(0.26); // < 1% of a 26 s window on the main thread
 	expect(layout).toBeLessThanOrEqual(4);
 });

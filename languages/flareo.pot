@@ -3201,11 +3201,11 @@ msgid "Pulse"
 msgstr ""
 
 #: build/admin/admin.js:4473
-msgid "Pulse the launcher"
+msgid "Nudge the chat tab"
 msgstr ""
 
 #: build/admin/admin.js:4474
-msgid "A ring every 12 s until the chat is opened. Off for visitors who prefer less motion."
+msgid "The tab nudges sideways twice as each page loads. Off for visitors who prefer less motion."
 msgstr ""
 
 #: build/admin/admin.js:4480
@@ -3217,7 +3217,7 @@ msgid "Show a teaser"
 msgstr ""
 
 #: build/admin/admin.js:4483
-msgid "A short message above the launcher, once per visit, 3 s after the first page."
+msgid "A short message beside the chat tab, once per visit, 3 s after the first page."
 msgstr ""
 
 #: build/admin/admin.js:4490
