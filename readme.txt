@@ -1,5 +1,5 @@
 === Flareo AI – Chatbot & Knowledge Base ===
-Contributors: 21press, lushkant
+Contributors: analogwp, lushkant
 Tags: chatbot, ai-chatbot, knowledge-base, ai, customer-support
 Requires at least: 6.9
 Tested up to: 7.1
@@ -53,11 +53,11 @@ Pages without the chat load nothing from Flareo AI. Where the chat is on, a smal
 
 = Source code =
 
-The full source, including the TypeScript of the admin screens, the chat window and the block that build into the `build/` folder, is at https://github.com/21press/flareo. Run `npm install && npm run build` to rebuild them; see CONTRIBUTING.md in the repository. Bundled libraries and their licences are listed in THIRD-PARTY-NOTICES.txt.
+The full source, including the TypeScript of the admin screens, the chat window and the block that build into the `build/` folder, is at https://github.com/analogwp/flareo. Run `npm install && npm run build` to rebuild them; see CONTRIBUTING.md in the repository. Bundled libraries and their licences are listed in THIRD-PARTY-NOTICES.txt.
 
 = Security =
 
-Please report security issues privately to hello@21press.com, not in the support forum or a public GitHub issue. See SECURITY.md in the repository: https://github.com/21press/flareo/blob/main/SECURITY.md
+Please report security issues privately to hello@analogwp.com, not in the support forum or a public GitHub issue. See SECURITY.md in the repository: https://github.com/analogwp/flareo/blob/main/SECURITY.md
 
 == Installation ==
 
@@ -109,7 +109,7 @@ It's ready for translation (text domain `flareo`): the settings screens and the 
 
 = Does Flareo AI collect usage data? =
 
-Only if you agree. After activation, a screen asks whether you want to share basic usage data with 21Press through Freemius. You can skip it, and nothing is sent unless you opt in. See "External services".
+Only if you agree. After activation, a screen asks whether you want to share basic usage data with AnalogWP through Freemius. You can skip it, and nothing is sent unless you opt in. See "External services".
 
 = What happened to the confetti effects? =
 

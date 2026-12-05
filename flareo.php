@@ -1,20 +1,19 @@
 <?php
 /**
  * Plugin Name:       Flareo AI – Chatbot & Knowledge Base
- * Plugin URI:        https://21press.com/plugins/flareo/
+ * Plugin URI:        https://analogwp.com/flareo/
  * Description:       A chat box for your site: AI answers drawn only from your own content and knowledge base, with links, and a "talk to a person" path that emails your support address.
  * Version:           1.0.0-rc.2
  * Requires at least: 6.9
  * Requires PHP:      8.2
- * Author:            21Press
- * Author URI:        https://21press.com/
+ * Author:            AnalogWP
+ * Author URI:        https://analogwp.com/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       flareo
  * Domain Path:       /languages
  *
- * Flareo AI starts from Sigma 0.2.5 (github.com/21press/sigma, commit 8f62b45), renamed and stripped
- * of its GitHub updater. Needs the PHP sodium extension (bundled with PHP since 7.2).
+ * Needs the PHP sodium extension (bundled with PHP since 7.2).
  *
  * What it stores: three tables (`{prefix}p21_flareo_conversations`, `_messages`, `_counters`), a
  * settings option and other `p21_flareo_*` options, the docs corpus option, knowledge base entries

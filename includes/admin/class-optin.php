@@ -449,14 +449,14 @@ final class Optin {
 	 * The heading, as HTML (the SDK prints it as is).
 	 */
 	public static function header(): string {
-		return '<h2 style="text-align: center">' . esc_html__( 'Share basic usage data with 21Press?', 'flareo' ) . '</h2>';
+		return '<h2 style="text-align: center">' . esc_html__( 'Share basic usage data with AnalogWP?', 'flareo' ) . '</h2>';
 	}
 
 	/**
 	 * The plain text of the message (tests and the report read this).
 	 */
 	public static function text(): string {
-		return __( 'You can share basic usage data with 21Press through Freemius, the service we use for it. It helps us find and fix compatibility problems.', 'flareo' )
+		return __( 'You can share basic usage data with AnalogWP through Freemius, the service we use for it. It helps us find and fix compatibility problems.', 'flareo' )
 			. ' ' . __( 'If you allow it, Freemius receives: your WordPress user\'s first and last name and email address; this site\'s address and title, its language, and its WordPress and PHP versions; the Flareo AI and Freemius SDK versions; and whether Flareo AI is active, deactivated or uninstalled (with your reason, if you give one). The list of installed plugins and themes (names, slugs, versions, active or not) is shared only if you leave that switch on below.', 'flareo' )
 			. ' ' . __( 'Your site content, your AI provider keys and your visitors\' chats are never shared. No offers and no marketing email.', 'flareo' )
 			. ' ' . __( 'Skip shares nothing, and Flareo AI works the same either way. You can opt out at any time from the Plugins screen.', 'flareo' );
@@ -480,6 +480,6 @@ final class Optin {
 	 * The profile permission's tooltip, without the SDK's "special offers".
 	 */
 	public static function profile_tooltip(): string {
-		return __( 'So 21Press can reply if you contact us. No offers and no marketing email.', 'flareo' );
+		return __( 'So AnalogWP can reply if you contact us. No offers and no marketing email.', 'flareo' );
 	}
 }
