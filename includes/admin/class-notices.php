@@ -32,7 +32,7 @@ final class Notices {
 	public const DISMISSED_META = 'p21_flareo_dismissed_notices';
 
 	/** The notices this class knows. */
-	public const IDS = array( 'build-stale', 'mail-failing', 'handoffs-failed', 'turnstile-outage' );
+	public const IDS = array( 'build-stale', 'mail-failing', 'handoffs-failed', 'turnstile-outage', Review_Ask::ID );
 
 	/**
 	 * Notices of this request (collect() once).
@@ -74,6 +74,10 @@ final class Notices {
 			}
 			unset( $notice['fingerprint'] );
 			$out[] = $notice;
+		}
+		$review = Review_Ask::notice(); // Per user, and only here: never in wp-admin's admin_notices.
+		if ( null !== $review ) {
+			$out[] = $review;
 		}
 		/**
 		 * Filters the notices shown inside a Flareo AI screen.
@@ -225,6 +229,12 @@ final class Notices {
 				'methods'             => 'POST',
 				'callback'            => array( self::class, 'dismiss' ),
 				'permission_callback' => static fn(): bool => current_user_can( 'manage_options' ),
+				'args'                => array(
+					'choice' => array(
+						'type' => 'string',
+						'enum' => Review_Ask::CHOICES,
+					),
+				),
 			)
 		);
 	}
@@ -239,6 +249,13 @@ final class Notices {
 		$id = (string) $request['id'];
 		if ( ! in_array( $id, self::IDS, true ) ) {
 			return new \WP_Error( 'rest_not_found', __( 'No such notice.', 'flareo' ), array( 'status' => 404 ) );
+		}
+		if ( Review_Ask::ID === $id ) {
+			// The review ask: review | later | never (the X-less notice always sends one).
+			if ( ! Review_Ask::choose( get_current_user_id(), (string) ( $request['choice'] ?? '' ) ) ) {
+				return new \WP_Error( 'rest_invalid_param', __( 'Choose review, later or never.', 'flareo' ), array( 'status' => 400 ) );
+			}
+			return new \WP_REST_Response( array( 'dismissed' => true ), 200 );
 		}
 		foreach ( self::collect() as $notice ) {
 			if ( $id === $notice['id'] ) {

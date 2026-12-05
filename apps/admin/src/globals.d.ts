@@ -7,6 +7,11 @@ interface AppNoticeData {
 	text: string;
 	dismissible: boolean;
 	action?: { label: string; url: string };
+	/**
+	 * Choice buttons (the review ask): each one hides the notice and posts { choice: id } to the dismiss route. One with a
+	 * url is a link that opens in a new tab (no call from PHP to the outside).
+	 */
+	choices?: { id: string; label: string; url?: string }[];
 }
 
 declare global {

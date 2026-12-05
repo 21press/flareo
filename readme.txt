@@ -8,7 +8,7 @@ Stable tag: 1.0.0-rc.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Free AI chatbot that answers visitors from your own pages and links its sources. Runs on your own AI key. Nothing to upgrade.
+Free AI chatbot that answers visitors from your own pages and links its sources. Runs on your own AI key. Free forever.
 
 == Description ==
 
@@ -16,7 +16,7 @@ Your visitors keep asking the same questions. The answers are already on your si
 
 Flareo AI adds a chat window to your site. A visitor asks a question, and Flareo AI looks through the pages you chose, writes a short answer, and links the pages it used. When it can't help, the visitor can email you from the chat.
 
-Everything is free. There is no paid version, no locked feature, and no account with us. Flareo AI runs on your own key from the AI provider you pick, and you pay that provider directly for what you use.
+Flareo AI is free forever. Every feature is in this plugin, and there will never be a paid or Pro version, a locked feature, or an account with us. It runs on your own key from the AI provider you pick, and you pay that provider directly for what you use.
 
 = What it does =
 
@@ -69,7 +69,7 @@ Please report security issues privately to hello@analogwp.com, not in the suppor
 
 = Is Flareo AI really free? =
 
-Yes. Every feature is in this plugin, and nothing is locked. There's no paid version and no account with us. The only cost is what your AI provider charges for the questions your visitors ask.
+Yes, and it will stay free. Every feature is in this plugin, nothing is locked, and there will never be a paid or Pro version or an account with us. The only cost is what your AI provider charges for the questions your visitors ask.
 
 = Do I need an API key? =
 
@@ -107,9 +107,13 @@ In your own WordPress database. Flareo AI has no server of its own. Only the AI 
 
 It's ready for translation (text domain `flareo`): the settings screens and the chat follow the site's language once a translation is installed.
 
+= Where can I get help? =
+
+Ask in the Flareo AI support forum here on WordPress.org: https://wordpress.org/support/plugin/flareo/. Report security issues privately to hello@analogwp.com instead, never in the forum.
+
 = Does Flareo AI collect usage data? =
 
-Only if you agree. After activation, a screen asks whether you want to share basic usage data with AnalogWP through Freemius. You can skip it, and nothing is sent unless you opt in. See "External services".
+Only if you agree. After activation, a screen asks whether you want to share basic usage data with AnalogWP through Freemius. You can skip it, and nothing is sent unless you opt in. If you opt in, AnalogWP may also email you about Flareo AI updates, tips and offers. See "External services".
 
 = What happened to the confetti effects? =
 
@@ -154,7 +158,7 @@ Privacy: https://www.cloudflare.com/privacypolicy/ and, for Turnstile, https://w
 
 = Freemius =
 
-Freemius (https://freemius.com) handles the optional usage data. After activation, an opt-in screen asks the admin to share it; the admin can skip it. Only after the admin opts in, the site sends to Freemius: the site's address and title, WordPress, PHP and plugin versions, the site language, the admin's name and email address, the plugin's activation, deactivation and uninstall events (with the reason, if the admin gives one) and, unless the admin unticks it on the opt-in screen, the list of installed plugins and themes (names, versions, active or not). Nothing is sent before the opt-in or after you skip it. You can opt out at any time from the Plugins screen.
+Freemius (https://freemius.com) handles the optional usage data. After activation, an opt-in screen asks the admin to share it; the admin can skip it. Only after the admin opts in, the site sends to Freemius: the site's address and title, WordPress, PHP and plugin versions, the site language, the admin's name and email address, the plugin's activation, deactivation and uninstall events (with the reason, if the admin gives one) and, unless the admin unticks it on the opt-in screen, the list of installed plugins and themes (names, versions, active or not). Freemius also lets AnalogWP email admins who opted in about Flareo AI updates, tips and offers. Nothing is sent before the opt-in or after you skip it. You can opt out at any time from the Plugins screen.
 Terms: https://freemius.com/terms/
 Privacy: https://freemius.com/privacy/
 
@@ -180,7 +184,7 @@ Uninstalling always removes the saved API keys, the capabilities and the schedul
 1. A visitor's answer with the pages it came from.
 2. Settings: connect your AI provider.
 3. Knowledge: choose what the chatbot reads.
-4. The Clean and Bold themes, light and dark.
+4. The chat box in light and dark, in your brand colour.
 5. Conversations and daily usage.
 
 == Changelog ==

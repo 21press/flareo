@@ -208,10 +208,10 @@ export function AppNotices() {
 	// when it is there, it is not drawn twice.
 	const [ list, setList ] = useState< AppNotice[] >( () => ( window.FlareoAdmin?.notices ?? [] ).filter( ( n ) => ! ( n.id === 'build-stale' && document.getElementById( 'flareo-build-notice' ) ) ) );
 	if ( ! list.length ) return null;
-	const dismiss = ( id: string ) => {
+	const dismiss = ( id: string, choice?: string ) => {
 		setList( ( l ) => l.filter( ( n ) => n.id !== id ) );
 		if ( window.FlareoAdmin?.notices ) window.FlareoAdmin.notices = window.FlareoAdmin.notices.filter( ( n ) => n.id !== id ); // gone on other screens of this page too
-		post( `/admin/notices/${ encodeURIComponent( id ) }/dismiss` ).catch( () => {} ); // hidden either way
+		post( `/admin/notices/${ encodeURIComponent( id ) }/dismiss`, choice ? { choice } : undefined ).catch( () => {} ); // hidden either way
 	};
 	return (
 		<div className="app-notices stack stack--tight">
@@ -227,6 +227,18 @@ export function AppNotices() {
 								<a className="button button--small" href={ n.action.url }>
 									{ n.action.label }
 								</a>
+							) }
+							{ n.choices?.map( ( c, i ) =>
+								c.url ? (
+									<a key={ c.id } className="button button--small button--primary" href={ c.url } target="_blank" rel="noopener noreferrer" onClick={ () => dismiss( n.id, c.id ) }>
+										{ c.label }
+										<span className="screen-reader-text">{ ' ' }{ __( '(opens in a new tab)', 'flareo' ) }</span>
+									</a>
+								) : (
+									<button key={ c.id } type="button" className={ i === ( n.choices?.length ?? 0 ) - 1 ? 'button button--small button--link' : 'button button--small' } onClick={ () => dismiss( n.id, c.id ) }>
+										{ c.label }
+									</button>
+								)
 							) }
 							{ n.dismissible && (
 								<button type="button" className="app-notice__dismiss" aria-label={ __( 'Dismiss this notice', 'flareo' ) } onClick={ () => dismiss( n.id ) }>

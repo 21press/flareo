@@ -32,6 +32,12 @@ w.ReactJSXRuntime = JSXRuntime;
 const q0 = new URLSearchParams( location.search );
 w.FlareoAdmin = { canManage: true, adminUrl: `${ location.origin }/wp-admin/admin.php`, homeUrl: location.origin + '/', restRoot: '/wp-json/', nonce: 'test', botName: q0.get( 'bot' ) || 'Assistant', widgetI18n: q0.get( 'lang' ) === 'de' ? { 'Ask a question…': 'Stellen Sie eine Frage' } : {} };
 
+// ?notices=review: the review ask, as Review_Ask::notice() sends it.
+if ( q0.get( 'notices' ) === 'review' ) {
+	( w.FlareoAdmin as { notices: unknown[] } ).notices = [
+		{ id: 'review', tone: 'info', text: 'Your chatbot has answered 63 visitor questions so far; if Flareo AI is useful to you, a short review on WordPress.org helps other site owners find it.', dismissible: false, choices: [ { id: 'review', label: 'Leave a review', url: 'https://wordpress.org/support/plugin/flareo/reviews/#new-post' }, { id: 'later', label: 'Maybe later' }, { id: 'never', label: 'Don\'t ask again' } ] },
+	];
+}
 // ?notices=all: one of each notice PHP sends in FlareoAdmin.notices (sample texts for the harness).
 if ( q0.get( 'notices' ) === 'all' ) {
 	( w.FlareoAdmin as { notices: unknown[] } ).notices = [

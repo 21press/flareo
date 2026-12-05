@@ -32,6 +32,7 @@ if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) :
 		delete_option( 'p21_flareo_avatar_lock' );
 		delete_option( 'p21_flareo_turnstile_tested' );
 		delete_metadata( 'user', 0, 'p21_flareo_dismissed_notices', '', true );
+		delete_metadata( 'user', 0, 'p21_flareo_review_ask', '', true );
 
 		foreach ( wp_roles()->role_objects as $p21_flareo_role ) {
 			$p21_flareo_role->remove_cap( 'p21_flareo_view_logs' );
