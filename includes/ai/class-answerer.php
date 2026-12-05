@@ -218,6 +218,7 @@ final class Answerer {
 			return $this->finish( $job, $provider->answer( $job['prompt'], $job['messages'], $job['options'] ) );
 		}
 		$hold    = new Holdback();
+		$chars   = 0; // Text the provider sent, for the usage estimate on an abort (D3).
 		$aborted = &$this->aborted;
 		$stop    = static function () use ( $should_stop, &$aborted ): bool {
 			if ( ! $aborted && $should_stop && $should_stop() ) {
@@ -229,8 +230,9 @@ final class Answerer {
 			$job['prompt'],
 			$job['messages'],
 			$job['options'],
-			static function ( string $piece ) use ( $hold, $on_text, $stop ): void {
-				$out = $hold->push( $piece );
+			static function ( string $piece ) use ( $hold, $on_text, $stop, &$chars ): void {
+				$chars += mb_strlen( $piece );
+				$out    = $hold->push( $piece );
 				if ( '' !== $out && ! $stop() ) {
 					$on_text( $out );
 				}
@@ -241,7 +243,7 @@ final class Answerer {
 			}
 		);
 		if ( $this->aborted ) {
-			return $this->abandon( $job, $result );
+			return $this->abandon( $job, $result, $chars );
 		}
 		return $this->finish( $job, $result );
 	}
@@ -254,19 +256,67 @@ final class Answerer {
 	}
 
 	/**
-	 * The visitor left mid-stream (contract §1.4 rule 3): record the tokens actually used, store
-	 * nothing, and report `aborted`.
+	 * The visitor left mid-stream (contract §1.4 rule 3): record the tokens used, store nothing, and
+	 * report `aborted`. A cut stream often has no usage yet (OpenAI and compatible servers send it
+	 * last; Anthropic sends output tokens last), so what is missing is estimated (D3) and counts
+	 * toward the monthly cap: otherwise a visitor who aborts every answer would spend past it.
 	 *
 	 * @param array<string, mixed> $job    From prepare().
 	 * @param Answer|\WP_Error     $result What the cut stream returned.
+	 * @param int                  $chars  Characters of answer text the provider sent before the cut.
 	 */
-	private function abandon( array $job, $result ): \WP_Error {
-		if ( is_wp_error( $result ) ) {
-			$this->finish( $job, $result ); // Records the billed usage a failure carries.
-		} elseif ( 'mock' !== $job['provider']->id() ) {
-			Usage::record( $result->usage, Pricing::cost( $result->model, $result->usage ), $result->model );
+	private function abandon( array $job, $result, int $chars ): \WP_Error {
+		if ( 'mock' !== $job['provider']->id() ) {
+			$data                  = is_wp_error( $result ) ? (array) $result->get_error_data() : array();
+			$usage                 = is_wp_error( $result ) ? (array) ( $data['usage'] ?? array() ) : $result->usage;
+			$model                 = is_wp_error( $result ) ? (string) ( $data['usage_model'] ?? $job['model'] ) : $result->model;
+			[ $usage, $estimated ] = self::abort_usage( $usage, self::prompt_text( $job ), $chars );
+			Usage::record( $usage, Pricing::cost( $model, $usage ), $model, $estimated );
 		}
 		return new \WP_Error( 'aborted', __( 'The visitor left before the answer finished.', 'flareo' ), array( 'status' => 499 ) );
+	}
+
+	/**
+	 * Usage of an aborted stream (D3): what the provider reported, with the missing parts estimated.
+	 * No input reported: the prompt's estimate (Corpus_Text, about 2.8 characters a token, so it
+	 * errs high). Output under the text received: characters ÷ 4. Pure.
+	 *
+	 * @param array<string, int> $usage  Reported usage (may be empty).
+	 * @param string             $prompt Everything sent: system prompt and turns.
+	 * @param int                $chars  Characters of answer text received.
+	 * @return array{0: array{input: int, cache_write: int, cache_read: int, output: int}, 1: bool} Usage, and whether any of it is estimated.
+	 */
+	public static function abort_usage( array $usage, string $prompt, int $chars ): array {
+		$out       = array(
+			'input'       => max( 0, (int) ( $usage['input'] ?? 0 ) ),
+			'cache_write' => max( 0, (int) ( $usage['cache_write'] ?? 0 ) ),
+			'cache_read'  => max( 0, (int) ( $usage['cache_read'] ?? 0 ) ),
+			'output'      => max( 0, (int) ( $usage['output'] ?? 0 ) ),
+		);
+		$estimated = false;
+		if ( 0 === $out['input'] + $out['cache_write'] + $out['cache_read'] ) {
+			$out['input'] = Corpus_Text::estimate_tokens( $prompt );
+			$estimated    = true;
+		}
+		$received = (int) ceil( max( 0, $chars ) / 4 );
+		if ( $out['output'] < $received ) {
+			$out['output'] = $received;
+			$estimated     = true;
+		}
+		return array( $out, $estimated );
+	}
+
+	/**
+	 * The text of a request: system prompt and turns, for the input estimate.
+	 *
+	 * @param array<string, mixed> $job From prepare().
+	 */
+	private static function prompt_text( array $job ): string {
+		$text = $job['prompt']->cached . "\n" . $job['prompt']->dynamic;
+		foreach ( (array) $job['messages'] as $m ) {
+			$text .= "\n" . (string) ( $m['content'] ?? '' );
+		}
+		return $text;
 	}
 
 	/**

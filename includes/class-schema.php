@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Bump when the CREATE TABLE statements change. */
-	public const VERSION = 5;
+	public const VERSION = 6; // 6: usage.estimated (D3).
 
 	/**
 	 * Option holding the installed schema version. Not `p21_flareo_db_version`: Flareo 0.5.0, the confetti
@@ -172,6 +172,7 @@ CREATE TABLE {$usage} (
   subject bigint(20) unsigned NOT NULL DEFAULT 0,
   model varchar(100) NOT NULL DEFAULT '',
   calls int(10) unsigned NOT NULL DEFAULT 0,
+  estimated int(10) unsigned NOT NULL DEFAULT 0,
   tokens_in bigint(20) unsigned NOT NULL DEFAULT 0,
   tokens_out bigint(20) unsigned NOT NULL DEFAULT 0,
   cost_est decimal(14,6) NOT NULL DEFAULT 0,
