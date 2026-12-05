@@ -155,6 +155,38 @@ final class Review_Ask_Test extends Integration_Test_Case {
 		$this->assertStringNotContainsString( 'reviews/#new-post', $html );
 	}
 
+	public function test_notice_links_from_a_filter_are_http_only(): void {
+		$this->answers( 50 );
+		add_filter(
+			'p21_flareo_admin_notices',
+			static function ( array $out ): array {
+				$out[] = array(
+					'id'          => 'other',
+					'tone'        => 'info',
+					'text'        => 'x',
+					'dismissible' => true,
+					'action'      => array(
+						'label' => 'a',
+						'url'   => 'javascript:alert(1)',
+					),
+					'choices'     => array(
+						array(
+							'id'    => 'c',
+							'label' => 'c',
+							'url'   => 'data:text/html,hi',
+						),
+					),
+				);
+				return $out;
+			}
+		);
+		$notices = Notices::for_screen( 'settings' );
+		$other   = $notices[ array_search( 'other', array_column( $notices, 'id' ), true ) ];
+		$this->assertSame( '', $other['action']['url'] );
+		$this->assertSame( '', $other['choices'][0]['url'] );
+		$this->assertSame( Review_Ask::URL, $this->ask()['choices'][0]['url'], 'the review link passes' );
+	}
+
 	public function test_uninstall_removes_the_choice(): void {
 		$this->assertStringContainsString( "'" . Review_Ask::META . "'", (string) file_get_contents( P21_FLAREO_DIR . '/uninstall.php' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 	}
