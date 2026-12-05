@@ -49,7 +49,7 @@ test( 'empty state as drawn, and both actions open their drawers @mobile', async
 	await open( page, '&kb=empty' );
 	const empty = page.locator( '.empty-state' );
 	await expect( empty.getByRole( 'heading', { name: 'No knowledge yet' } ) ).toBeVisible();
-	await expect( empty ).toContainText( 'Add what the chatbot should know that your site pages do not say' );
+	await expect( empty ).toContainText( "Add what the chatbot should know that your site's pages don't say" );
 	await expect( page.locator( '.card__header-actions' ) ).toHaveCount( 0 );
 	await expect( table( page ) ).toHaveCount( 0 );
 	await shot( page, 'empty' );
@@ -233,7 +233,7 @@ test( 'bulk actions: Make active, Move to draft, Delete (with confirm); Apply ne
 	await apply.click();
 	await expect( toast( page ) ).toContainText( '6 entries moved to draft.' );
 	await expect( page.locator( '.views' ) ).toContainText( 'Active (0)' );
-	await expect( page.locator( '.knowledge__footer' ) ).toHaveText( 'The chatbot uses no entries yet. Make one active to use it.' );
+	await expect( page.locator( '.knowledge__footer' ) ).toHaveText( 'The chatbot doesn\'t use any entries yet. Make one active to use it.' );
 	// Delete two, confirmed.
 	await page.getByRole( 'checkbox', { name: 'Select Refund policy' } ).check();
 	await page.getByRole( 'checkbox', { name: 'Select Unsafe sample' } ).check();

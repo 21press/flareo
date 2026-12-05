@@ -20,15 +20,15 @@ const AI_STATUS: Record< string, string > = {
 	'': __( 'Answering from your content.', 'flareo' ),
 	ai_off: __( 'AI answers are switched off.', 'flareo' ),
 	provider_not_allowed: __( 'The chosen provider is not available on this site.', 'flareo' ),
-	no_sources: __( 'Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (Chatbot → Knowledge).', 'flareo' ),
-	no_key: __( 'The AI provider has no API key (Chatbot → Connection).', 'flareo' ),
+	no_sources: __( 'Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (Settings → Chatbot → Knowledge).', 'flareo' ),
+	no_key: __( 'The AI provider has no API key (Settings → Chatbot → Connection).', 'flareo' ),
 };
 
 type Tab = 'chat-box' | 'agent' | 'human';
 
 /** The bot's icon (§8.8): one setting (`launcher_icon`) for the launcher, the teaser, the cards, the chat and the menu. */
 const BOT_ICONS: { id: Exclude< NonNullable< Settings[ 'launcher_icon' ] >, 'image' >; label: string }[] = [
-	{ id: 'assistant', label: __( 'Flareo mark', 'flareo' ) },
+	{ id: 'assistant', label: __( 'Flareo logo', 'flareo' ) },
 	{ id: 'face', label: __( 'Bubble face', 'flareo' ) },
 	{ id: 'chat', label: __( 'Chat', 'flareo' ) },
 	{ id: 'sparkles', label: __( 'Sparkles', 'flareo' ) },
@@ -535,7 +535,7 @@ function AgentTab( { data, s, set, draft, dirty, realAi, setRealAi }: TabProps )
 			</div>
 
 			<Group title={ __( 'Pricing and cost', 'flareo' ) }>
-				<Row label={ __( 'Pricing page', 'flareo' ) } htmlFor="flareo-pricing" hint={ __( 'The chatbot links it for pricing and billing questions and offers a human. Empty: it always offers a person.', 'flareo' ) }>
+				<Row label={ __( 'Pricing page', 'flareo' ) } htmlFor="flareo-pricing" hint={ __( 'The chatbot links it for pricing and billing questions and offers a person. Empty: it always offers a person.', 'flareo' ) }>
 					<input id="flareo-pricing" className="field__input" type="url" placeholder="https://" value={ s.pricing_url } onChange={ ( e ) => set( 'pricing_url', e.target.value ) } />
 				</Row>
 				<UsageRows s={ s } set={ set } saved={ data } />

@@ -75,7 +75,7 @@ export function SetupScreen( { data, s, draft, set, save, busy, error }: { data:
 						<>
 							<div className="card__heading">
 								<h3 className="card__title">{ __( 'What should the chatbot answer from?', 'flareo' ) }</h3>
-								<p className="card__description">{ __( 'The chatbot only answers from the content you pick here.', 'flareo' ) }</p>
+								<p className="card__description">{ __( 'The chatbot answers from the content you pick here and your knowledge entries.', 'flareo' ) }</p>
 							</div>
 							<div className="field">
 								<span className="field__label">{ __( 'Sources', 'flareo' ) }</span>

@@ -220,7 +220,7 @@ export function KnowledgeScreen() {
 								<Icon name="book" size="lg" />
 							</div>
 							<h3 className="empty-state__title">{ __( 'No knowledge yet', 'flareo' ) }</h3>
-							<p className="empty-state__description">{ __( 'Add what the chatbot should know that your site pages do not say: prices, policies, opening hours. Write an entry, or import the .md files you already have.', 'flareo' ) }</p>
+							<p className="empty-state__description">{ __( 'Add what the chatbot should know that your site\'s pages don\'t say: prices, policies, opening hours. Write an entry, or import the .md files you already have.', 'flareo' ) }</p>
 							<div className="empty-state__actions">
 								<button className="button" type="button" onClick={ ( e ) => {
 									focusOpener( e );
@@ -398,7 +398,7 @@ export function KnowledgeScreen() {
 										<span className="list-table__count knowledge__footer">
 											{ data.counts.active > 0
 												? /* translators: 1: number of active entries, 2: their word count, e.g. "1,200 words". */ sprintf( _n( 'The chatbot uses the %1$s active entry · %2$s', 'The chatbot uses the %1$s active entries · %2$s', data.counts.active, 'flareo' ), data.counts.active.toLocaleString(), formatWords( data.active_words ) )
-												: __( 'The chatbot uses no entries yet. Make one active to use it.', 'flareo' ) }
+												: __( 'The chatbot doesn\'t use any entries yet. Make one active to use it.', 'flareo' ) }
 										</span>
 										{ data.pages > 1 && (
 											<div className="list-table__pagination">

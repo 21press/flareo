@@ -2117,7 +2117,7 @@ msgid "No knowledge yet"
 msgstr ""
 
 #: build/admin/admin.js:1764
-msgid "Add what the chatbot should know that your site pages do not say: prices, policies, opening hours. Write an entry, or import the .md files you already have."
+msgid "Add what the chatbot should know that your site's pages don't say: prices, policies, opening hours. Write an entry, or import the .md files you already have."
 msgstr ""
 
 #: build/admin/admin.js:1830
@@ -2225,7 +2225,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: build/admin/admin.js:2037
-msgid "The chatbot uses no entries yet. Make one active to use it."
+msgid "The chatbot doesn't use any entries yet. Make one active to use it."
 msgstr ""
 
 #: build/admin/admin.js:2046
@@ -2565,7 +2565,7 @@ msgid "What should the chatbot answer from?"
 msgstr ""
 
 #: build/admin/admin.js:2993
-msgid "The chatbot only answers from the content you pick here."
+msgid "The chatbot answers from the content you pick here and your knowledge entries."
 msgstr ""
 
 #. translators: 1: post type name, 2: number of published posts.
@@ -3037,15 +3037,15 @@ msgid "The chosen provider is not available on this site."
 msgstr ""
 
 #: build/admin/admin.js:4099
-msgid "Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (Chatbot → Knowledge)."
+msgid "Add an active knowledge base entry (Flareo AI → Knowledge) or choose a post type (Settings → Chatbot → Knowledge)."
 msgstr ""
 
 #: build/admin/admin.js:4100
-msgid "The AI provider has no API key (Chatbot → Connection)."
+msgid "The AI provider has no API key (Settings → Chatbot → Connection)."
 msgstr ""
 
 #: build/admin/admin.js:4106
-msgid "Flareo mark"
+msgid "Flareo logo"
 msgstr ""
 
 #: build/admin/admin.js:4110
@@ -3527,7 +3527,7 @@ msgid "Pricing page"
 msgstr ""
 
 #: build/admin/admin.js:4985
-msgid "The chatbot links it for pricing and billing questions and offers a human. Empty: it always offers a person."
+msgid "The chatbot links it for pricing and billing questions and offers a person. Empty: it always offers a person."
 msgstr ""
 
 #: build/admin/admin.js:5008
@@ -4165,4 +4165,9 @@ msgstr ""
 #: build/block/block.json
 msgctxt "block keyword"
 msgid "assistant"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "chatbot"
 msgstr ""
