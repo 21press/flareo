@@ -169,7 +169,7 @@ final class Knowledge_Base_Test extends Integration_Test_Case {
 		$kb = Index::knowledge();
 		$this->assertStringContainsString( $want, $kb['text'], 'the prompt holds the raw text' );
 		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $kb['text'] );
-		$this->assertStringContainsString( '<doc kind="knowledge" id="kb-' . $id . '" n="1" title="Raw text"', $kb['text'] );
+		$this->assertStringContainsString( '<doc kind="knowledge" id="kb-' . $id . '" n="901" title="Raw text"', $kb['text'] );
 	}
 
 	public function test_knowledge_is_always_a_source_even_with_no_post_types(): void {

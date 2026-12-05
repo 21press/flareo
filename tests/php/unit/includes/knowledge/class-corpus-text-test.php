@@ -57,7 +57,7 @@ final class Corpus_Text_Test extends Unit_Test_Case {
 				),
 			)
 		);
-		$this->assertStringStartsWith( '<doc kind="knowledge" id="kb-12" n="1" title="Pricing &amp; &quot;licences&quot;" updated="2026-11-23">', $block );
+		$this->assertStringStartsWith( '<doc kind="knowledge" id="kb-12" n="901" title="Pricing &amp; &quot;licences&quot;" updated="2026-11-23">', $block );
 		$this->assertStringNotContainsString( 'url=', substr( $block, 0, strpos( $block, '>' ) ), 'no URL attribute' );
 		$this->assertSame( 1, substr_count( $block, '</doc>' ), 'an entry cannot close its own doc early' );
 		$this->assertStringContainsString( '[shortcode] <script>x</script> <!-- wp:paragraph -->', $block, 'the raw text, never rendered' );
@@ -80,7 +80,7 @@ final class Corpus_Text_Test extends Unit_Test_Case {
 		$this->assertStringContainsString( '<doc url="https://example.com/docs/b/"', $text, 'no n, no attribute' );
 	}
 
-	public function test_knowledge_entries_are_numbered_from_one_in_order(): void {
+	public function test_knowledge_entries_are_numbered_from_901_in_order(): void {
 		$entry = array(
 			'id'      => 7,
 			'title'   => 'T',
@@ -88,7 +88,33 @@ final class Corpus_Text_Test extends Unit_Test_Case {
 			'text'    => 'x',
 		);
 		$block = Corpus_Text::format_knowledge( array( $entry, array( 'id' => 9 ) + $entry ) );
-		$this->assertStringContainsString( 'id="kb-7" n="1"', $block );
-		$this->assertStringContainsString( 'id="kb-9" n="2"', $block );
+		$this->assertStringContainsString( 'id="kb-7" n="901"', $block, 'C1 (D5): docs are 1..N, knowledge 901…' );
+		$this->assertStringContainsString( 'id="kb-9" n="902"', $block );
+		$moved = Corpus_Text::renumber_knowledge( $block, 2000 );
+		$this->assertStringContainsString( 'id="kb-7" n="2001"', $moved );
+		$this->assertStringContainsString( 'id="kb-9" n="2002"', $moved );
+		$this->assertSame( $block, Corpus_Text::renumber_knowledge( $block, 900 ), 'base 900: the same bytes (prompt cache)' );
+	}
+
+	/**
+	 * @return array<string, array{0: int, 1: int}>
+	 */
+	public static function kb_bases(): array {
+		return array(
+			'no docs'   => array( 0, 900 ),
+			'899 docs'  => array( 899, 900 ),
+			'900 docs'  => array( 900, 1000 ),
+			'999 docs'  => array( 999, 1000 ),
+			'1000 docs' => array( 1000, 2000 ),
+			'1999 docs' => array( 1999, 2000 ),
+		);
+	}
+
+	/**
+	 * @dataProvider kb_bases
+	 */
+	public function test_knowledge_starts_after_the_docs_and_the_ranges_never_overlap( int $docs, int $base ): void {
+		$this->assertSame( $base, Corpus_Text::kb_base( $docs ) );
+		$this->assertGreaterThanOrEqual( $docs, Corpus_Text::kb_base( $docs ), 'the last doc number is below the first knowledge number' );
 	}
 }
