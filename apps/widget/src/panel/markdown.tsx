@@ -43,6 +43,9 @@ function scopedHref(raw: string, scope?: LinkScope): string | null {
 
 // The bare-URL pattern is a strict subset of the server's (`(?:https?://|www\.)[^\s<>()]+`, class-link-filter.php):
 // it also stops at brackets, quotes and a backslash, and never ends on punctuation.
+/** J1 (JS audit): links from answers and sources send no Referer, no opener, and no ranking credit. */
+export const REL = 'noopener noreferrer nofollow';
+
 const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[([^\]\n]+)\]\(([^)\s]+)\))|(https?:\/\/[^\s<>()\[\]"'\\]+[^\s<>()\[\]"'\\.,;:!?])/g;
 
 /** A4: a citation chip. A source with a URL is a link (same tab, like every link here); a knowledge entry is a label. */
@@ -52,7 +55,7 @@ export function Cite({ src }: { src: Source }): VNode {
 	const num = src.label ?? src.n;
 	const label = /* translators: 1: source number, 2: page title. */ t('Source %1$s: %2$s', num, src.title || src.url);
 	return href ? (
-		<a class="flareo-cite" href={href} aria-label={label} title={src.title}>
+		<a class="flareo-cite" href={href} rel={REL} aria-label={label} title={src.title}>
 			{num}
 		</a>
 	) : (
@@ -98,10 +101,10 @@ export function inline(text: string, key = 'i', scope?: LinkScope, cites?: Map<n
 		else if (m[2]) out.push(<strong key={k}>{inline(m[2].slice(2, -2), k, scope, cites)}</strong>);
 		else if (m[3]) {
 			const href = scopedHref(m[5], scope);
-			out.push(href ? <a key={k} href={href}>{m[4]}</a> : m[4]);
+			out.push(href ? <a key={k} href={href} rel={REL}>{m[4]}</a> : m[4]);
 		} else if (m[6]) {
 			const href = scopedHref(m[6], scope);
-			out.push(href ? <a key={k} href={href}>{m[6]}</a> : m[6]);
+			out.push(href ? <a key={k} href={href} rel={REL}>{m[6]}</a> : m[6]);
 		}
 		last = at + m[0].length;
 	}

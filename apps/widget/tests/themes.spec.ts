@@ -140,6 +140,16 @@ test('an owner brand colour still applies in Clean, with a readable label and ho
 	expect(ratio(t['on-brand'], t['brand-hover'])).toBeGreaterThanOrEqual(ratio(t['on-brand'], t.brand));
 });
 
+// J2 (JS audit): only #rrggbb is a brand colour, as the server stores; var(), currentColor, color-mix(), rgb() and
+// short hex are ignored, so the defaults stay.
+test('brand colours other than #rrggbb are ignored: no brand or palette property is set', async ({ page }) => {
+	await open(page, 'brandsyntax', 'light');
+	const set = await page.locator('flareo-chat').evaluate((host) =>
+		[...(host as HTMLElement).style].filter((k) => /^--flareo-(brand|on-brand|brand-hover|surface|ink)/.test(k)),
+	);
+	expect(set).toEqual([]);
+});
+
 test('no web fonts: the system stack only', async ({ page }) => {
 	const fonts: string[] = [];
 	page.on('request', (r) => r.resourceType() === 'font' && fonts.push(r.url()));

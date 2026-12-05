@@ -8,7 +8,7 @@ import { applyBrand, applyPalette } from '../color';
 import type { ChatMessage, MountContext, SiteConfig, Source } from '../types';
 import { ApiError, createApi, createPreviewApi, minutes, uuid4, type AskResult, type Session } from './api';
 import { Icon } from './icons';
-import { Markdown, linkKey, safeHref, streamCites } from './markdown';
+import { Markdown, REL, linkKey, safeHref, streamCites } from './markdown';
 import { byLabel, citeMap, labelCites } from './cite';
 import { OFF_KEY } from '../keys';
 import { loadTurnstile } from './turnstile';
@@ -805,14 +805,14 @@ function Privacy({ text, url }: { text: string; url: string }) {
 			{href ? (
 				<>
 					{text ? ' ' : null}
-					<a href={href}>{t('Privacy')}</a>
+					<a href={href} rel={REL}>{t('Privacy')}</a>
 				</>
 			) : null}
 			{poweredBy ? (
 				<>
 					{text || href ? <span aria-hidden="true"> · </span> : null}
 					{/* §9a row 10 (ARCH): the plugin page, no tracking parameters; nofollow, opens in a new tab. */}
-					<a class="flareo-powered" href={POWERED_URL} target="_blank" rel="nofollow noopener">
+					<a class="flareo-powered" href={POWERED_URL} target="_blank" rel={REL}>
 						{t('Powered by Flareo AI')}
 						<span class="flareo-sr"> {t('(opens in a new tab)')}</span>
 					</a>
@@ -1201,7 +1201,7 @@ function Message(props: {
 					<ul class="flareo-sources__list">
 						{links.map((l) => (
 							<li key={l.href}>
-								<a class="flareo-chip" href={l.href!}>
+								<a class="flareo-chip" href={l.href!} rel={REL}>
 									<Icon n="doc" />
 									<span class="flareo-chip__title">{l.title || l.href}</span>
 								</a>
@@ -1257,7 +1257,7 @@ function Sources({ items, pending }: { items: Source[]; pending?: boolean }) {
 							{href ? <Icon n="ext" /> : null}
 						</>
 					);
-					return <li key={s.n}>{href ? <a class="flareo-src" href={href}>{inner}</a> : <div class="flareo-src">{inner}</div>}</li>;
+					return <li key={s.n}>{href ? <a class="flareo-src" href={href} rel={REL}>{inner}</a> : <div class="flareo-src">{inner}</div>}</li>;
 				})}
 				{pending ? (
 					<li class="flareo-src flareo-src--pending" aria-hidden="true">

@@ -1327,7 +1327,7 @@ test('v1.13 follow-up: a handoff sent straight from home shows "Continue with th
 });
 
 // §9a row 10 (ARCH): the credit link shows only when /config.poweredBy is true: the plugin page, no tracking
-// parameters, rel="nofollow noopener", a new tab (and screen readers are told so).
+// parameters, rel="noopener noreferrer nofollow" (J1), a new tab (and screen readers are told so).
 test('"Powered by Flareo AI": off by default; on, a plain nofollow link after the privacy line @mobile', async ({ page }) => {
 	// The panel's open state is kept per tab, so clear it before each scenario (else the launcher click closes it).
 	const fresh = async (sc: string) => {
@@ -1343,7 +1343,7 @@ test('"Powered by Flareo AI": off by default; on, a plain nofollow link after th
 	const link = page.locator('.flareo-privacy .flareo-powered').filter({ visible: true }).first();
 	await expect(link).toBeVisible();
 	await expect(link).toHaveAttribute('href', 'https://wordpress.org/plugins/flareo/');
-	await expect(link).toHaveAttribute('rel', 'nofollow noopener');
+	await expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
 	await expect(link).toHaveAttribute('target', '_blank');
 	await expect(link).toHaveAccessibleName('Powered by Flareo AI (opens in a new tab)');
 	await expect(page.locator('.flareo-privacy').filter({ visible: true }).first()).toContainText(/Privacy · Powered by Flareo AI/);
