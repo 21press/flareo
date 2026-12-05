@@ -81,6 +81,95 @@ settingsState.system_rules = SYSTEM_RULES;
 settingsState.instructions_max = 4000;
 let previewAsks = 0;
 
+// ----- Stage 1 A7: providers (§3.4), the index (§3.1–3.2), usage (§3.3). Scenarios: ?keys=connectors|constant,
+// ?index=building|keyword|whole|empty|error, ?usage=empty|budget, ?test=fail, ?provider=<id>. -----
+const st = settingsState.settings;
+if ( q.get( 'keys' ) === 'connectors' ) st.anthropic_key = { set: true, source: 'connectors', last4: '9f3a' };
+if ( q.get( 'keys' ) === 'constant' ) st.google_key = { set: true, source: 'constant', last4: '77c1' };
+if ( q.get( 'provider' ) ) st.provider = q.get( 'provider' );
+if ( q.get( 'usage' ) === 'budget' ) st.budget_month_usd = 5;
+const INDEX_PRESETS: Record< string, object > = {
+	building: { mode: 'keyword', reason: 'embedding_in_progress', chunks: 1840, embedded: 460, queue: { pending: 3, running: true, rebuilt: 20 } },
+	keyword: { mode: 'keyword', reason: 'no_embed_provider', embedded: 0, embed_model: '', dims: 0 },
+	whole: { mode: 'whole', reason: 'fits_context', chunks: 120, embedded: 0, whole_corpus_tokens: 41000 },
+	empty: { mode: 'empty', reason: 'no_sources', chunks: 0, embedded: 0, docs: 0, sources: { post_types: [], knowledge_entries: 0 }, last_built: null, whole_corpus_tokens: 0 },
+	error: { mode: 'keyword', reason: 'embedding_in_progress', embedded: 900, embed_error: 'OpenAI answered 429: rate limit reached for text-embedding-3-small.', queue: { pending: 0, running: false, rebuilt: null } },
+};
+settingsState.index = { ...settingsState.index, ...( INDEX_PRESETS[ q.get( 'index' ) || '' ] || {} ) };
+const PRESETS = [
+	{ id: 'openrouter', label: 'OpenRouter', base_url: 'https://openrouter.ai/api/v1', needs_key: true },
+	{ id: 'mistral', label: 'Mistral', base_url: 'https://api.mistral.ai/v1', needs_key: true },
+	{ id: 'xai', label: 'xAI', base_url: 'https://api.x.ai/v1', needs_key: true },
+	{ id: 'perplexity', label: 'Perplexity', base_url: 'https://api.perplexity.ai', needs_key: true },
+	{ id: 'azure', label: 'Azure OpenAI', base_url: '', needs_key: true },
+	{ id: 'ollama', label: 'Ollama (this server)', base_url: 'http://localhost:11434/v1', needs_key: false },
+	{ id: 'lmstudio', label: 'LM Studio (this server)', base_url: 'http://localhost:1234/v1', needs_key: false },
+	{ id: 'custom', label: 'Custom', base_url: '', needs_key: true },
+];
+const price = ( i: number, o: number ) => ( { price: { in: i, out: o }, price_source: 'registry' as const } );
+const REGISTRY: Record< string, object[] > = {
+	anthropic: [ { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', context: 200000, ...price( 1, 5 ) }, { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', context: 200000, ...price( 3, 15 ) } ],
+	openai: [ { id: 'gpt-6-luna', label: 'GPT-6 Luna', context: 400000, ...price( 0.4, 1.6 ) } ],
+	google: [ { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', context: 1000000, ...price( 0.1, 0.4 ) }, { id: 'gemini-3.5-pro', label: 'Gemini 3.5 Pro', context: 1000000, ...price( 1.25, 10 ) } ],
+};
+let liveCompatible: object[] = [];
+const compatibleReady = () => {
+	const c = st.compatible;
+	const preset = PRESETS.find( ( x ) => x.id === c.preset );
+	const keyOk = st.compatible_key.set || ( preset && ! preset.needs_key );
+	return c.preset === 'azure' ? !! ( c.base_url && c.deployment && c.api_version && keyOk ) : !! ( c.base_url && c.model && keyOk );
+};
+const providersList = () => ( {
+	providers: [
+		{ id: 'anthropic', label: 'Anthropic', can: { stream: true, embed: false }, key: st.anthropic_key, models: REGISTRY.anthropic },
+		{ id: 'openai', label: 'OpenAI', can: { stream: true, embed: true }, key: st.openai_key, models: REGISTRY.openai },
+		{ id: 'google', label: 'Google', can: { stream: true, embed: true }, key: st.google_key, models: REGISTRY.google },
+		{ id: 'compatible', label: 'OpenAI-compatible', can: { stream: true, embed: true }, key: st.compatible_key, models: liveCompatible, presets: PRESETS, ready: compatibleReady() },
+	],
+} );
+/** The rebuild "runs": every status GET moves it on by a quarter. */
+const advanceIndex = () => {
+	const ix = settingsState.index;
+	if ( ! ix.queue.running ) return;
+	ix.embedded = Math.min( ix.chunks, ix.embedded + Math.ceil( ix.chunks / 4 ) );
+	ix.queue.rebuilt = Math.min( ix.docs || 80, ( ix.queue.rebuilt || 0 ) + 20 );
+	if ( ix.embedded >= ix.chunks ) {
+		ix.queue = { pending: 0, running: false, rebuilt: null };
+		ix.mode = 'hybrid';
+		ix.reason = 'embeddings_ready';
+		ix.last_built = new Date().toISOString().slice( 0, 19 ) + 'Z';
+	}
+};
+function usageReport( from: string, to: string ) {
+	const days = [];
+	const start = new Date( from + 'T00:00:00Z' );
+	const end = new Date( to + 'T00:00:00Z' );
+	let i = 0;
+	for ( const d = new Date( start ); d <= end; d.setUTCDate( d.getUTCDate() + 1 ), i++ ) {
+		const calls = q.get( 'usage' ) === 'empty' ? 0 : [ 12, 30, 41, 0, 8, 22, 55 ][ i % 7 ] + ( i % 5 );
+		const tokens_in = calls * 2900;
+		const tokens_out = calls * 220;
+		days.push( { day: d.toISOString().slice( 0, 10 ), calls, tokens_in, tokens_out, cost_est: Math.round( ( tokens_in * 1 + tokens_out * 5 ) / 1e4 ) / 100 } );
+	}
+	const sum = ( k: 'calls' | 'tokens_in' | 'tokens_out' | 'cost_est' ) => Math.round( days.reduce( ( n, x ) => n + x[ k ], 0 ) * 100 ) / 100;
+	const total = { calls: sum( 'calls' ), tokens_in: sum( 'tokens_in' ), tokens_out: sum( 'tokens_out' ), cost_est: sum( 'cost_est' ) };
+	const budget = Number( st.budget_month_usd ) || 0;
+	return {
+		from,
+		to,
+		days,
+		by_model: total.calls
+			? [
+					{ model: 'claude-haiku-5-5', calls: total.calls - 3, tokens_in: total.tokens_in - 8700, tokens_out: total.tokens_out - 660, cost_est: Math.round( ( total.cost_est - 0.05 ) * 100 ) / 100 },
+					{ model: 'gpt-6-luna', calls: 3, tokens_in: 8700, tokens_out: 660, cost_est: 0.05 },
+			  ]
+			: [],
+		total,
+		budget_month_usd: budget,
+		month_cost_est: q.get( 'usage' ) === 'budget' ? 4.6 : total.calls ? 3.12 : 0,
+	};
+}
+
 const failedOnce = new Set< string >();
 
 export async function mockApiFetch( { path = '', method = 'GET', data, headers }: { path?: string; method?: string; data?: unknown; headers?: Record< string, string > } ): Promise< unknown > {
@@ -111,8 +200,52 @@ export async function mockApiFetch( { path = '', method = 'GET', data, headers }
 			if ( t.length > 4000 ) throw fail( 400, 'invalid_setting', 'The instructions can be at most 4,000 characters.', 'instructions' );
 			settingsState.settings.instructions = t.trim() === '' || t.trim() === INSTRUCTIONS_DEFAULT.trim() ? '' : t;
 		}
-		for ( const [ k, v ] of Object.entries( body ) ) if ( k !== 'instructions' && k in settingsState.settings ) settingsState.settings[ k ] = v;
+		if ( body.compatible && typeof body.compatible === 'object' ) {
+			const c = body.compatible as Record< string, string >;
+			if ( c.base_url && ! /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test( c.base_url ) ) throw fail( 400, 'invalid_setting', 'The base URL must be https (http only for this server, such as Ollama).', 'compatible' );
+			const known = PRESETS.find( ( x ) => x.id === c.preset );
+			body.compatible = { ...st.compatible, ...( known && known.base_url && ! ( 'base_url' in c ) ? { base_url: known.base_url } : {} ), ...c };
+		}
+		for ( const id of [ 'anthropic', 'openai', 'google', 'compatible' ] ) {
+			const v = body[ id + '_key' ];
+			if ( typeof v === 'string' ) st[ id + '_key' ] = v ? { set: true, source: 'settings', last4: v.slice( -4 ) } : { set: false, source: 'none', last4: '' };
+		}
+		for ( const [ k, v ] of Object.entries( body ) ) if ( k !== 'instructions' && ! k.endsWith( '_key' ) && k in settingsState.settings ) settingsState.settings[ k ] = v;
 		return JSON.parse( JSON.stringify( settingsState ) );
+	}
+	if ( p === '/admin/providers' && method === 'GET' ) return providersList();
+	const prov = p.match( /^\/admin\/providers\/(anthropic|openai|google|compatible)\/(test|models\/refresh)$/ );
+	if ( prov && method === 'POST' ) {
+		const [ , id, action ] = prov;
+		if ( action === 'test' ) {
+			if ( id === 'compatible' && ! compatibleReady() ) return { ok: false, code: 'not_configured', message: 'Base URL and model are needed.', latency_ms: 0 };
+			if ( id !== 'compatible' && ! st[ id + '_key' ].set ) return { ok: false, code: 'no_key', message: 'No API key.', latency_ms: 0 };
+			if ( q.get( 'test' ) === 'fail' ) return { ok: false, code: 'status_401', message: 'Invalid API key.', latency_ms: 312 };
+			return { ok: true, code: 'ok', message: '', latency_ms: 640 };
+		}
+		if ( id !== 'compatible' ) return { models: REGISTRY[ id ] };
+		if ( st.compatible.preset === 'azure' ) throw fail( 400, 'not_supported', 'Azure lists no models: type the deployment name.' );
+		if ( ! st.compatible.base_url ) throw fail( 400, 'not_configured', 'Set the base URL first.' );
+		liveCompatible = [
+			{ id: 'mistral-large-latest', label: 'mistral-large-latest', context: 128000, price: null, price_source: 'unknown' },
+			{ id: 'mistral-small-latest', label: 'mistral-small-latest', context: 32000, price: { in: 0.1, out: 0.3 }, price_source: 'registry' },
+		];
+		st.models.compatible = liveCompatible.map( ( m ) => ( { id: ( m as { id: string } ).id, label: ( m as { id: string } ).id, default: false } ) );
+		return { models: liveCompatible };
+	}
+	if ( p === '/admin/index/status' && method === 'GET' ) {
+		advanceIndex();
+		return JSON.parse( JSON.stringify( settingsState.index ) );
+	}
+	if ( p === '/admin/index/rebuild' && method === 'POST' ) {
+		Object.assign( settingsState.index, { embedded: 0, embed_error: '', reason: 'embedding_in_progress', mode: 'keyword', queue: { pending: 4, running: true, rebuilt: 0 } } );
+		return JSON.parse( JSON.stringify( settingsState.index ) );
+	}
+	if ( p === '/admin/usage' && method === 'GET' ) {
+		const to = url.searchParams.get( 'to' ) || new Date().toISOString().slice( 0, 10 );
+		const from = url.searchParams.get( 'from' ) || new Date( Date.parse( to ) - 29 * 864e5 ).toISOString().slice( 0, 10 );
+		if ( ! /^\d{4}-\d{2}-\d{2}$/.test( from ) || ! /^\d{4}-\d{2}-\d{2}$/.test( to ) || Date.parse( to ) - Date.parse( from ) > 366 * 864e5 || from > to ) throw fail( 400, 'invalid_range', 'Pick a range of up to 366 days.' );
+		return usageReport( from, to );
 	}
 	if ( p === '/admin/preview/ask' && method === 'POST' ) {
 		if ( ++previewAsks > 20 ) throw fail( 429, 'rate_limited', 'Too many preview questions. Try again in an hour.', undefined, 3600 );

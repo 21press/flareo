@@ -13,6 +13,10 @@ const P: Record<string, [string, number?]> = {
 	clock: ['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2'],
 	// §19.4 dictation: a microphone (Tabler's, on the same 24px grid).
 	mic: ['M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M8 21h8M12 17v4'],
+	// A3/A4 (Tabler's, same grid): "Email the team", "Try again", a source that opens a page.
+	mail: ['M3.5 6.5h17v11h-17zM3.5 7l8.5 6 8.5-6'],
+	retry: ['M19.5 11A7.5 7.5 0 1 0 17 17.5M19.5 5v6h-6'],
+	ext: ['M12 5.5H6.5v12h12V12M14 4.5h5.5V10M19.5 4.5l-8 8'],
 };
 
 export function Icon({ n }: { n: keyof typeof P }) {

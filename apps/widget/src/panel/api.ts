@@ -1,6 +1,10 @@
 // Client for /wp-json/p21-flareo/v1 (the visitor routes). Visitor auth = X-Flareo-Token, no nonce, no cookies.
-import type { DocLink, SiteConfig } from '../types';
+import type { DocLink, SiteConfig, Source } from '../types';
 import { t } from '../i18n';
+import { cleanSources } from './cite';
+
+/** A5: no stream event within 4 s of the ask → a buffering host or proxy; retry once as JSON (same request_id). */
+export const STALL_MS = 4000;
 
 export class ApiError extends Error {
 	constructor(
@@ -9,10 +13,10 @@ export class ApiError extends Error {
 		message: string,
 		public retryAfter = 0,
 		public params: Record<string, string> = {},
-		public scope: 'hour' | 'day' | '' = '',
+		public scope: 'hour' | 'day' | 'busy' | 'site_month' | '' = '',
 		/** 400 field errors: data.field (invalid_name | invalid_email | invalid_text | text_too_long). */
 		public field = '',
-		/** 503 ai_unavailable reason: status_<code> / http_error = provider hiccup; budget_spent, no_key… = off. */
+		/** no_provider reason (corpus_building = try again soon; ai_off, no_key… = off), blocked reason. */
 		public reason = '',
 	) {
 		super(message);
@@ -29,6 +33,9 @@ export interface Session {
 
 export interface AskResult {
 	message: { id: number | string; sender: 'ai'; body: string; links?: DocLink[] };
+	/** A4: the found pages (≤ 8, the stream's `sources` event or the JSON `sources`) and the cited ones (any n). */
+	sources: Source[];
+	cited: Source[];
 	/** false: the docs don't cover it → "Talk to a human?" card (PLAN §8.1). */
 	answered: boolean;
 	/** §8.7 v1.14: the visitor asked for a person (model marker or keyword fallback). Absent on older servers. */
@@ -45,6 +52,8 @@ export interface Origin {
 
 export interface HandoffResult {
 	status: 'emailed' | 'waiting';
+	/** 'failed': stored for the team (Conversations, with Retry send) but the email didn't go out (§10a). */
+	email_status?: 'sent' | 'failed' | 'sending' | '';
 	deadline_at?: string;
 }
 
@@ -86,10 +95,19 @@ export function createApi(root: string, nonce?: string) {
 		const d = (data && data.data) || {};
 		const retry = Number(d.retry_after ?? res.headers.get('Retry-After') ?? 0) || 0;
 		const params = d.params && typeof d.params === 'object' ? d.params : {};
-		const scope = d.scope === 'day' || d.scope === 'hour' ? d.scope : '';
+		const scope = ['day', 'hour', 'busy', 'site_month'].includes(d.scope) ? d.scope : '';
 		const field = typeof d.field === 'string' ? d.field : '';
 		const reason = typeof d.reason === 'string' ? d.reason : '';
-		throw new ApiError(res.status, String((data && data.code) || 'http_' + res.status), String((data && data.message) || ''), retry, params, scope, field, reason);
+		const e = new ApiError(res.status, String((data && data.code) || 'http_' + res.status), String((data && data.message) || ''), retry, params, scope, field, reason);
+		e.retryable = d.retryable === true;
+		throw e;
+	}
+
+	/** The `done` event and the JSON reply → one shape. `sources` from the stream's own event when the payload has none. */
+	function result(p: any, found?: Source[]): AskResult {
+		const m = p && typeof p.message === 'object' && p.message ? p.message : { id: p?.request_id || 'r' + Date.now().toString(36), sender: 'ai', body: '' };
+		if (typeof m.body !== 'string' || !m.body) m.body = typeof p?.text === 'string' ? p.text : '';
+		return { ...p, message: m, sources: p && Array.isArray(p.sources) ? cleanSources(p.sources) : found || [], cited: cleanSources(p?.cited) };
 	}
 
 	async function call<T>(method: string, path: string, body?: unknown, token?: string, timeoutMs = 20000): Promise<T> {
@@ -115,21 +133,45 @@ export function createApi(root: string, nonce?: string) {
 	 * can't stream) is read as today's JSON. A mid-stream `error` throws an ApiError with midStream = true.
 	 * Limits: 75 s in total (the server caps at 60 s), 30 s without a byte (the server pings every 10 s).
 	 */
-	/** onAccepted: the server took the question (the stream's `start` event, or a 200 on the JSON path). */
-	async function askStream(s: Session, text: string, onDelta: (t: string) => void, onAccepted?: () => void, origin?: Origin): Promise<AskResult> {
+	/** onAccepted: the server took the question (the stream's `start` event, or a 200 on the JSON path).
+	 *  A5: no event (start, sources or delta) within STALL_MS → aborted, ApiError 'stalled' (nothing shown yet, so the
+	 *  caller retries once as JSON with the same request_id; the server stores no answer for an aborted stream). */
+	async function askStream(
+		s: Session,
+		text: string,
+		request_id: string,
+		onDelta: (t: string) => void,
+		onAccepted?: () => void,
+		origin?: Origin,
+		onSources?: (items: Source[]) => void,
+	): Promise<AskResult> {
 		const ctrl = new AbortController();
+		let stalled = false;
 		const total = setTimeout(() => ctrl.abort(), 75000);
 		let idle = setTimeout(() => ctrl.abort(), 30000);
+		let stall: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
+			stalled = true;
+			ctrl.abort();
+		}, STALL_MS);
+		const unstall = () => {
+			clearTimeout(stall);
+			stall = undefined;
+		};
 		const poke = () => {
 			clearTimeout(idle);
 			idle = setTimeout(() => ctrl.abort(), 30000);
 		};
+		let found: Source[] | undefined;
 		try {
-			const res = await send('POST', `conversations/${encodeURIComponent(s.uuid)}/ask`, { text, ...origin }, s.token, 'text/event-stream, application/json', ctrl);
-			if (!res.ok) return await fail(res);
+			const res = await send('POST', `conversations/${encodeURIComponent(s.uuid)}/ask`, { text, request_id, ...origin }, s.token, 'text/event-stream, application/json', ctrl);
+			if (!res.ok) {
+				unstall();
+				return await fail(res);
+			}
 			if (!(res.headers.get('Content-Type') || '').includes('text/event-stream') || !res.body) {
+				unstall(); // a JSON answer is a whole answer: no stall rule
 				onAccepted?.();
-				return (await res.json()) as AskResult; // no stream: today's behaviour
+				return result(await res.json()); // no stream: one JSON reply
 			}
 			const reader = res.body.getReader();
 			const decoder = new TextDecoder();
@@ -140,6 +182,7 @@ export function createApi(root: string, nonce?: string) {
 					try {
 						chunk = await reader.read();
 					} catch {
+						if (stalled) throw new ApiError(0, 'stalled', '');
 						throw Object.assign(new ApiError(0, ctrl.signal.aborted ? 'timeout' : 'network', 'network'), { midStream: true, retryable: true });
 					}
 					if (chunk.done) break;
@@ -163,9 +206,12 @@ export function createApi(root: string, nonce?: string) {
 						} catch {
 							continue;
 						}
+						if (stalled) throw new ApiError(0, 'stalled', ''); // the abort won the race with this chunk
+						unstall();
 						if (event === 'start') onAccepted?.();
+						else if (event === 'sources') onSources?.((found = cleanSources(payload && payload.items)));
 						else if (event === 'delta' && typeof payload.text === 'string') onDelta(payload.text);
-						else if (event === 'done') return payload as AskResult;
+						else if (event === 'done') return result(payload, found);
 						else if (event === 'error') {
 							const d = (payload && payload.data) || {};
 							throw Object.assign(new ApiError(0, String(payload.code || 'stream_error'), String(payload.message || ''), 0, {}, '', '', typeof d.reason === 'string' ? d.reason : ''), {
@@ -179,9 +225,13 @@ export function createApi(root: string, nonce?: string) {
 				reader.cancel().catch(() => {});
 			}
 			throw Object.assign(new ApiError(0, 'stream_incomplete', ''), { midStream: true, retryable: true });
+		} catch (e) {
+			if (stalled && !(e instanceof ApiError && e.code === 'stalled')) throw new ApiError(0, 'stalled', '');
+			throw e;
 		} finally {
 			clearTimeout(total);
 			clearTimeout(idle);
+			unstall();
 		}
 	}
 
@@ -190,7 +240,9 @@ export function createApi(root: string, nonce?: string) {
 		/** turnstile_token: only when the server asked for one (403 turnstile_required, §10b). */
 		create: (page_url: string, locale: string, turnstile_token?: string) =>
 			call<Session & { greeting?: string }>('POST', 'conversations', turnstile_token ? { page_url, locale, turnstile_token } : { page_url, locale }),
-		ask: (s: Session, text: string, origin?: Origin) => call<AskResult>('POST', `conversations/${encodeURIComponent(s.uuid)}/ask`, { text, ...origin }, s.token, 45000),
+		/** A5: the JSON path (Accept: application/json): `/config` streaming "buffered", or the retry after a stall. */
+		ask: async (s: Session, text: string, request_id: string, origin?: Origin) =>
+			result(await call<unknown>('POST', `conversations/${encodeURIComponent(s.uuid)}/ask`, { text, request_id, ...origin }, s.token, 60000)),
 		askStream,
 		/** idempotency_key (PLAN v1.7.1): same key on every retry of one submit, so a retry never sends twice. */
 		handoff: (s: Session, name: string, email: string, text: string, website: string, idempotency_key: string, turnstile_token?: string, origin?: Origin) =>
@@ -215,7 +267,7 @@ const PREVIEW_ANSWER = t('This is a preview, so nothing was sent. On your site, 
 type PreviewAsk = (question: string) => Promise<{ body?: string; links?: DocLink[]; answered?: boolean; handoff_requested?: boolean }>;
 
 export function createPreviewApi(config: () => SiteConfig): Api {
-	const answer = (): AskResult => ({ message: { id: 'p' + Date.now().toString(36), sender: 'ai', body: PREVIEW_ANSWER }, answered: true, can_handoff: true });
+	const answer = (): AskResult => ({ message: { id: 'p' + Date.now().toString(36), sender: 'ai', body: PREVIEW_ANSWER }, sources: [], cited: [], answered: true, can_handoff: true });
 	const later = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 400));
 	/** With "Try with real AI" on, the admin's answer; the widget then renders it like any answer (safe Markdown, link rules). */
 	const real = (text: string): Promise<AskResult> | null => {
@@ -225,6 +277,8 @@ export function createPreviewApi(config: () => SiteConfig): Api {
 		return hook(text).then(
 			(r) => ({
 				message: { id: 'p' + Date.now().toString(36), sender: 'ai', body: String(r?.body ?? ''), links: Array.isArray(r?.links) ? r.links : [] },
+				sources: [],
+				cited: [],
 				answered: r?.answered !== false,
 				handoff_requested: r?.handoff_requested === true,
 				can_handoff: true,
@@ -239,7 +293,7 @@ export function createPreviewApi(config: () => SiteConfig): Api {
 		config: () => Promise.resolve(config()),
 		create: () => Promise.resolve({ uuid: 'preview', token: 'preview' }),
 		ask: (_s: Session, text: string) => real(text) ?? later(answer()),
-		askStream: async (_s: Session, text: string, onDelta: (t: string) => void, onAccepted?: () => void) => {
+		askStream: async (_s: Session, text: string, _id: string, onDelta: (t: string) => void, onAccepted?: () => void) => {
 			onAccepted?.();
 			const a = await (real(text) ?? later(answer()));
 			onDelta(a.message.body);

@@ -126,7 +126,7 @@ test('handoff site cap (503 handoff_busy): "Our inbox is busy, try again later."
 	await openPanel(page);
 	await openForm(page);
 	await fillForm(page, 'inboxbusy');
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.locator('.flareo-form .flareo-notice')).toHaveText('Our inbox is busy, try again later.');
 	await expect(page.locator('.flareo-end__title')).toHaveCount(0);
 });
@@ -140,11 +140,11 @@ test('the first ask and the handoff carry page_url and locale (lazy conversation
 	await page.locator('#flareo-panel').getByRole('button', { name: 'Back', exact: true }).click();
 	await openForm(page);
 	await fillForm(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	const log = await apiLog(request, sc('origin'));
 	const askBody = log.find((r: any) => r.route === 'ask-body');
-	expect(askBody.keys).toBe('locale,page_url,text');
+	expect(askBody.keys).toBe('locale,page_url,request_id,text');
 	expect(askBody.page_url).toBe(new URL(page.url()).origin + '/'); // no query or hash
 	expect(askBody.locale).toBeTruthy();
 	const ho = log.find((r: any) => r.route === 'handoff-fields');
@@ -174,13 +174,13 @@ test('Turnstile on: the script loads only when the form opens; the token is requ
 	await expect(tsButton(page)).toHaveAttribute('data-sitekey', '1x00000000000000000000AA');
 	// Submitting without the check asks for it, and sends nothing.
 	await fillForm(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.locator('.flareo-form .flareo-notice')).toHaveText('Please complete the security check above.');
 	expect((await apiLog(request, sc('ts'))).filter((r: any) => r.route === 'handoff-fields')).toHaveLength(0);
 	// With the check done, the token goes in the body and the message is sent.
 	await tsButton(page).click();
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	const ho = (await apiLog(request, sc('ts'))).filter((r: any) => r.route === 'handoff-fields');
 	expect(ho).toHaveLength(1);
 	expect(ho[0].turnstile).toBe('tok-ok');
@@ -195,13 +195,13 @@ test('Turnstile failed verify: a clear message and a fresh challenge (tokens are
 	await page.evaluate(() => ((window as any).__tsToken = 'tok-bad'));
 	await tsButton(page).click();
 	await fillForm(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.locator('.flareo-form .flareo-notice')).toHaveText("The security check didn't go through. Please try it again.");
 	await expect.poll(() => page.evaluate(() => ((window as any).__tsRenders || []).length)).toBe(2); // re-rendered
 	await page.evaluate(() => ((window as any).__tsToken = 'tok-ok'));
 	await tsButton(page).click();
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 });
 
 test('Turnstile theme: auto follows the widget scheme; a forced light theme is passed through @mobile', async ({ page }) => {
@@ -247,8 +247,8 @@ test('Turnstile outage (script fails to load): the form says so and sends withou
 	await openForm(page);
 	await expect(page.locator('.flareo-challenge')).toContainText("The security check couldn't load. You can still send your message.");
 	await fillForm(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	const ho = (await apiLog(request, sc('tsout'))).filter((r: any) => r.route === 'handoff-fields');
 	expect(ho).toHaveLength(1);
 	expect(ho[0].turnstile).toBe(''); // no token sent
@@ -262,14 +262,14 @@ test('Turnstile: script fails here but Cloudflare is reachable (403 turnstile_re
 	await openForm(page);
 	await expect(page.locator('.flareo-challenge')).toContainText("couldn't load");
 	await fillForm(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	// The server is reachable to Cloudflare: tokenless refused, the widget shows a fresh challenge.
 	await expect(page.locator('.flareo-form .flareo-notice')).toHaveText('Please complete the security check above.');
 	await expect(tsButton(page)).toBeVisible();
 	await expect(page.locator('.flareo-challenge')).not.toContainText("couldn't load");
 	await tsButton(page).click();
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	const ho = (await apiLog(request, sc('tsback'))).filter((r: any) => r.route === 'handoff-fields');
 	expect(ho.map((r: any) => r.turnstile)).toEqual(['', 'tok-ok']);
 });
@@ -282,8 +282,8 @@ test("Turnstile error-callback (Cloudflare's widget can't run) counts as unavail
 	await openForm(page);
 	await expect(page.locator('.flareo-challenge')).toContainText("couldn't load");
 	await fillForm(page);
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent');
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	expect((await apiLog(request, sc('tsouterr'))).filter((r: any) => r.route === 'handoff-fields')[0].turnstile).toBe('');
 });
 

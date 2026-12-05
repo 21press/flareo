@@ -2,7 +2,7 @@
 #
 # Build dist/flareo.zip: the plugin as it is installed, in a folder named flareo.
 # The zip holds what is committed at HEAD, minus what .gitattributes marks export-ignore, plus the
-# built apps in build/ (not committed): build/admin and build/widget. npm run package builds them
+# built apps in build/ (not committed): build/admin, build/widget and build/block. npm run package builds them
 # first. vendor/ holds the runtime Composer dependencies (the Freemius SDK): a fresh `composer install
 # --no-dev` into the stage, so dev tools never ship.
 #
@@ -42,8 +42,16 @@ if [[ -f build/widget/widget.js ]]; then
 else
 	WIDGET="MISSING (apps/widget not built): the zip has no bubble"
 fi
+# The chat block (A6): Widget::register_block() reads build/block/block.json.
+if [[ -f build/block/block.json ]]; then
+	cp -R build/block "$STAGE/flareo/build/block"
+	BLOCK="included"
+else
+	BLOCK="MISSING (apps/block not built): no chat block in the editor"
+fi
 (cd "$STAGE" && zip -qrX "$OLDPWD/dist/flareo.zip" flareo)
 echo "dist/flareo.zip"
 echo "version: $(sed -n 's/^ \* Version: *//p' flareo.php | tr -d '[:space:]')"
 echo "widget:  $WIDGET"
+echo "block:   $BLOCK"
 echo "sha256:  $(shasum -a 256 dist/flareo.zip | cut -d' ' -f1)"

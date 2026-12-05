@@ -35,7 +35,7 @@ test('popup: launcher opens a floating panel; full screen on a phone (≤ 480 px
 		expect(b.width).toBeLessThanOrEqual(380);
 		await expect(panel(page)).toHaveAttribute('aria-modal', 'false');
 	}
-	await expect(panel(page).getByRole('button', { name: 'Close help' })).toBeVisible();
+	await expect(panel(page).getByRole('button', { name: 'Close chat' })).toBeVisible();
 });
 
 for (const width of [390, 480]) {
@@ -57,7 +57,7 @@ test('inline: mounts in the container at its height, open, no launcher, no close
 	await expect(launcher(page)).toHaveCount(0);
 	await expect(panel(page)).toHaveAttribute('role', 'region');
 	await expect(panel(page)).not.toHaveAttribute('aria-modal', /.*/);
-	await expect(panel(page).getByRole('button', { name: 'Close help' })).toHaveCount(0);
+	await expect(panel(page).getByRole('button', { name: 'Close chat' })).toHaveCount(0);
 	await expect(page.locator('.flareo-header__status')).toBeVisible();
 	// In the page's flow: inside its container, full width, at data-height (or the screen height on a short phone).
 	const b = (await box(page))!;
@@ -115,7 +115,7 @@ test('fullscreen: covers the viewport below the admin bar, no launcher, no close
 	const b = (await box(page))!;
 	near([b.x, b.y, b.width, b.height], [0, 0, width, height]);
 	await expect(launcher(page)).toHaveCount(0);
-	await expect(panel(page).getByRole('button', { name: 'Close help' })).toHaveCount(0);
+	await expect(panel(page).getByRole('button', { name: 'Close chat' })).toHaveCount(0);
 	expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('hidden');
 	await askInPanel(page, 'how do I change the header');
 	// The reading column stays readable on a wide screen.

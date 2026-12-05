@@ -96,7 +96,7 @@ test('open panel covers everything; closing it puts the launcher back above the 
 	await expect.poll(async () => (await geometry(page)).buttonHit).toBe(true);
 	await launcher(page).click();
 	await expect(page.locator('#flareo-panel')).toBeVisible();
-	await page.locator('#flareo-panel').getByRole('button', { name: 'Close help' }).click();
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Close chat' }).click();
 	await expect(page.locator('#flareo-panel')).toBeHidden();
 	await expect.poll(async () => {
 		const g = await geometry(page);

@@ -5,10 +5,12 @@
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { applyBrand, applyPalette } from '../color';
-import type { ChatMessage, MountContext, SiteConfig } from '../types';
-import { ApiError, createApi, createPreviewApi, minutes, uuid4, type Session } from './api';
+import type { ChatMessage, MountContext, SiteConfig, Source } from '../types';
+import { ApiError, createApi, createPreviewApi, minutes, uuid4, type AskResult, type Session } from './api';
 import { Icon } from './icons';
-import { Markdown, linkKey, safeHref } from './markdown';
+import { Markdown, linkKey, safeHref, withCites } from './markdown';
+import { citeMap } from './cite';
+import { OFF_KEY } from '../keys';
 import { loadTurnstile } from './turnstile';
 import * as store from './storage';
 import { t } from '../i18n';
@@ -25,6 +27,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([tabindex="-1"]),[tabindex]:not([tabindex="-1"])';
 const MOBILE = '(max-width: 639.98px)';
 const SLOW_MS = 8000;
+
+/** rate_limited with scope busy (rest-v1 §1.5): no free slot right now. */
+const isBusy = (e: unknown): boolean => e instanceof ApiError && !e.midStream && e.code === 'rate_limited' && e.scope === 'busy';
+const isOff = (e: unknown) => e instanceof ApiError && (e.code === 'disabled' || e.code === 'not_available');
 
 let seq = 0;
 const localId = () => 'l' + Date.now().toString(36) + (seq++).toString(36);
@@ -64,12 +70,17 @@ const AiLabel = () => (
 );
 const pageLocale = () => document.documentElement.lang || navigator.language || 'en';
 
-function limitText(m: ChatMessage): { body: string; placeholder: string } {
-	if (m.scope === 'day') return { body: t('You can ask again tomorrow. A person can help now.'), placeholder: t('You can ask again tomorrow') };
+// A3 microcopy (SMM21000x, marketing/04-banner-and-microcopy.md; DSGN21000x's design/README.md "Exact copy").
+function limitText(m: ChatMessage): { title: string; body: string; placeholder: string } {
+	const title = t('You\'ve reached the question limit.');
+	if (m.scope === 'day') return { title: t('You\'ve reached today\'s question limit.'), body: t('You can ask again after midnight (site time), or email the team.'), placeholder: t('Question limit reached') };
 	const n = minutes(m.retryAfter || 3600);
-	if (n >= 60) return { body: t('You can ask again in about an hour. A person can help now.'), placeholder: t('You can ask again in about an hour') };
+	if (n >= 60) return { title, body: t('You can ask again in about an hour, or email the team.'), placeholder: t('You can ask again in about an hour') };
 	return {
-		body: n === 1 ? t('You can ask again in about 1 minute. A person can help now.') : /* translators: %s: minutes (2 or more). */ t('You can ask again in about %s minutes. A person can help now.', n), placeholder: /* translators: %s: minutes. */ t('You can ask again in %s min', n) };
+		title,
+		body: n === 1 ? t('You can ask again in about 1 minute, or email the team.') : /* translators: %s: minutes (2 or more). */ t('You can ask again in about %s minutes, or email the team.', n),
+		placeholder: /* translators: %s: minutes. */ t('You can ask again in %s min', n),
+	};
 }
 
 export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
@@ -92,6 +103,9 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 	// then goes into the log once, so a screen reader announces it once.
 	const [stream, setStream] = useState<string | null>(null);
 	const [slow, setSlow] = useState(false);
+	/** A4: the streaming answer's found pages (the `sources` event). A5: "Thinking…" while the JSON retry runs. */
+	const [found, setFound] = useState<Source[] | null>(null);
+	const [thinking, setThinking] = useState(false);
 	// Page view only: a provider hiccup (503) must not switch the AI off for the whole tab; /config decides on the next page.
 	const [aiDown, setAiDown] = useState(false);
 	const [humanOk, setHumanOk] = useState(true); // can_handoff from the last answer
@@ -153,7 +167,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 		const { launcher, host } = ctx;
 		const name = config?.brand?.name;
 		launcher.setAttribute('aria-expanded', String(open));
-		launcher.setAttribute('aria-label', open ? t('Close help') : name ? /* translators: %s: the chat box's name. */ t('Open %s', name) : t('Open help'));
+		launcher.setAttribute('aria-label', open ? t('Close chat') : name ? /* translators: %s: the chat box's name. */ t('Open %s', name) : t('Open chat'));
 		launcher.setAttribute('aria-controls', 'flareo-panel');
 		host.toggleAttribute('data-open', open);
 		if (!embedded) store.saveOpen(open);
@@ -161,7 +175,8 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 		const lock = open && (modal || mode === 'fullscreen');
 		const prev = html.style.overflow;
 		if (lock) html.style.overflow = 'hidden'; // full-screen panel on phones: stop the page scrolling behind it
-		if (!open && closedBy.current !== 'launcher' && !embedded) launcher.focus();
+		if (!open && view === 'off' && !embedded && !ctx.boot.preview) host.remove();
+		else if (!open && closedBy.current !== 'launcher' && !embedded) launcher.focus();
 		return () => {
 			if (lock) html.style.overflow = prev;
 		};
@@ -184,7 +199,18 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 				else if (saveView === 'chat' && messages.length) setView('chat');
 				else setView('home');
 			})
-			.catch(() => setView('error'));
+			.catch((e) => (isOff(e) ? switchOff() : setView('error')));
+	}
+
+	/** Gate codes `disabled` / `not_available` (rest-v1 §1.5): chat is off here. The off view now, and no launcher on
+	 *  the next pages of this tab session (the bubble checks OFF_KEY); a popup's launcher goes when the panel closes. */
+	function switchOff() {
+		try {
+			sessionStorage.setItem(OFF_KEY, '1');
+		} catch {
+			/* storage off: this page only */
+		}
+		setView('off');
 	}
 
 	useEffect(() => {
@@ -282,7 +308,8 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			return await fn(s);
 		} catch (e) {
 			// The server no longer knows this conversation (purged, token mismatch, closed): start a new one once.
-			if (e instanceof ApiError && ['invalid_token', 'not_found', 'closed', 'rest_forbidden'].includes(e.code)) return fn(await ensureSession(true));
+			// (`closed`, 409, is not renewed silently: the visitor gets a "New chat" card, rest-v1 §1.5.)
+			if (e instanceof ApiError && ['bad_token', 'invalid_token', 'not_found', 'rest_forbidden'].includes(e.code)) return fn(await ensureSession(true));
 			throw e;
 		}
 	}
@@ -304,34 +331,58 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			history.current = [];
 		}
 		let visitorId = retryId;
+		// One request_id per question (rest-v1 §1.4): the same on the stream try, the JSON retry, the busy retry and the
+		// visitor's own "Try again", so the server never stores or charges the question twice.
+		const rid = (retryId && messages.find((m) => m.id === retryId)?.rid) || uuid4();
 		if (retryId) setMessages((l) => l.map((m) => (m.id === retryId ? { ...m, failed: false, busy: false } : m)));
-		else visitorId = push({ sender: 'visitor', body: text });
+		else visitorId = push({ sender: 'visitor', body: text, rid });
 		if (view !== 'chat') go('chat');
 		setBusy(true);
+		setThinking(false);
 		let partial = '';
 		setStream(null);
+		setFound(null);
+		const origin = { page_url: pageUrl(), locale: pageLocale() }; // §10b: the first ask creates the conversation
+		const viaJson = (s: Session) => {
+			setThinking(true);
+			return api.ask(s, text, rid, origin);
+		};
+		// A5: `/config` streaming "buffered" → JSON straight away. Otherwise stream, and if no event comes within 4 s
+		// (a buffering host; also when /config says "ok": that value is advisory, ARCH C5), retry once as JSON.
+		const once = () =>
+			withSession((s) =>
+				config?.streaming === 'buffered'
+					? viaJson(s)
+					: api
+							.askStream(
+								s,
+								text,
+								rid,
+								(t) => {
+									partial += t;
+									setStream(partial);
+								},
+								commitPending,
+								origin,
+								setFound,
+							)
+							.catch((e) => {
+								if (!(e instanceof ApiError) || e.code !== 'stalled') throw e;
+								setFound(null);
+								return viaJson(s);
+							}),
+			);
 		try {
-			const run = () =>
-				withSession((s) =>
-					api.askStream(
-						s,
-						text,
-						(t) => {
-							partial += t;
-							setStream(partial);
-						},
-						commitPending,
-						{ page_url: pageUrl(), locale: pageLocale() }, // §10b: the first ask creates the conversation
-					),
-				);
-			let r;
+			let r: AskResult;
 			try {
-				r = await run();
+				r = await once();
 			} catch (e) {
-				// §10b: no free slot (one ask in flight per conversation, 2 per IP, 4 per site). Retry once, quietly.
-				if (!(e instanceof ApiError) || e.code !== 'busy' || e.midStream) throw e;
-				await new Promise((ok) => setTimeout(ok, Math.min(Math.max(e.retryAfter || 5, 1), 15) * 1000 + 250));
-				r = await run();
+				// No free slot (rate_limited, scope busy; rejected before anything was stored or counted): one quiet retry
+				// after retry_after with the same request_id, showing "Thinking…". A second busy shows the message.
+				if (!isBusy(e)) throw e;
+				setThinking(true);
+				await new Promise((ok) => setTimeout(ok, Math.min(Math.max((e as ApiError).retryAfter || 5, 1), 15) * 1000 + 250));
+				r = await once();
 			}
 			setStream(null);
 			commitPending();
@@ -341,39 +392,54 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 				sender: 'ai',
 				body: r.message.body || '',
 				links: Array.isArray(r.message.links) ? r.message.links : [],
+				sources: r.sources,
+				cites: r.cited,
 				notInDocs: r.answered === false,
 				handoffRequested: r.handoff_requested === true,
 			});
 		} catch (e) {
 			const err = e instanceof ApiError ? e : new ApiError(0, 'unknown', '');
+			const c = err.code;
+			const failed = (extra: Partial<ChatMessage> = {}) => setMessages((l) => l.map((m) => (m.id === visitorId ? { ...m, failed: true, ...extra } : m)));
 			setStream(null);
 			if (err.midStream && partial) {
 				// Cut off after some text: keep it, greyed, with "Not finished. Try again" (resends the same question).
 				push({ sender: 'ai', body: partial, partial: true, question: text, retryOf: visitorId });
 			} else if (err.midStream && err.retryable) {
-				setMessages((l) => l.map((m) => (m.id === visitorId ? { ...m, failed: true } : m)));
-			} else if (err.code === 'busy') {
-				setMessages((l) => l.map((m) => (m.id === visitorId ? { ...m, failed: true, busy: true } : m)));
-			} else if (err.code === 'turnstile_cancelled') {
-				setMessages((l) => l.map((m) => (m.id === visitorId ? { ...m, failed: true } : m)));
+				failed();
+			} else if (isBusy(err)) {
+				failed({ busy: true });
+			} else if (c === 'turnstile_cancelled') {
+				failed();
+			} else if (isOff(err)) {
+				switchOff(); // kill switch or admins-only mode
+			} else if (c === 'closed') {
+				// The conversation was closed on the server: no silent new one; the visitor chooses "New chat".
+				push({ sender: 'system', body: '', card: 'closed' });
+			} else if (c === 'blocked') {
+				// Refused (policy or the model): asking again won't help, so no Try again.
+				setMessages((l) => l.map((m) => (m.id === visitorId ? { ...m, refused: true } : m)));
+			} else if (c === 'budget_reached') {
+				// The site's monthly AI budget is spent (until the 1st): the AI is off, the team can still be emailed.
+				setAiDown(true);
+				push({ sender: 'system', body: '', card: 'down' });
 			} else if (err.status === 429) {
 				const secs = err.retryAfter || 3600;
 				setLockedUntil(Date.now() + secs * 1000);
-				push({ sender: 'system', body: '', card: 'limit', retryAfter: secs, scope: err.scope || 'hour' });
-			} else if (err.code === 'disabled' || err.code === 'not_available') {
-				setView('off'); // kill switch or admins-only mode
-			} else if (err.code === 'ai_unavailable' && /^(status_|http_error|corpus_building)/.test(err.reason)) {
-				// Provider hiccup (timeout, overload) or the docs index still building (v1.10.1): the question can be
-				// retried in a moment; the AI stays on.
-				setMessages((l) => l.map((m) => (m.id === visitorId ? { ...m, failed: true } : m)));
-			} else if (err.status === 503 || err.code === 'ai_unavailable') {
+				push({ sender: 'system', body: '', card: 'limit', retryAfter: secs, scope: err.scope === 'day' ? 'day' : 'hour' });
+			} else if ((c === 'no_provider' && err.reason === 'corpus_building') || (c === 'provider_error' && err.retryable)) {
+				// The docs index is still building, or a provider hiccup (timeout, overload): try again in a moment.
+				failed();
+			} else if (err.status === 503 || c === 'no_provider' || c === 'provider_error') {
 				setAiDown(true);
 				push({ sender: 'system', body: '', card: 'down' });
 			} else {
-				setMessages((l) => l.map((m) => (m.id === visitorId ? { ...m, failed: true } : m)));
+				failed();
 			}
 		} finally {
 			setBusy(false);
+			setThinking(false);
+			setFound(null);
 		}
 	}
 
@@ -469,13 +535,13 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 	const status =
 		view === 'handoff' || view === 'sent'
 			? humanText
-			: view === 'chat'
-				? aiDown
+			: view === 'chat' && busy
+				? t('Writing…')
+				: view === 'chat' && aiDown
 					? t('Assistant unavailable')
-					: t('Answers from our docs')
-				: aiOn
-					? t('Usually answers in seconds')
-					: humanText;
+					: aiOn
+						? t('Answers from this site')
+						: humanText;
 	botName = (c?.bot_name || ctx.boot.bot_name || 'Assistant').trim().slice(0, 30) || 'Assistant';
 	siteHost = (typeof c?.site_host === 'string' && c.site_host.trim() ? c.site_host : location.host).trim().toLowerCase();
 	turnstileKey = typeof c?.turnstile_site_key === 'string' ? c.turnstile_site_key.trim() : '';
@@ -540,7 +606,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 					</button>
 				) : null}
 				{embedded ? null : (
-					<button type="button" class="flareo-header__btn" aria-label={t('Close help')} onClick={() => close('button')}>
+					<button type="button" class="flareo-header__btn" aria-label={t('Close chat')} onClick={() => close('button')}>
 						<Icon n="close" />
 					</button>
 				)}
@@ -569,7 +635,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 					<div class="flareo-body flareo-body--home">
 						<div class="flareo-greeting">
 							<span class="flareo-eyebrow">{name}</span>
-							<p class="flareo-greeting__title">{c.greeting || t('Hi. How can we help?')}</p>
+							<p class="flareo-greeting__title">{c.greeting || /* translators: %s: the site or chat box name. */ t('Hi! Ask me about %s.', name)}</p>
 							<p class="flareo-greeting__intro">{aiOn ? c.intro : t('Leave a message and the team will reply by email.')}</p>
 						</div>
 						{humanCard ? (
@@ -626,6 +692,9 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 					voice={( c.voice_input ?? ctx.boot.voice_input ) === true}
 					onSend={(t) => ask(t)}
 					stream={stream}
+					found={found}
+					thinking={thinking}
+					onNewChat={() => startBotChat('chat-new')}
 					onRetry={(m) => {
 						if (m.partial && m.question) {
 							setMessages((l) => l.filter((x) => x.id !== m.id));
@@ -653,7 +722,9 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 						// R1 always answers "emailed". R2's "waiting" will route to the live view here.
 						if (r.status === 'emailed' || r.status === 'waiting') {
 							commitPending(); // handed off from a new conversation: it replaces the old one now
-							setSent({ email, text: text.replace(/\s+/g, ' ').trim() });
+							// SMM [V]: "Sent." only when the server says the email went out; a stored message whose email failed
+							// says what is true (the team sees it in Conversations).
+							setSent({ email, text: text.replace(/\s+/g, ' ').trim(), saved: r.email_status === 'failed' });
 							// The sent state replaces the form: Back from it goes where the form was opened from.
 							setView('sent');
 						}
@@ -667,11 +738,16 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 								<Icon n="check" />
 							</span>
 							<p class="flareo-end__title" data-autofocus tabIndex={-1}>
-								{t('Message sent')}
+								{sent.saved ? t('Saved.') : t('Sent.')}
 							</p>
 							<p class="flareo-end__text">
 								{/* No visitor email in R1 (PLAN v1.6): the chat is the confirmation; support replies by email. */}
-								{/* translators: %s: the visitor's email address. */ t('We\'ll reply to %s by email.', '\u0000').split('\u0000').flatMap((part, i) => (i ? [<strong key="e">{sent.email}</strong>, part] : [part]))}
+								{(sent.saved
+									? /* translators: %s: the visitor's email address. */ t('The team will see your message and reply to %s.', '\u0000')
+									: /* translators: %s: the visitor's email address. */ t('Replies will go to %s.', '\u0000')
+								)
+									.split('\u0000')
+									.flatMap((part, i) => (i ? [<strong key="e">{sent.email}</strong>, part] : [part]))}
 							</p>
 							<button
 								type="button"
@@ -866,6 +942,9 @@ function Chat(props: {
 	busy: boolean;
 	slow: boolean;
 	stream: string | null;
+	found: Source[] | null;
+	thinking: boolean;
+	onNewChat: () => void;
 	fresh: Set<string>;
 	human: boolean;
 	aiOn: boolean;
@@ -877,7 +956,7 @@ function Chat(props: {
 	onHuman: (key: string) => void;
 	voice: boolean;
 }) {
-	const { messages, busy, slow, stream, fresh, human, aiOn, lockedUntil, privacy, privacyUrl, onSend, onRetry, onHuman, voice } = props;
+	const { messages, busy, slow, stream, found, thinking, onNewChat, fresh, human, aiOn, lockedUntil, privacy, privacyUrl, onSend, onRetry, onHuman, voice } = props;
 	const [count, setCount] = useState(0);
 	const bodyRef = useRef<HTMLDivElement>(null);
 	const nearBottom = useRef(true);
@@ -922,14 +1001,16 @@ function Chat(props: {
 			>
 				<div class="flareo-log" role="log" aria-live="polite" aria-relevant="additions" aria-label={t('Conversation')}>
 					{messages.map((m) => (
-						<Message key={m.id} m={m} isNew={fresh.has(m.id)} human={human} busy={busy} onRetry={onRetry} onHuman={onHuman} />
+						<Message key={m.id} m={m} isNew={fresh.has(m.id)} human={human} busy={busy} onRetry={onRetry} onHuman={onHuman} onNewChat={onNewChat} />
 					))}
 				</div>
 				{busy && stream ? (
 					<div class="flareo-msg flareo-msg--ai flareo-stream" aria-busy="true">
 						<AiLabel />
-						{/* Plain text only while streaming: links are validated at the end (§8.3). */}
-						<div class="flareo-msg__body flareo-stream__text">{stream}</div>
+						{/* Plain text while streaming (links are validated at the end, §8.3), with [n] chips only for the found
+						    pages (A4); a marker still arriving is held back. The final message re-renders with sources ∪ cited. */}
+						<div class="flareo-msg__body flareo-stream__text">{withCites(stream, 's', citeMap(found || []), true)}</div>
+						{found?.length ? <Sources items={found} pending /> : null}
 					</div>
 				) : busy ? (
 					<div class="flareo-msg flareo-msg--ai" aria-hidden="true">
@@ -940,7 +1021,11 @@ function Chat(props: {
 								<i />
 								<i />
 							</span>
-							{slow ? <span class="flareo-typing__slow">{t('Still reading the docs…')}</span> : null}
+							{thinking ? (
+								<span class="flareo-typing__slow">{t('Thinking…')}</span>
+							) : slow ? (
+								<span class="flareo-typing__slow">{t('Still reading the docs…')}</span>
+							) : null}
 						</span>
 					</div>
 				) : null}
@@ -953,7 +1038,7 @@ function Chat(props: {
 				    docs don't cover it or the visitor asked for a person. Home's human card is always there. */}
 				{aiOn ? (
 					<Composer
-						placeholder={last?.notInDocs ? t('Ask something else') : asked ? t('Ask a follow-up') : t('Ask a question')}
+						placeholder={last?.notInDocs ? t('Ask something else…') : asked ? t('Ask a follow-up…') : t('Ask a question…')}
 						busy={busy}
 						locked={locked}
 						lockText={limitMsg ? limitText(limitMsg).placeholder : ''}
@@ -974,20 +1059,22 @@ function Message(props: {
 	busy: boolean;
 	onRetry: (m: ChatMessage) => void;
 	onHuman: (key: string) => void;
+	onNewChat: () => void;
 }) {
-	const { m, isNew, human, busy, onRetry, onHuman } = props;
+	const { m, isNew, human, busy, onRetry, onHuman, onNewChat } = props;
 	const alertRole = isNew ? 'alert' : undefined;
 
 	if (m.card === 'limit') {
 		return (
 			<div class="flareo-notice flareo-notice--warning" role={alertRole}>
 				<Icon n="clock" />
-				<p class="flareo-notice__title">{t('You\'ve reached the question limit')}</p>
+				<p class="flareo-notice__title">{limitText(m).title}</p>
 				<p class="flareo-notice__text">{limitText(m).body}</p>
 				{human ? (
 					<div class="flareo-notice__actions">
 						<button type="button" class="flareo-btn flareo-btn--secondary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
-							{t('Talk to a human')}
+							<Icon n="mail" />
+							{t('Email the team')}
 						</button>
 					</div>
 				) : null}
@@ -999,14 +1086,31 @@ function Message(props: {
 			<div class="flareo-notice flareo-notice--danger" role={alertRole}>
 				<Icon n="alert" />
 				<p class="flareo-notice__title">{t('The assistant is unavailable right now')}</p>
-				<p class="flareo-notice__text">{human ? t('You can still reach a person. We\'ll reply by email.') : t('Please try again later.')}</p>
+				<p class="flareo-notice__text">{human ? t('You can still email the team.') : t('Please try again later.')}</p>
 				{human ? (
 					<div class="flareo-notice__actions">
 						<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
-							{t('Talk to a human')}
+							<Icon n="mail" />
+							{t('Email the team')}
 						</button>
 					</div>
 				) : null}
+			</div>
+		);
+	}
+
+	if (m.card === 'closed') {
+		return (
+			<div class="flareo-notice flareo-notice--warning" role={alertRole}>
+				<Icon n="alert" />
+				<p class="flareo-notice__title">{t('This chat has ended.')}</p>
+				<p class="flareo-notice__text">{t('Start a new chat to keep asking.')}</p>
+				<div class="flareo-notice__actions">
+					<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" data-fk={'n' + m.id} disabled={busy} onClick={onNewChat}>
+						<Icon n="newchat" />
+						{t('New chat')}
+					</button>
+				</div>
 			</div>
 		);
 	}
@@ -1016,6 +1120,12 @@ function Message(props: {
 			<div class="flareo-msg flareo-msg--visitor">
 				<span class="flareo-sr">{t('You:')}{ ' ' }</span>
 				<div class="flareo-msg__body">{m.body}</div>
+				{m.refused ? (
+					<p class="flareo-msg__meta flareo-msg__meta--error" role={alertRole}>
+						<Icon n="alert" />
+						{t('This question can\'t be answered here.')}
+					</p>
+				) : null}
 				{m.failed ? (
 					<p class="flareo-msg__meta flareo-msg__meta--error" role={alertRole}>
 						<Icon n="alert" />
@@ -1036,30 +1146,41 @@ function Message(props: {
 			<div class="flareo-msg flareo-msg--ai flareo-msg--partial">
 				<AiLabel />
 				<div class="flareo-msg__body flareo-stream__text">{m.body}</div>
-				<p class="flareo-msg__meta flareo-msg__meta--error" role={alertRole}>
+				<div class="flareo-notice flareo-notice--danger" role={alertRole}>
 					<Icon n="alert" />
-					{t('Not finished.')}
-					<button type="button" class="flareo-link-btn" disabled={busy} onClick={() => onRetry(m)}>
-						{t('Try again')}
-					</button>
-				</p>
+					<p class="flareo-notice__title">{t('Couldn\'t finish this answer.')}</p>
+					<p class="flareo-notice__text">{t('The connection dropped. Your question is saved.')}</p>
+					<div class="flareo-notice__actions">
+						<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" disabled={busy} onClick={() => onRetry(m)}>
+							<Icon n="retry" />
+							{t('Try again')}
+						</button>
+					</div>
+				</div>
 			</div>
 		);
 	}
 
 	// ai (and, in release 2, agent)
 	const links = (m.links || []).map((l) => ({ ...l, href: safeHref(l.url) })).filter((l) => l.href);
-	// §10b: a link in the text is clickable only if the server listed it, or it's on the site's own host.
-	const scope = { allowed: new Set(links.map((l) => linkKey(l.href!))), host: siteHost };
+	// A4 (ARCH C1): chips for n in sources ∪ cited, any other [n] stripped; cards = the cited ones, else the found pages,
+	// else (an answer without sources) the doc-link chips from `links`, kept for 1.0.
+	const cards = m.cites?.length ? m.cites : m.sources || [];
+	const cites = m.sender === 'ai' && !m.intro ? citeMap(m.sources, m.cites) : undefined;
+	// §10b: a link in the text is clickable only if the server listed it (links or a source), or it's on the site's own host.
+	const listed = [...links.map((l) => l.href!), ...[...(cites?.values() || [])].map((c) => (c.url && safeHref(c.url)) || '').filter(Boolean)];
+	const scope = { allowed: new Set(listed.map(linkKey)), host: siteHost };
 	return (
 		<div class={`flareo-msg flareo-msg--${m.sender}${m.intro ? ' flareo-msg--intro' : ''}`}>
 			{m.sender === 'agent' ? <span class="flareo-msg__label">{t('Support')}</span> : <AiLabel />}
 			<div class="flareo-msg__body">
-				<Markdown text={m.body} scope={scope} />
+				<Markdown text={m.body} scope={scope} cites={cites} />
 			</div>
-			{links.length ? (
+			{cards.length ? (
+				<Sources items={cards} />
+			) : links.length ? (
 				<div class="flareo-sources">
-					<span class="flareo-msg__label">{t('From the docs')}</span>
+					<span class="flareo-msg__label">{t('Sources')}</span>
 					<ul class="flareo-sources__list">
 						{links.map((l) => (
 							<li key={l.href}>
@@ -1076,22 +1197,58 @@ function Message(props: {
 				<div class={`flareo-notice${m.handoffRequested ? ' flareo-notice--request' : ''}`}>
 					<Icon n="person" />
 					{/* §8.7 v1.14: a request for a person wins over not-in-docs (both can be set). */}
-					<p class="flareo-notice__title">{m.handoffRequested ? t('Talk to a human') : t('Talk to a human?')}</p>
-					<p class="flareo-notice__text">
-						{/* Plan v1.6.1: with doc links the answer may be right (marker misfire), so don't claim it isn't in the docs. */}
-						{m.handoffRequested
-							? t('Send your question to the team and we\'ll reply by email.')
-							: links.length
-								? t('Need more than the docs? Send it to the team and we\'ll reply by email.')
-								: t('Your question isn\'t in the docs. Send it to the team and we\'ll reply by email.')}
+					{/* Plan v1.6.1: with doc links the answer may be right (marker misfire), so don't claim it isn't on the site.
+					    SMM21000x: no promise of a reply on the owner's behalf. */}
+					<p class="flareo-notice__title">
+						{m.handoffRequested ? t('Talk to a human') : links.length || cards.length ? t('Need more than these pages?') : t('I couldn\'t find that on this site.')}
 					</p>
+					<p class="flareo-notice__text">{m.handoffRequested ? t('Send your question to the team by email.') : t('Want to ask the team?')}</p>
 					<div class="flareo-notice__actions">
 						<button type="button" class="flareo-btn flareo-btn--primary flareo-btn--sm" data-fk={'h' + m.id} onClick={() => onHuman('h' + m.id)}>
-							{t('Talk to a human')}
+							<Icon n="mail" />
+							{t('Email the team')}
 						</button>
 					</div>
 				</div>
 			) : null}
+		</div>
+	);
+}
+
+/** "example.com/help/duties": what a source card shows under its title. */
+function shortUrl(href: string): string {
+	const u = new URL(href);
+	return (u.host + u.pathname).replace(/\/$/, '');
+}
+
+/** A4: numbered source cards (DSGN: number, title, address). A knowledge entry (url '') is a card without a link.
+ *  pending: the stream is still running, so a dashed "Finding more pages…" card closes the list. */
+function Sources({ items, pending }: { items: Source[]; pending?: boolean }) {
+	return (
+		<div class="flareo-sources">
+			<span class="flareo-msg__label">{t('Sources')}</span>
+			<ul class="flareo-sources__cards">
+				{items.map((s) => {
+					const href = s.url ? safeHref(s.url) : null;
+					const inner = (
+						<>
+							<span class="flareo-src__n">{s.n}</span>
+							<span class="flareo-src__tx">
+								<span class="flareo-src__t">{s.title || (href ? shortUrl(href) : '')}</span>
+								{href ? <span class="flareo-src__u">{shortUrl(href)}</span> : null}
+							</span>
+							{href ? <Icon n="ext" /> : null}
+						</>
+					);
+					return <li key={s.n}>{href ? <a class="flareo-src" href={href}>{inner}</a> : <div class="flareo-src">{inner}</div>}</li>;
+				})}
+				{pending ? (
+					<li class="flareo-src flareo-src--pending" aria-hidden="true">
+						<span class="flareo-src__n" />
+						<span class="flareo-src__t">{t('Finding more pages…')}</span>
+					</li>
+				) : null}
+			</ul>
 		</div>
 	);
 }
@@ -1185,7 +1342,7 @@ function Handoff(props: {
 			else if (x.code === 'handoff_busy') setNotice({ tone: 'warning', text: t('Our inbox is busy, try again later.') });
 			else if (x.status === 429) setNotice({ tone: 'warning', text: t('Too many messages from this connection. Try again in an hour.') });
 			else if (x.code === 'human_unavailable') setNotice({ tone: 'danger', text: t('Messages to the team are switched off right now. Please try again later.') });
-			else setNotice({ tone: 'danger', text: t('Couldn\'t send your message. Check your connection and try again.') });
+			else setNotice({ tone: 'danger', text: t('Couldn\'t send this. Try again in a moment.') });
 			setSending(false);
 		}
 	}
@@ -1229,9 +1386,9 @@ function Handoff(props: {
 				<form class="flareo-form" id="flareo-form" ref={formRef} onSubmit={onSubmit} noValidate>
 					<p class="flareo-greeting__intro">{t('Leave your details and the team will reply by email.')}</p>
 					{field('name', t('Name'), (p) => <input {...p} type="text" autocomplete="name" maxLength={100} />)}
-					{field('email', t('Email'), (p) => <input {...p} type="email" autocomplete="email" inputMode="email" maxLength={190} spellcheck={false} />)}
-					{field('text', t('Message'), (p) => <textarea {...p} maxLength={MAX_TEXT} />)}
-					{hasChat ? <p class="flareo-hint">{t('We\'ll include your chat with the assistant, so you don\'t have to repeat it.')}</p> : null}
+					{field('email', t('Your email'), (p) => <input {...p} type="email" autocomplete="email" inputMode="email" maxLength={190} spellcheck={false} />)}
+					{field('text', t('Your question'), (p) => <textarea {...p} maxLength={MAX_TEXT} />)}
+					{hasChat ? <p class="flareo-hint">{t('The team will see this conversation.')}</p> : null}
 					<div class="flareo-hp" aria-hidden="true">
 						<label for="flareo-website">{t('Website')}</label>
 						<input id="flareo-website" name="website" type="text" tabIndex={-1} autocomplete="off" value={website} onInput={(e) => setWebsite((e.target as HTMLInputElement).value)} />
@@ -1247,7 +1404,7 @@ function Handoff(props: {
 			</div>
 			<Footer privacy={privacy} url={config.privacy_url}>
 				<button type="submit" form="flareo-form" class="flareo-btn flareo-btn--primary flareo-btn--block" aria-disabled={sending ? 'true' : undefined}>
-					{sending ? t('Sending…') : t('Send message')}
+					{sending ? t('Sending…') : t('Send to the team')}
 				</button>
 			</Footer>
 		</>

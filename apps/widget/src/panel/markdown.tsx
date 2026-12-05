@@ -2,6 +2,9 @@
 // bold (** only: _ is common inside words and code), inline code, fenced code, links. Output is Preact vnodes whose text is always a text node.
 // Nothing here uses innerHTML or dangerouslySetInnerHTML; raw HTML in the answer shows as literal text.
 import type { ComponentChildren, VNode } from 'preact';
+import type { Source } from '../types';
+import { t } from '../i18n';
+import { splitCites } from './cite';
 
 /**
  * Only http(s) links, resolved against the page. Anything else (javascript:, data:, mailto:) renders as text.
@@ -42,16 +45,39 @@ function scopedHref(raw: string, scope?: LinkScope): string | null {
 // it also stops at brackets, quotes and a backslash, and never ends on punctuation.
 const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[([^\]\n]+)\]\(([^)\s]+)\))|(https?:\/\/[^\s<>()\[\]"'\\]+[^\s<>()\[\]"'\\.,;:!?])/g;
 
-export function inline(text: string, key = 'i', scope?: LinkScope): ComponentChildren[] {
+/** A4: a citation chip. A source with a URL is a link (same tab, like every link here); a knowledge entry is a label. */
+export function Cite({ src }: { src: Source }): VNode {
+	const href = src.url ? safeHref(src.url) : null;
+	const label = /* translators: 1: source number, 2: page title. */ t('Source %1$s: %2$s', src.n, src.title || src.url);
+	return href ? (
+		<a class="flareo-cite" href={href} aria-label={label} title={src.title}>
+			{src.n}
+		</a>
+	) : (
+		<span class="flareo-cite" role="note" aria-label={label} title={src.title}>
+			{src.n}
+		</span>
+	);
+}
+
+/** Plain text with its [n] markers turned into chips (n in `cites`) or dropped; text only without a map. */
+export function withCites(text: string, key: string, cites?: Map<number, Source>, streaming = false): ComponentChildren[] {
+	if (!cites) return [text];
+	return splitCites(text, cites, streaming).map((p, i) => (typeof p === 'string' ? p : <Cite key={`${key}c${i}`} src={p.src} />));
+}
+
+export function inline(text: string, key = 'i', scope?: LinkScope, cites?: Map<number, Source>): ComponentChildren[] {
 	const out: ComponentChildren[] = [];
 	let last = 0;
 	let n = 0;
+	// Code is never touched: an [n] inside `code` stays literal.
+	const plain = (s: string) => out.push(...withCites(s, `${key}p${n}`, cites));
 	for (const m of text.matchAll(INLINE)) {
 		const at = m.index ?? 0;
-		if (at > last) out.push(text.slice(last, at));
+		if (at > last) plain(text.slice(last, at));
 		const k = `${key}${n++}`;
 		if (m[1]) out.push(<code key={k}>{m[1].slice(1, -1)}</code>);
-		else if (m[2]) out.push(<strong key={k}>{inline(m[2].slice(2, -2), k, scope)}</strong>);
+		else if (m[2]) out.push(<strong key={k}>{inline(m[2].slice(2, -2), k, scope, cites)}</strong>);
 		else if (m[3]) {
 			const href = scopedHref(m[5], scope);
 			out.push(href ? <a key={k} href={href}>{m[4]}</a> : m[4]);
@@ -61,7 +87,7 @@ export function inline(text: string, key = 'i', scope?: LinkScope): ComponentChi
 		}
 		last = at + m[0].length;
 	}
-	if (last < text.length) out.push(text.slice(last));
+	if (last < text.length) plain(text.slice(last));
 	return out;
 }
 
@@ -122,7 +148,7 @@ export function parse(src: string): Block[] {
 	return blocks;
 }
 
-export function Markdown({ text, scope }: { text: string; scope?: LinkScope }): VNode {
+export function Markdown({ text, scope, cites }: { text: string; scope?: LinkScope; cites?: Map<number, Source> }): VNode {
 	return (
 		<div class="md">
 			{parse(text).map((b, i) => {
@@ -148,7 +174,7 @@ export function Markdown({ text, scope }: { text: string; scope?: LinkScope }): 
 					default:
 						return (
 							<p key={k}>
-								{b.lines.flatMap((l, j) => (j ? [<br key={`${k}br${j}`} />, ...inline(l, `${k}-${j}-`, scope)] : inline(l, `${k}-${j}-`, scope)))}
+								{b.lines.flatMap((l, j) => (j ? [<br key={`${k}br${j}`} />, ...inline(l, `${k}-${j}-`, scope, cites)] : inline(l, `${k}-${j}-`, scope, cites)))}
 							</p>
 						);
 				}
