@@ -75,6 +75,7 @@ final class Stream_Transport {
 				CURLOPT_LOW_SPEED_TIME   => self::IDLE_TIMEOUT,
 				CURLOPT_SSL_VERIFYPEER   => true,
 				CURLOPT_SSL_VERIFYHOST   => 2,
+				CURLOPT_FOLLOWLOCATION   => false, // Audit M2: a redirect never gets the key.
 				CURLOPT_CAINFO           => ABSPATH . WPINC . '/certificates/ca-bundle.crt',
 				CURLOPT_NOPROGRESS       => false,
 				CURLOPT_XFERINFOFUNCTION => static function () use ( $on_tick ): int {

@@ -244,8 +244,9 @@ final class Providers_Controller {
 		$response = wp_remote_get(
 			$url,
 			array(
-				'timeout' => 15,
-				'headers' => $headers,
+				'timeout'     => 15,
+				'redirection' => 0, // Audit M2: never replay the key to another host.
+				'headers'     => $headers,
 			)
 		);
 		if ( is_wp_error( $response ) ) {
@@ -337,6 +338,7 @@ final class Providers_Controller {
 			in_array( $reason, array( 'status_401', 'status_403' ), true ) => __( 'The provider refused the key.', 'flareo' ),
 			'status_404' === $reason => __( 'The provider does not know this model or address.', 'flareo' ),
 			'status_429' === $reason => __( 'The provider is rate limiting this key, or its quota is used up.', 'flareo' ),
+			1 === preg_match( '/^status_3\d\d$/', $reason ) => __( 'The provider answered with a redirect. Flareo AI never follows one with your key; check the base URL.', 'flareo' ),
 			'http_error' === $reason || str_starts_with( $reason, 'stream_' ) => __( 'The provider could not be reached from this server.', 'flareo' ),
 			default => __( 'The provider answered with an error.', 'flareo' ),
 		};

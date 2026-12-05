@@ -456,6 +456,52 @@ Instructions:
 	}
 
 	/**
+	 * A provider key from wp-config, or ''. The compatible key (D13, audit M1) goes only to the host
+	 * named by P21_FLAREO_COMPATIBLE_HOST when that is defined; without it the key is used and the
+	 * admin is warned with the host it goes to (key_status()).
+	 *
+	 * @param string $provider Provider id.
+	 */
+	private static function key_constant( string $provider ): string {
+		$constant = self::KEY_CONSTANTS[ $provider ] ?? '';
+		if ( '' === $constant ) {
+			return '';
+		}
+		if ( 'compatible' === $provider && ! self::constant_key_applies( self::compatible_host(), Config::has( 'COMPATIBLE_HOST' ) ? Config::string( 'COMPATIBLE_HOST' ) : null ) ) {
+			return '';
+		}
+		return Config::string( $constant );
+	}
+
+	/**
+	 * Whether P21_FLAREO_COMPATIBLE_KEY may go to the saved base URL's host (D13): always when
+	 * P21_FLAREO_COMPATIBLE_HOST is not defined (the admin is warned), else only to that host. Pure.
+	 *
+	 * @param string      $host        The saved base URL's host (lowercase).
+	 * @param string|null $pinned_host P21_FLAREO_COMPATIBLE_HOST, or null when it is not defined.
+	 */
+	public static function constant_key_applies( string $host, ?string $pinned_host ): bool {
+		return null === $pinned_host || ( '' !== $host && strtolower( trim( $pinned_host ) ) === $host );
+	}
+
+	/**
+	 * The host of a URL, lowercased ('' when it has none). Pure.
+	 *
+	 * @param string $url URL.
+	 */
+	public static function host( string $url ): string {
+		$host = wp_parse_url( trim( $url ), PHP_URL_HOST );
+		return is_string( $host ) ? strtolower( $host ) : '';
+	}
+
+	/**
+	 * The host the compatible provider's key goes to: the saved base URL's.
+	 */
+	public static function compatible_host(): string {
+		return self::host( (string) ( ( (array) self::get( 'compatible' ) )['base_url'] ?? '' ) );
+	}
+
+	/**
 	 * The API key of a provider: the constant, else the stored encrypted key, else ''. The filter
 	 * lets a test runner or a secrets manager hand the key in at runtime without writing it anywhere.
 	 *
@@ -464,8 +510,8 @@ Instructions:
 	public static function api_key( string $provider ): string {
 		$key      = '';
 		$constant = self::KEY_CONSTANTS[ $provider ] ?? '';
-		if ( '' !== $constant && '' !== Config::string( $constant ) ) {
-			$key = Config::string( $constant );
+		if ( '' !== $constant && '' !== self::key_constant( $provider ) ) {
+			$key = self::key_constant( $provider );
 		} else {
 			$key = self::decrypt( (string) self::get( $provider . '_key_enc' ) );
 		}
@@ -484,17 +530,23 @@ Instructions:
 	/**
 	 * What the admin screen may know about a key.
 	 *
-	 * @param string $provider anthropic|openai.
-	 * @return array{set: bool, source: string, last4: string}
+	 * @param string $provider anthropic|openai|google|compatible.
+	 * @return array{set: bool, source: string, last4: string, host?: string, host_pinned?: bool}
 	 */
 	public static function key_status( string $provider ): array {
 		$constant = self::KEY_CONSTANTS[ $provider ] ?? '';
-		if ( '' !== $constant && '' !== Config::string( $constant ) ) {
-			return array(
+		if ( '' !== $constant && '' !== self::key_constant( $provider ) ) {
+			$status = array(
 				'set'    => true,
 				'source' => 'constant',
-				'last4'  => substr( Config::string( $constant ), -4 ),
+				'last4'  => substr( self::key_constant( $provider ), -4 ),
 			);
+			if ( 'compatible' === $provider ) {
+				// D13: where the wp-config key goes; unpinned (no P21_FLAREO_COMPATIBLE_HOST) means a warning.
+				$status['host']        = self::compatible_host();
+				$status['host_pinned'] = Config::has( 'COMPATIBLE_HOST' );
+			}
+			return $status;
 		}
 		$enc = (string) self::get( $provider . '_key_enc' );
 		if ( '' !== $enc && '' === self::decrypt( $enc ) ) {
@@ -763,11 +815,19 @@ Instructions:
 		}
 
 		if ( array_key_exists( 'compatible', $input ) ) {
+			$was     = self::host( (string) ( $out['compatible']['base_url'] ?? '' ) );
 			$profile = self::clean_compatible( $input['compatible'], (array) $out['compatible'] );
 			if ( is_wp_error( $profile ) ) {
 				return $profile;
 			}
 			$out['compatible'] = $profile;
+			// D13 (audit M1): a new host never gets the stored key (as for SMTP): an admin could otherwise
+			// point the profile at their own server and read it. A key for it must come with the change.
+			$new_key = array_key_exists( 'compatible_key', $input ) && null !== $input['compatible_key'];
+			if ( self::host( (string) $profile['base_url'] ) !== $was && ! $new_key ) {
+				$out['compatible_key_enc']   = '';
+				$out['compatible_key_last4'] = '';
+			}
 		}
 
 		if ( array_key_exists( 'placement', $input ) ) {

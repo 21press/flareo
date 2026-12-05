@@ -126,7 +126,8 @@ The full list, with each service's terms and privacy policy, is in `readme.txt` 
 
 | Constant | What it does |
 |---|---|
-| `P21_FLAREO_ANTHROPIC_KEY`, `P21_FLAREO_OPENAI_KEY` | The provider's API key. |
+| `P21_FLAREO_ANTHROPIC_KEY`, `P21_FLAREO_OPENAI_KEY`, `P21_FLAREO_GOOGLE_KEY` | The provider's API key. |
+| `P21_FLAREO_COMPATIBLE_KEY`, optionally with `P21_FLAREO_COMPATIBLE_HOST` | The OpenAI-compatible provider's API key. With `P21_FLAREO_COMPATIBLE_HOST` (for example `api.mistral.ai`) it goes only to that host; without it, Settings warns and names the host it goes to. A key saved in Settings is cleared when the base URL moves to another host without a new key. |
 | `P21_FLAREO_SMTP_PASSWORD` with `P21_FLAREO_SMTP_HOST` | The SMTP password. It's used only while `P21_FLAREO_SMTP_HOST` matches the host saved in Settings, so it is never sent to another server. |
 | `P21_FLAREO_TURNSTILE_SECRET` | The Turnstile secret key. |
 | `P21_FLAREO_DISABLED` | Switches the chat box off, whatever Settings says. |

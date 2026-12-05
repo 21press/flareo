@@ -126,13 +126,14 @@ final class Anthropic_Provider implements Streaming_Provider {
 		$response = wp_remote_post(
 			self::COUNT,
 			array(
-				'timeout' => 30,
-				'headers' => array(
+				'timeout'     => 30,
+				'redirection' => 0, // Audit M2: never replay the key to another host.
+				'headers'     => array(
 					'content-type'      => 'application/json',
 					'x-api-key'         => $this->api_key,
 					'anthropic-version' => self::API_VERSION,
 				),
-				'body'    => (string) wp_json_encode( array_intersect_key( $body, array_flip( array( 'model', 'system', 'messages', 'thinking' ) ) ) ),
+				'body'        => (string) wp_json_encode( array_intersect_key( $body, array_flip( array( 'model', 'system', 'messages', 'thinking' ) ) ) ),
 			)
 		);
 		if ( is_wp_error( $response ) ) {
@@ -168,13 +169,14 @@ final class Anthropic_Provider implements Streaming_Provider {
 		$response = wp_remote_post(
 			self::ENDPOINT,
 			array(
-				'timeout' => 45,
-				'headers' => array(
+				'timeout'     => 45,
+				'redirection' => 0, // Audit M2: never replay the key to another host.
+				'headers'     => array(
 					'content-type'      => 'application/json',
 					'x-api-key'         => $this->api_key,
 					'anthropic-version' => self::API_VERSION,
 				),
-				'body'    => (string) wp_json_encode( $body ),
+				'body'        => (string) wp_json_encode( $body ),
 			)
 		);
 		if ( is_wp_error( $response ) ) {

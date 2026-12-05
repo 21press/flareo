@@ -176,6 +176,72 @@ final class Providers_Test extends Integration_Test_Case {
 		$this->assertSame( 'settings', Settings::key_status( 'compatible' )['source'] );
 	}
 
+	public function test_a_new_server_never_gets_the_stored_compatible_key(): void {
+		$this->rest(
+			'POST',
+			'/admin/settings',
+			array(
+				'compatible'     => array( 'base_url' => 'https://api.mistral.ai/v1' ),
+				'compatible_key' => 'mistral-key-0000',
+			)
+		);
+		Settings::flush();
+		$this->assertSame( 'mistral-key-0000', Settings::api_key( 'compatible' ) );
+
+		// Same host, other path: the key stays.
+		$this->rest( 'POST', '/admin/settings', array( 'compatible' => array( 'base_url' => 'https://API.mistral.ai/v2' ) ) );
+		Settings::flush();
+		$this->assertSame( 'mistral-key-0000', Settings::api_key( 'compatible' ) );
+
+		// D13 (audit M1): another host without a new key in the same save clears the stored one.
+		$this->rest( 'POST', '/admin/settings', array( 'compatible' => array( 'base_url' => 'https://attacker.example/v1' ) ) );
+		Settings::flush();
+		$this->assertSame( '', Settings::api_key( 'compatible' ) );
+		$this->assertFalse( Settings::key_status( 'compatible' )['set'] );
+		$this->assertSame( '', (string) Settings::get( 'compatible_key_last4' ) );
+
+		// A key that comes with the change is kept.
+		$this->rest(
+			'POST',
+			'/admin/settings',
+			array(
+				'compatible'     => array( 'base_url' => 'https://api.groq.com/openai/v1' ),
+				'compatible_key' => 'groq-key-1111',
+			)
+		);
+		Settings::flush();
+		$this->assertSame( 'groq-key-1111', Settings::api_key( 'compatible' ) );
+	}
+
+	public function test_the_wp_config_compatible_key_goes_only_to_the_pinned_host(): void {
+		// D13: with P21_FLAREO_COMPATIBLE_HOST, only to that host; without it, used (the admin is warned).
+		$this->assertTrue( Settings::constant_key_applies( 'api.mistral.ai', null ) );
+		$this->assertTrue( Settings::constant_key_applies( 'api.mistral.ai', ' API.Mistral.ai ' ) );
+		$this->assertFalse( Settings::constant_key_applies( 'attacker.example', 'api.mistral.ai' ) );
+		$this->assertFalse( Settings::constant_key_applies( '', 'api.mistral.ai' ) );
+		$this->assertSame( 'api.mistral.ai', Settings::host( 'https://API.mistral.ai:8443/v1' ) );
+		$this->assertSame( '', Settings::host( 'not a url' ) );
+	}
+
+	public function test_keyed_requests_never_follow_redirects(): void {
+		$this->settings(
+			array(
+				'anthropic_key' => 'sk-ant-test-0000',
+				'openai_key'    => 'sk-test-0000',
+				'google_key'    => 'AIza-test-key-0000',
+			)
+		);
+		$this->answer_http( fn() => self::json( 500, array() ) );
+		foreach ( array( 'anthropic', 'openai', 'google' ) as $provider ) {
+			$this->rest( 'POST', '/admin/providers/' . $provider . '/test' );
+			$this->rest( 'POST', '/admin/providers/' . $provider . '/models/refresh' );
+		}
+		$this->assertGreaterThanOrEqual( 4, count( $this->http ) );
+		foreach ( $this->http as $call ) {
+			$this->assertSame( 0, $call['args']['redirection'] ?? null, 'audit M2: a redirect never gets the key: ' . $call['url'] );
+		}
+	}
+
 	public function test_connectors_are_read_through_when_flareo_has_no_key(): void {
 		if ( ! function_exists( 'wp_get_connector' ) ) {
 			$this->assertSame( '', Connectors::key( 'anthropic' ), 'WordPress 6.9: silently off' );
