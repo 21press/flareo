@@ -52,6 +52,9 @@ final class Visitor_Controller {
 	/** Seconds the "being answered" mark lives if a worker dies without clearing it. */
 	private const RUNNING_TTL = 90;
 
+	/** D10: at most this many repeats of one request_id in total (replays and new answers). */
+	private const REPEATS_MAX = 3;
+
 	/**
 	 * Conversations.
 	 *
@@ -423,12 +426,7 @@ final class Visitor_Controller {
 				return self::budget_reached( $budget );
 			}
 			// Counted before the call (§10b): per conversation, per IP (/64 and /48), then the site breaker.
-			$hits = array_merge(
-				array( array( 'ask_day', 'c:' . $uuid ), array( 'ask_hour', 'c:' . $uuid ) ),
-				Rate_Limiter::ip_hits( 'ask_ip_day', $ip ),
-				Rate_Limiter::ip_hits( 'ask_ip_hour', $ip ),
-				array( array( 'ask_global_hour', 'global' ) )
-			);
+			$hits = self::ask_hits( $uuid, $ip );
 			$hit  = Rate_Limiter::hit_all( $hits );
 			if ( $hit['wait'] > 0 ) {
 				return self::rate_limited( $hit['wait'], str_ends_with( $hit['name'], '_day' ) ? 'day' : 'hour' );
@@ -458,9 +456,32 @@ final class Visitor_Controller {
 	}
 
 	/**
+	 * The ask limits one question counts against (§10b): per conversation, per IP (/64 and /48), then
+	 * the site breaker.
+	 *
+	 * @param string $uuid Conversation uuid.
+	 * @param string $ip   Client IP.
+	 * @return list<array{0: string, 1: string}>
+	 */
+	private static function ask_hits( string $uuid, string $ip ): array {
+		return array_merge(
+			array( array( 'ask_day', 'c:' . $uuid ), array( 'ask_hour', 'c:' . $uuid ) ),
+			Rate_Limiter::ip_hits( 'ask_ip_day', $ip ),
+			Rate_Limiter::ip_hits( 'ask_ip_hour', $ip ),
+			array( array( 'ask_global_hour', 'global' ) )
+		);
+	}
+
+	/**
 	 * A repeated request_id (contract §1.4 rule 2): the stored answer with no AI call; or, while the
 	 * first request still runs, a wait of up to 10 s for it; or, when the first was cut or failed after
-	 * reaching the provider, a new answer that stores and counts nothing more.
+	 * reaching the provider, a new answer.
+	 *
+	 * Bounds (D10, D12, audit H1): every repeat counts against its own limit (repeat_minute, 20 a
+	 * minute per conversation and per IP); at most REPEATS_MAX repeats per request_id; one waiter per
+	 * request_id (a second concurrent repeat is `busy` at once). Returning the stored answer or waiting
+	 * is free; a repeat that calls the AI counts as a full ask: the budget, the ask limits and the site
+	 * breaker (refunded when the provider is never reached).
 	 *
 	 * @param \WP_REST_Request     $request      Request.
 	 * @param array<string, mixed> $conversation Conversation row.
@@ -470,20 +491,38 @@ final class Visitor_Controller {
 	private function repeat( \WP_REST_Request $request, array $conversation, array $question ) {
 		$id         = (int) $conversation['id'];
 		$request_id = (string) $request['_request_id'];
-		$answer     = $this->repo->by_request( $id, $request_id, 'ai' );
-		$waited     = false;
+		$uuid       = strtolower( (string) $request['uuid'] );
+		$ip         = Rate_Limiter::client_ip();
+		$hit        = Rate_Limiter::hit_all( array_merge( array( array( 'repeat_minute', 'c:' . $uuid ) ), Rate_Limiter::ip_hits( 'repeat_ip_minute', $ip ) ) );
+		if ( $hit['wait'] > 0 ) {
+			return self::rate_limited( $hit['wait'], 'busy' );
+		}
+		if ( Repository::counter_add( 'repeat:' . $request_id, DAY_IN_SECONDS )['n'] > self::REPEATS_MAX ) {
+			return self::busy();
+		}
+		$answer = $this->repo->by_request( $id, $request_id, 'ai' );
+		$waited = false;
 		if ( ! $answer && Repository::counter_get( self::running( $request_id ) ) > 0 ) {
-			/**
-			 * Filters how long a repeated request waits for the first one, in seconds (tests use less).
-			 *
-			 * @param float $seconds Seconds (contract: 10).
-			 */
-			$deadline = microtime( true ) + (float) \P21\Flareo\Hooks::filter( 'repeat_wait', (float) self::REPEAT_WAIT );
-			do {
-				usleep( self::REPEAT_POLL_US ); // At most 4 polls a second (C4).
-				$answer = $this->repo->by_request( $id, $request_id, 'ai' );
-			} while ( ! $answer && microtime( true ) < $deadline && Repository::counter_get( self::running( $request_id ) ) > 0 );
-			$waited = ! $answer && Repository::counter_get( self::running( $request_id ) ) > 0;
+			$waiter = 'repeat_wait:' . $request_id;
+			if ( Repository::counter_add( $waiter, self::REPEAT_WAIT + 5 )['n'] > 1 ) {
+				Repository::counter_refund( $waiter );
+				return self::busy(); // D10: one waiter per request_id holds a worker, not one per repeat.
+			}
+			try {
+				/**
+				 * Filters how long a repeated request waits for the first one, in seconds (tests use less).
+				 *
+				 * @param float $seconds Seconds (contract: 10).
+				 */
+				$deadline = microtime( true ) + (float) \P21\Flareo\Hooks::filter( 'repeat_wait', (float) self::REPEAT_WAIT );
+				do {
+					usleep( self::REPEAT_POLL_US ); // At most 4 polls a second (C4).
+					$answer = $this->repo->by_request( $id, $request_id, 'ai' );
+				} while ( ! $answer && microtime( true ) < $deadline && Repository::counter_get( self::running( $request_id ) ) > 0 );
+				$waited = ! $answer && Repository::counter_get( self::running( $request_id ) ) > 0;
+			} finally {
+				Repository::counter_refund( $waiter );
+			}
 		}
 		if ( $answer ) {
 			return $this->replay( $request, $conversation, $answer );
@@ -491,7 +530,7 @@ final class Visitor_Controller {
 		// Generate again. A timed-out wait takes its own conversation slot (the first still holds one);
 		// the IP and site slots still bound it.
 		$slots = new Ask_Slots();
-		if ( ! $slots->acquire( strtolower( (string) $request['uuid'] ) . ( $waited ? ':' . $request_id : '' ), Rate_Limiter::ip_keys( Rate_Limiter::client_ip() ) ) ) {
+		if ( ! $slots->acquire( $uuid . ( $waited ? ':' . $request_id : '' ), Rate_Limiter::ip_keys( $ip ) ) ) {
 			return self::busy();
 		}
 		$this->slots = $slots;
@@ -500,7 +539,23 @@ final class Visitor_Controller {
 			if ( $budget > 0 ) {
 				return self::budget_reached( $budget );
 			}
-			return $this->generate( $request, $conversation, $question, null );
+			// D12 (audit H1): a repeat that calls the AI counts as a full ask, so a cut stream never
+			// gives free answers.
+			$hits = self::ask_hits( $uuid, $ip );
+			$hit  = Rate_Limiter::hit_all( $hits );
+			if ( $hit['wait'] > 0 ) {
+				return self::rate_limited( $hit['wait'], str_ends_with( $hit['name'], '_day' ) ? 'day' : 'hour' );
+			}
+			return $this->generate(
+				$request,
+				$conversation,
+				$question,
+				static function ( Answerer $answerer ) use ( $hits ): void {
+					if ( ! $answerer->aborted() && ! $answerer->reached_provider() ) {
+						Rate_Limiter::refund_all( $hits );
+					}
+				}
+			);
 		} finally {
 			$this->cleanup();
 		}
@@ -787,8 +842,9 @@ final class Visitor_Controller {
 		if ( in_array( $code, array( 'no_provider', 'blocked', 'provider_error', 'aborted', 'no_question' ), true ) ) {
 			return $error;
 		}
-		// A key the provider refuses, or a bad request, will fail again the same way.
-		$fatal = (bool) preg_match( '/^status_(400|401|403|404)$/', $reason );
+		// A key the provider refuses, a bad request, or a redirect (never followed with the key, D13)
+		// will fail again the same way.
+		$fatal = (bool) preg_match( '/^status_(400|401|403|404|3\d\d)$/', $reason );
 		return new \WP_Error(
 			'provider_error',
 			__( 'The AI could not answer. Please try again.', 'flareo' ),

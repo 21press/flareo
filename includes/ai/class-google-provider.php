@@ -108,9 +108,10 @@ final class Google_Provider implements Streaming_Provider {
 		$response = wp_remote_post(
 			self::BASE . $model . ':generateContent',
 			array(
-				'timeout' => 45,
-				'headers' => $this->headers(),
-				'body'    => (string) wp_json_encode( $this->body( $prompt, $messages, $options ) ),
+				'timeout'     => 45,
+				'redirection' => 0, // Audit M2: never replay the key to another host.
+				'headers'     => $this->headers(),
+				'body'        => (string) wp_json_encode( $this->body( $prompt, $messages, $options ) ),
 			)
 		);
 		if ( is_wp_error( $response ) ) {

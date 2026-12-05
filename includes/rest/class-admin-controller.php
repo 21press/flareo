@@ -241,7 +241,9 @@ final class Admin_Controller {
 	 * Transcripts.
 	 */
 	public function can_view(): bool {
-		return current_user_can( Plugin::CAP_VIEW ) || current_user_can( 'manage_options' );
+		// Audit L2 / contract C2: every admin route is manage_options in 1.0. A role given
+		// p21_flareo_view_logs alone does not read transcripts (names and emails) until Stage 2.
+		return current_user_can( 'manage_options' );
 	}
 
 	/**

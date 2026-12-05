@@ -105,6 +105,43 @@ final class Naming_Test extends Integration_Test_Case {
 		$this->assertFileExists( (string) $icon );
 	}
 
+	public function test_no_screen_waits_on_a_pending_opt_in(): void {
+		// D14 (wp.org): with the opt-in neither accepted nor skipped, every screen opens; Freemius
+		// takes over only its own address.
+		global $submenu, $menu, $_registered_pages;
+		$fs = p21_flareo_fs();
+		$this->assertFalse( $fs->is_registered() );
+		$this->assertFalse( $fs->is_anonymous(), 'pending: not skipped either' );
+		// Freemius switches itself on once its connectivity check has run on a real admin page; here,
+		// by hand, to reach the state the audit saw (activation mode).
+		$on = new \ReflectionProperty( \Freemius::class, '_is_on' );
+		$on->setAccessible( true ); // phpcs:ignore Generic.PHP.DeprecatedFunctions -- Needed before PHP 8.1 semantics; harmless after.
+		$was_on = $on->isInitialized( $fs ) ? $on->getValue( $fs ) : null;
+		$on->setValue( $fs, true );
+		$this->assertTrue( $fs->is_activation_mode(), 'the state the audit saw' );
+		$this->assertStringContainsString( 'flareo-optin=1', $fs->get_activation_url(), 'the opt-in has its own address' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'dashboard' );
+		$saved = array( $menu, $submenu, $_registered_pages, $_SERVER['REQUEST_URI'] ?? '' );
+		try {
+			foreach ( array( Admin_Page::SLUG, Admin_Page::KNOWLEDGE, Admin_Page::CONVERSATIONS ) as $page ) {
+				$menu                   = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- A fresh admin menu per page.
+				$submenu                = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				$_registered_pages      = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				$_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=' . $page;
+				Admin_Page::menu();
+				$fs->_prepare_admin_menu(); // What Freemius runs on admin_menu.
+				$this->assertSame( array( Admin_Page::SLUG, Admin_Page::KNOWLEDGE, Admin_Page::CONVERSATIONS ), array_column( (array) ( $submenu[ Admin_Page::SLUG ] ?? array() ), 2 ), "all three screens on {$page}" );
+				$this->assertFalse( has_action( get_plugin_page_hookname( Admin_Page::SLUG, '' ), array( $fs, '_connect_page_render' ) ), "Settings is not replaced by the opt-in on {$page}" );
+			}
+		} finally {
+			[ $menu, $submenu, $_registered_pages, $_SERVER['REQUEST_URI'] ] = $saved; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			set_current_screen( 'front' );
+			$on->setValue( $fs, $was_on );
+		}
+	}
+
 	public function test_the_opt_in_says_what_is_shared_and_makes_no_offers(): void {
 		$fs      = p21_flareo_fs();
 		$message = (string) $fs->apply_filters( 'connect_message', 'SDK default: occasional offers' );
@@ -194,6 +231,27 @@ final class Naming_Test extends Integration_Test_Case {
 		foreach ( array( 'p21_flareo_options', 'p21_flareo_db_version', 'p21_flareo_previous_db_version', 'p21_flareo_queue_flush_rewrite_rules', 'default_flare_color' ) as $option ) {
 			$this->assertFalse( get_option( $option ), $option );
 		}
+	}
+
+	public function test_uninstall_with_delete_data_leaves_no_flareo_options_folder_or_job_history(): void {
+		global $wpdb;
+		update_option( 'p21_flareo_knowledge_rev', 7 );
+		update_option( 'p21_flareo_fulltext_optimized', time() );
+		$uploads = trailingslashit( (string) wp_get_upload_dir()['basedir'] ) . 'flareo';
+		wp_mkdir_p( $uploads . '/avatars' );
+		$done = as_schedule_single_action( time() - 60, 'p21_flareo_index_optimize', array(), 'flareo' );
+		\ActionScheduler::store()->mark_complete( $done );
+		$other = as_schedule_single_action( time() + 3600, 'someone_else_hook' );
+		$this->settings( array( 'delete_on_uninstall' => true ) );
+		$this->uninstall();
+		$this->assertFalse( get_option( 'p21_flareo_knowledge_rev' ) );
+		$this->assertFalse( get_option( 'p21_flareo_fulltext_optimized' ) );
+		$this->assertDirectoryDoesNotExist( $uploads, 'audit L4: uploads/flareo goes too' );
+		$as = $wpdb->prefix . 'actionscheduler_actions';
+		$this->assertSame( '0', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$as} WHERE hook LIKE %s", 'p21\\_flareo\\_%' ) ), 'every status' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->assertSame( '0', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}actionscheduler_logs WHERE action_id = %d", $done ) ), 'with its logs' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$this->assertSame( '1', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$as} WHERE action_id = %d", $other ) ), "other plugins' jobs stay" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		as_unschedule_all_actions( 'someone_else_hook' );
 	}
 
 	public function test_an_unprefixed_default_flare_color_of_another_plugin_stays(): void {

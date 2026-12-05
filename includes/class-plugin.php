@@ -97,6 +97,31 @@ final class Plugin {
 		if ( '' === $stored || version_compare( $stored, P21_FLAREO_VERSION, '<' ) ) {
 			Avatars::refresh_soon();
 		}
+		self::clear_legacy_colours();
+	}
+
+	/**
+	 * Sigma's old neutral defaults (#1d1d1f light, #f5f5f7 dark), saved by the alphas, become '' (the
+	 * theme's own brand colour), as the widget no longer treats them as "not customised" (WAD #21).
+	 */
+	public static function clear_legacy_colours(): void {
+		$stored = get_option( Settings::OPTION );
+		if ( ! is_array( $stored ) ) {
+			return;
+		}
+		$clean = $stored;
+		foreach ( array(
+			'color_light' => '#1d1d1f',
+			'color_dark'  => '#f5f5f7',
+		) as $name => $legacy ) {
+			if ( isset( $clean[ $name ] ) && strtolower( (string) $clean[ $name ] ) === $legacy ) {
+				$clean[ $name ] = '';
+			}
+		}
+		if ( $clean !== $stored ) {
+			update_option( Settings::OPTION, $clean );
+			Settings::flush();
+		}
 	}
 
 	/**
@@ -121,6 +146,7 @@ final class Plugin {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_PURGE );
 		}
 		update_option( self::VERSION_OPTION, P21_FLAREO_VERSION, true );
+		self::clear_legacy_colours();
 		Avatars::refresh_soon(); // Copies for a team kept from before (deactivate → activate, or an upgrade by upload).
 	}
 

@@ -76,9 +76,10 @@ final class OpenAI_Embedder implements Embedder {
 		$response = wp_remote_post(
 			rtrim( $this->base_url, '/' ) . '/embeddings',
 			array(
-				'timeout' => 30,
-				'headers' => $headers,
-				'body'    => (string) wp_json_encode( $body ),
+				'timeout'     => 30,
+				'redirection' => 0, // Audit M2: never replay the key to another host.
+				'headers'     => $headers,
+				'body'        => (string) wp_json_encode( $body ),
 			)
 		);
 		if ( is_wp_error( $response ) ) {

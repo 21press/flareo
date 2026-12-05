@@ -69,12 +69,15 @@ if ( ! function_exists( 'p21_flareo_fs' ) && function_exists( 'fs_dynamic_init' 
 					'has_addons'     => false,
 					'has_paid_plans' => false,
 					'menu'           => array(
-						'slug'       => 'flareo',
-						'first-path' => 'admin.php?page=flareo',
-						'account'    => false,
-						'support'    => false,
-						'contact'    => false,
-						'addons'     => false,
+						'slug'           => 'flareo',
+						'first-path'     => 'admin.php?page=flareo',
+						// D14: Freemius takes over only its own opt-in address (connect_url below), so
+						// no screen waits on the opt-in (without this Knowledge and Conversations 403).
+						'override_exact' => true,
+						'account'        => false,
+						'support'        => false,
+						'contact'        => false,
+						'addons'         => false,
 					),
 				)
 			);
@@ -87,6 +90,9 @@ if ( ! function_exists( 'p21_flareo_fs' ) && function_exists( 'fs_dynamic_init' 
 	// The opt-in screen shows the bundled icon. Without one, Freemius downloads an icon on local sites
 	// (api.freemius.com, then wordpress.org), which would be an outside request before the opt-in.
 	p21_flareo_fs()->add_filter( 'plugin_icon', static fn(): string => __DIR__ . '/assets/plugin-icon.svg' );
+	// D14 (wp.org: an opt-in never blocks a feature): the opt-in has its own address, so Freemius
+	// never takes over Settings; with override_exact it shows only there.
+	p21_flareo_fs()->add_filter( 'connect_url', static fn( string $url ): string => add_query_arg( 'flareo-optin', '1', $url ) );
 	// The opt-in text: what is shared, what never is, no offers (PLAN §9).
 	require_once __DIR__ . '/includes/admin/class-optin.php';
 	\P21\Flareo\Admin\Optin::hooks( p21_flareo_fs() );

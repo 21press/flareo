@@ -42,15 +42,15 @@ final class Admin_Controller_Test extends Integration_Test_Case {
 		$this->assertSame( 403, $this->rest( $method, $route )->get_status(), 'a subscriber' );
 	}
 
-	public function test_transcripts_need_the_view_capability_settings_need_manage_options(): void {
+	public function test_transcripts_need_manage_options_even_with_the_view_capability(): void {
 		$editor = self::factory()->user->create( array( 'role' => 'editor' ) );
 		wp_set_current_user( $editor );
 		$this->assertSame( 403, $this->rest( 'GET', '/admin/conversations' )->get_status() );
 		get_user_by( 'id', $editor )->add_cap( Plugin::CAP_VIEW );
 		wp_set_current_user( 0 );
 		wp_set_current_user( $editor ); // A new request reads the user again.
-		$this->assertSame( 200, $this->rest( 'GET', '/admin/conversations' )->get_status(), 'given the capability, an editor reads transcripts' );
-		$this->assertSame( 403, $this->rest( 'GET', '/admin/settings' )->get_status(), 'but not settings' );
+		$this->assertSame( 403, $this->rest( 'GET', '/admin/conversations' )->get_status(), 'audit L2: 1.0 is manage_options only (contract C2)' );
+		$this->assertSame( 403, $this->rest( 'GET', '/admin/settings' )->get_status() );
 	}
 
 	public function test_activation_gives_administrators_the_view_capability(): void {

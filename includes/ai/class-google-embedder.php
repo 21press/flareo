@@ -72,12 +72,13 @@ final class Google_Embedder implements Embedder {
 		$response = wp_remote_post(
 			self::ENDPOINT . rawurlencode( $this->model ) . ':batchEmbedContents',
 			array(
-				'timeout' => 30,
-				'headers' => array(
+				'timeout'     => 30,
+				'redirection' => 0, // Audit M2: never replay the key to another host.
+				'headers'     => array(
 					'content-type'   => 'application/json',
 					'x-goog-api-key' => $this->api_key,
 				),
-				'body'    => (string) wp_json_encode( array( 'requests' => $requests ) ),
+				'body'        => (string) wp_json_encode( array( 'requests' => $requests ) ),
 			)
 		);
 		if ( is_wp_error( $response ) ) {

@@ -61,6 +61,17 @@ final class Team_Test extends Integration_Test_Case {
 				if ( str_contains( $url, '/avatar/throw' ) ) {
 					throw new \RuntimeException( 'boom' );
 				}
+				if ( 'svg' === $this->picture ) {
+					return array(
+						'headers'  => array( 'content-type' => 'image/svg+xml' ),
+						'body'     => '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"><rect width="192" height="192" fill="red"/></svg>',
+						'response' => array(
+							'code'    => 200,
+							'message' => 'OK',
+						),
+						'cookies'  => array(),
+					);
+				}
 				if ( 'jpeg' === $this->picture ) {
 					return array(
 						'headers'  => array( 'content-type' => 'image/jpeg' ),
@@ -363,6 +374,25 @@ final class Team_Test extends Integration_Test_Case {
 		foreach ( array( $email, md5( $email ), hash( 'sha256', $email ), 'gravatar.com' ) as $leak ) {
 			$this->assertStringNotContainsString( $leak, (string) $stored );
 		}
+	}
+
+	public function test_an_avatar_is_checked_by_its_bytes_and_svg_never_reaches_the_image_editor(): void {
+		$sam           = $this->user( 'author', 'Sam' );
+		$this->picture = 'svg';
+		$editors       = 0;
+		add_filter(
+			'wp_image_editors',
+			static function ( $list ) use ( &$editors ) {
+				++$editors;
+				return $list;
+			}
+		);
+		$this->save_team( array( $sam ) );
+		$status = Avatars::status( $sam );
+		$this->assertSame( array( 'failed', 'not_image' ), array( $status['result'], $status['reason'] ), 'audit L5' );
+		$this->assertSame( 0, $editors, 'the editor never ran' );
+		$this->assertSame( '', Avatars::url( $sam ) );
+		$this->assertSame( array(), glob( trailingslashit( (string) wp_get_upload_dir()['basedir'] ) . 'flareo/avatars/incoming-*' ), 'no temp file left' );
 	}
 
 	public function test_an_error_for_one_member_never_breaks_the_save_or_the_others(): void {

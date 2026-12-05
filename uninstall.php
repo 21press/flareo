@@ -92,7 +92,7 @@ if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) :
 		foreach ( array( 'p21_flareo_options', 'p21_flareo_db_version', 'p21_flareo_previous_db_version', 'p21_flareo_queue_flush_rewrite_rules' ) as $p21_flareo_option ) {
 			delete_option( $p21_flareo_option );
 		}
-		foreach ( array( 'p21_flareo_settings', 'p21_flareo_corpus', 'p21_flareo_corpus_meta', 'p21_flareo_index', 'p21_flareo_index_rebuild', 'p21_flareo_kb_block', 'p21_flareo_stream_test', 'p21_flareo_models_live', 'p21_flareo_cf_seen', 'p21_flareo_mail_status', 'p21_flareo_version', 'p21_flareo_bot_avatar_copy', 'p21_flareo_bot_avatar_status' ) as $p21_flareo_option ) {
+		foreach ( array( 'p21_flareo_settings', 'p21_flareo_corpus', 'p21_flareo_corpus_meta', 'p21_flareo_index', 'p21_flareo_index_rebuild', 'p21_flareo_kb_block', 'p21_flareo_knowledge_rev', 'p21_flareo_fulltext_optimized', 'p21_flareo_stream_test', 'p21_flareo_models_live', 'p21_flareo_cf_seen', 'p21_flareo_mail_status', 'p21_flareo_version', 'p21_flareo_bot_avatar_copy', 'p21_flareo_bot_avatar_status' ) as $p21_flareo_option ) {
 			delete_option( $p21_flareo_option );
 		}
 		foreach ( array( 'p21_flareo_chat_name', 'p21_flareo_chat_avatar', 'p21_flareo_avatar_copy', 'p21_flareo_avatar_status' ) as $p21_flareo_meta ) {
@@ -104,6 +104,17 @@ if ( ! function_exists( 'p21_flareo_uninstall_site' ) ) :
 			wp_delete_file( (string) $p21_flareo_file );
 		}
 		@rmdir( $p21_flareo_avatars ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Empty folder; fine if it stays.
+		@rmdir( dirname( $p21_flareo_avatars ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- uploads/flareo, only when empty (audit L4).
+		// Audit L4: Flareo's Action Scheduler history too (done, failed, cancelled), with its log rows.
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $p21_flareo_as ) ) ) === $p21_flareo_as ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Existence check of Action Scheduler's table.
+			$p21_flareo_logs = $wpdb->prefix . 'actionscheduler_logs';
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $p21_flareo_logs ) ) ) === $p21_flareo_logs ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Existence check.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only the logs of Flareo's own actions.
+				$wpdb->query( $wpdb->prepare( "DELETE l FROM {$p21_flareo_logs} l INNER JOIN {$p21_flareo_as} a ON a.action_id = l.action_id WHERE a.hook LIKE %s", $wpdb->esc_like( 'p21_flareo_' ) . '%' ) );
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only Flareo's own actions.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$p21_flareo_as} WHERE hook LIKE %s", $wpdb->esc_like( 'p21_flareo_' ) . '%' ) );
+		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off cleanup of the plugin's monthly usage options.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'p21_flareo_usage_' ) . '%' ) );
 	}

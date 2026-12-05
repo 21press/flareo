@@ -32,6 +32,9 @@ use P21\Flareo\Settings;
  */
 final class Avatars {
 
+	/** Image types a downloaded avatar may be, read from its bytes (audit L5). */
+	public const RASTER_TYPES = array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif' );
+
 	/** Stored copy (user meta): {file (name only), hash}. */
 	public const META = 'p21_flareo_avatar_copy';
 
@@ -503,6 +506,10 @@ final class Avatars {
 			return array( 'error' => 'temp' );
 		}
 		try {
+			// Audit L5: the bytes decide, not the Content-Type header, so the editor never sees SVG, MVG and the like.
+			if ( ! in_array( wp_get_image_mime( $tmp ), self::RASTER_TYPES, true ) ) {
+				return array( 'error' => 'not_image' );
+			}
 			$editor = wp_get_image_editor( $tmp );
 			if ( is_wp_error( $editor ) ) {
 				return array(
