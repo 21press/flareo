@@ -121,7 +121,7 @@ const PRESETS = [
 	{ id: 'azure', label: 'Azure OpenAI', base_url: '', needs_key: true },
 	{ id: 'ollama', label: 'Ollama (this server)', base_url: 'http://localhost:11434/v1', needs_key: false },
 	{ id: 'lmstudio', label: 'LM Studio (this server)', base_url: 'http://localhost:1234/v1', needs_key: false },
-	{ id: 'custom', label: 'Custom', base_url: '', needs_key: true },
+	{ id: 'custom', label: 'Custom', base_url: '', needs_key: false },
 ];
 const price = ( i: number, o: number ) => ( { price: { in: i, out: o }, price_source: 'registry' as const } );
 const REGISTRY: Record< string, object[] > = {

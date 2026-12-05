@@ -182,7 +182,8 @@ function CompatibleRows( { info, s, set }: { info?: ProviderInfo; s: Settings; s
 					) }
 				</Row>
 			) }
-			{ preset && ! preset.needs_key && <Notice kind="info">{ __( 'This service runs on your own server and needs no key.', 'flareo' ) }</Notice> }
+			{ /* Custom is keyless in models.json (it may be local), but it can be any host: no "your own server" claim. */ }
+			{ preset && ! preset.needs_key && 'custom' !== preset.id && <Notice kind="info">{ __( 'This service runs on your own server and needs no key.', 'flareo' ) }</Notice> }
 		</>
 	);
 }

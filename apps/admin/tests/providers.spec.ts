@@ -98,6 +98,9 @@ test( 'OpenAI-compatible: Azure asks for the deployment and API version; Ollama 
 	await page.locator( '#flareo-preset' ).selectOption( 'ollama' );
 	await expect( page.getByText( 'This service runs on your own server and needs no key.' ) ).toBeVisible();
 	await expect( page.locator( '#flareo-key' ) ).toBeVisible(); // still possible, optional
+	// Custom is keyless in models.json too, but it can be any host: no "your own server" claim.
+	await page.locator( '#flareo-preset' ).selectOption( 'custom' );
+	await expect( page.getByText( 'This service runs on your own server and needs no key.' ) ).toHaveCount( 0 );
 	await page.locator( '#flareo-base-url' ).fill( 'http://example.com/v1' );
 	await save( page );
 	await expect( page.getByText( 'The base URL must be https' ) ).toBeVisible();
