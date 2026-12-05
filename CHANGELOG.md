@@ -2,7 +2,7 @@
 
 Flareo AI's history starts here. It is built on Sigma 0.2.5 by 21Press (github.com/21press/sigma, commit 8f62b45); Sigma's own changelog is in that repository. Flareo 0.5.0 and earlier were a different plugin (confetti effects); their code is in this repository's git history.
 
-## 1.0.0-alpha.1 (not released)
+## 1.0.0-rc.1 (release candidate, 2026-12-05; never deployed to WordPress.org)
 
 **Flareo becomes Flareo AI**
 - The confetti plugin is replaced by an AI chatbot: a chat box that answers visitors from the site's own content and a knowledge base, with links, and hands off to the team by email. The confetti effects, the Flares screen, the `[p21_flareo_flare]` shortcode and the effect settings are removed. Data saved by 0.5.0 stays in the database, unused; uninstalling with "Delete data on uninstall" on removes it too (the flares, their meta and the 0.5.0 options).

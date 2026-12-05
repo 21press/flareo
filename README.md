@@ -4,7 +4,7 @@ A chat box for WordPress. Visitors ask a question and get an answer from an AI t
 
 Free and open source (GPL-2.0-or-later). Made by [21press](https://21press.com). Flareo AI starts from [Sigma](https://github.com/21press/sigma) 0.2.5 (commit `8f62b45`); the confetti plugin Flareo 0.5.0 lives on in this repository's git history.
 
-> **Alpha.** 1.0.0-alpha.1 isn't on WordPress.org yet; the WordPress.org listing still serves Flareo 0.5.0.
+> **Release candidate.** 1.0.0-rc.1 isn't on WordPress.org yet; the WordPress.org listing still serves Flareo 0.5.0.
 
 - [Install](#install)
 - [Set up](#set-up)
