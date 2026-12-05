@@ -49,7 +49,7 @@ final class Instructions_Test extends Integration_Test_Case {
 	public function test_saving_instructions_caps_them_and_stores_the_default_as_empty(): void {
 		$this->assertSame( 200, $this->rest( 'POST', '/admin/settings', array( 'instructions' => 'Be cheerful, {bot_name}.' ) )->get_status() );
 		$this->assertSame( 'Be cheerful, {bot_name}.', Settings::get( 'instructions' ) );
-		$this->assertStringStartsWith( 'Be cheerful, Assistant.', Answerer::rules() );
+		$this->assertStringStartsWith( "<owner_instructions>\nBe cheerful, Assistant.", Answerer::rules() );
 		$this->assertNotEmpty( $this->pending( Index::ACTION_REBUILD ), 'the counted prefix changed: rebuild' );
 
 		$too_long = $this->rest( 'POST', '/admin/settings', array( 'instructions' => str_repeat( 'a', 4001 ) ) );
@@ -87,20 +87,20 @@ final class Instructions_Test extends Integration_Test_Case {
 		$this->assertStringContainsString( 'Snippets', $data['body'] );
 		$this->assertTrue( $data['answered'] );
 		$this->assertSame( array( 'body', 'links', 'answered', 'handoff_requested', 'kb', 'meta' ), array_keys( $data ) );
-		$this->assertStringStartsWith( 'UNSAVED: answer like a pirate, Assistant.', $seen, 'the unsaved text reached the prompt' );
+		$this->assertStringStartsWith( "<owner_instructions>\nUNSAVED: answer like a pirate, Assistant.", $seen, 'the unsaved text reached the prompt' );
 		$this->assertStringContainsString( '[[NOT_IN_DOCS]]', $seen, 'with the system rules after it' );
 		$this->assertSame( 'Saved text.', Settings::get( 'instructions' ), 'nothing saved' );
 		$this->assertSame( $before, (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Schema::conversations() ), 'no conversation stored' ); // phpcs:ignore WordPress.DB
 
 		$this->preview( array( 'question' => 'And on multisite?' ) );
-		$this->assertStringStartsWith( 'Saved text.', $seen, 'no instructions: the saved ones' );
+		$this->assertStringStartsWith( "<owner_instructions>\nSaved text.", $seen, 'no instructions: the saved ones' );
 		$this->preview(
 			array(
 				'question'     => 'Hi',
 				'instructions' => '',
 			)
 		);
-		$this->assertStringStartsWith( 'Your name is Assistant.', $seen, "'' : the default" );
+		$this->assertStringStartsWith( "<owner_instructions>\nYour name is Assistant.", $seen, "'' : the default" );
 	}
 
 	public function test_preview_is_admin_only_validated_and_limited_to_20_an_hour(): void {

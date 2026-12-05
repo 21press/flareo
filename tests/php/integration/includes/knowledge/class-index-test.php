@@ -258,6 +258,7 @@ final class Index_Test extends Integration_Test_Case {
 			$this->assertSame( array( 901 ), array_keys( $kb ), "$mode: knowledge starts at 901" );
 			$this->assertSame( $entry, $kb[901]['id'] );
 			$this->assertStringContainsString( 'id="kb-' . $entry . '" n="901"', $built['prompt']->cached, "$mode: the prompt carries the same number" );
+			$this->assertStringEndsWith( '</reminder>', $built['prompt']->dynamic, "$mode: the reminder comes last, after the context and the docs (D7)" );
 		}
 	}
 
