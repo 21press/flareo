@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin endpoints (§8): settings, transcripts, corpus status. Cookie auth + X-WP-Nonce.
+ * Admin endpoints (§8): settings, transcripts, index status. Cookie auth + X-WP-Nonce.
  *
  * @package P21\Flareo
  */
@@ -11,7 +11,6 @@ namespace P21\Flareo\Rest;
 
 use P21\Flareo\AI\Answerer;
 use P21\Flareo\Conversations\Repository;
-use P21\Flareo\Knowledge\Chunks;
 use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Knowledge\Knowledge_Base;
 use P21\Flareo\Mail\Mailer;
@@ -30,7 +29,7 @@ use P21\Flareo\Usage;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Settings and the corpus need manage_options; transcripts need p21_flareo_view_logs.
+ * Settings and the index need manage_options; transcripts need p21_flareo_view_logs.
  */
 final class Admin_Controller {
 
@@ -112,16 +111,6 @@ final class Admin_Controller {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'index_rebuild' ),
-				'permission_callback' => array( $this, 'can_manage' ),
-			)
-		);
-		// Deprecated: the 0.2 admin screen's routes, until the new Knowledge screen (A7) lands.
-		register_rest_route(
-			$ns,
-			'/admin/corpus',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'get_corpus' ),
 				'permission_callback' => array( $this, 'can_manage' ),
 			)
 		);
@@ -239,19 +228,10 @@ final class Admin_Controller {
 				'permission_callback' => array( $this, 'can_manage' ),
 			)
 		);
-		register_rest_route(
-			$ns,
-			'/admin/corpus/rebuild',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( $this, 'rebuild_corpus' ),
-				'permission_callback' => array( $this, 'can_manage' ),
-			)
-		);
 	}
 
 	/**
-	 * Settings and the corpus.
+	 * Settings and the index.
 	 */
 	public function can_manage(): bool {
 		return current_user_can( 'manage_options' );
@@ -286,7 +266,6 @@ final class Admin_Controller {
 				'post_types'           => $types,
 				'usage'                => Usage::summary(),
 				'index'                => Index::status(),
-				'corpus'               => self::legacy_corpus(),
 				'cloudflare'           => Cloudflare::status(),
 				'team'                 => array_map( array( Team::class, 'describe' ), Team::ids() ),
 				'bot_avatar'           => self::bot_avatar(),
@@ -719,49 +698,6 @@ final class Admin_Controller {
 	public function index_rebuild(): \WP_REST_Response {
 		Index::queue_rebuild();
 		return new \WP_REST_Response( Index::status(), 202 );
-	}
-
-	/**
-	 * GET /admin/corpus (deprecated, until A7).
-	 */
-	public function get_corpus(): \WP_REST_Response {
-		return new \WP_REST_Response( self::legacy_corpus() );
-	}
-
-	/**
-	 * POST /admin/corpus/rebuild (deprecated, until A7).
-	 */
-	public function rebuild_corpus(): \WP_REST_Response {
-		Index::queue_rebuild();
-		return new \WP_REST_Response( self::legacy_corpus() + array( 'rebuilding' => true ) );
-	}
-
-	/**
-	 * The index in the 0.2 corpus shape the current Settings screen reads (until A7).
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function legacy_corpus(): array {
-		$status = Index::status();
-		$meta   = Index::meta();
-		$docs   = Chunks::doc_list();
-		$tokens = (int) ( $meta['tokens'] ?? 0 );
-		return array(
-			'built'           => ! empty( $meta ),
-			'mode'            => 'whole' === $status['mode'] ? 'whole' : 'retrieval',
-			'sources'         => $status['sources']['post_types'],
-			'docs'            => $docs,
-			'knowledge'       => array_fill( 0, (int) $status['sources']['knowledge_entries'], array() ),
-			'tokens'          => $tokens,
-			'tokens_exact'    => isset( $meta['tokens_exact'] ) && is_int( $meta['tokens_exact'] ) ? $meta['tokens_exact'] : null,
-			'tokens_model'    => (string) ( $meta['tokens_model'] ?? '' ),
-			'tokens_error'    => '',
-			'built_at'        => (string) ( $meta['built_at'] ?? '' ),
-			'context_budget'  => $status['context_budget'],
-			'over_budget'     => 'whole' !== $status['mode'],
-			'budget_tokens'   => isset( $meta['tokens_exact'] ) && is_int( $meta['tokens_exact'] ) ? $meta['tokens_exact'] + 2000 : $tokens + 3000,
-			'rebuild_pending' => (bool) $status['queue']['running'],
-		);
 	}
 
 	/**

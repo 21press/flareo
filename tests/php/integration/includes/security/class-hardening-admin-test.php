@@ -369,7 +369,7 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 		$rebuild = $this->rest( 'POST', '/admin/index/rebuild' );
 		$this->assertSame( 202, $rebuild->get_status() );
 		$this->assertTrue( $rebuild->get_data()['queue']['running'] );
-		$this->assertTrue( $this->rest( 'POST', '/admin/corpus/rebuild' )->get_data()['rebuilding'], 'the old route still works until the new screen lands' );
+		$this->assertSame( 202, $this->rest( 'POST', '/admin/index/rebuild' )->get_status(), 'a second click' );
 		$this->assertCount( 1, $this->pending( Index::ACTION_REBUILD ), 'still one rebuild' );
 	}
 

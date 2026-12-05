@@ -1186,44 +1186,44 @@ msgstr ""
 msgid "While you chat, your browser keeps the conversation in this tab's session storage so it stays visible as you move between pages. It is removed when you close the tab."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:323
+#: includes/rest/class-admin-controller.php:302
 msgid "Save the Turnstile keys and test them first: \"Test keys\" must accept the secret before the protection can be switched on."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:388
+#: includes/rest/class-admin-controller.php:367
 msgid "This conversation does not exist."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:438
+#: includes/rest/class-admin-controller.php:417
 msgid "Ask a question of up to 2,000 characters."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:481
+#: includes/rest/class-admin-controller.php:460
 msgid "That is 20 previews this hour. Try again later."
 msgstr ""
 
 #. translators: 1: part, 2: parts.
-#: includes/rest/class-admin-controller.php:549
+#: includes/rest/class-admin-controller.php:528
 msgid "Part %1$d of %2$d. "
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:569
+#: includes/rest/class-admin-controller.php:548
 msgid "Dates are YYYY-MM-DD."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:573
+#: includes/rest/class-admin-controller.php:552
 msgid "The range is 1 to 366 days, from before to."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:647
+#: includes/rest/class-admin-controller.php:626
 msgid "This conversation has no handoff to send."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:692
+#: includes/rest/class-admin-controller.php:671
 msgid "No image chosen: the widget uses the default bot icon."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:704
+#: includes/rest/class-admin-controller.php:683
 msgid "A refresh is already running. Try again in a minute."
 msgstr ""
 
