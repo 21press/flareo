@@ -403,3 +403,21 @@ html[data-theme="dark"] body.wp-admin #wpfooter {
 .flareo-admin.flareo-admin .index-status .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-md) var(--space-lg); padding: var(--space-md) 0; border-block: 1px solid var(--color-border-muted); }
 .flareo-admin.flareo-admin .index-status .facts dd { font-size: var(--text-md); }
 .flareo-admin.flareo-admin .usage__models th[scope="row"], .flareo-admin.flareo-admin .usage__table th[scope="row"] { text-align: start; font-weight: 400; }
+
+/* D5: a citation in a transcript answer, numbered 1, 2, 3… by first use (like the widget's chips). */
+.flareo-admin.flareo-admin .chat__cite {
+	display: inline-grid;
+	place-items: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 4px;
+	margin: 0 2px;
+	border: 1px solid var(--color-border-muted);
+	border-radius: var(--radius-sm);
+	background: var(--color-bg-subtle);
+	color: var(--color-text-primary);
+	font: 600 11px/1 var(--font-mono);
+	vertical-align: 1px;
+	white-space: nowrap;
+	cursor: default;
+}

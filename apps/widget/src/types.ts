@@ -104,9 +104,12 @@ export interface SiteConfig {
 
 /** A4: a numbered source (contracts/rest-v1.md §1.4.1). url '' = a knowledge-base entry (shown, not linked). */
 export interface Source {
+	/** The server's internal ID (D5: docs 1..N, knowledge entries from 901 or the next thousand + 1). Never shown. */
 	n: number;
 	title: string;
 	url: string;
+	/** D5: what the chip and card show, 1, 2, 3… in first-use order (labelCites). */
+	label?: number;
 }
 
 export interface DocLink {

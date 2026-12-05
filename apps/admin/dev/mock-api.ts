@@ -350,7 +350,7 @@ export async function mockApiFetch( { path = '', method = 'GET', data, headers }
 			conversation: { id: 1, uuid: conv[ 1 ], mode: 'ai', status: 'open', email_status: null, handoff_at: null, emailed_at: null, page_url: 'https://example.com/pricing/', locale: 'en', created_at: '2026-11-22 10:00:00', updated_at: '2026-11-22 10:01:00', visitor_name: null, visitor_email: null },
 			messages: [
 				{ id: 1, sender: 'visitor', body: 'How much is the unlimited licence, and can I get a refund?', meta: {}, created_at: '2026-11-22 10:00:00' },
-				{ id: 2, sender: 'ai', body: 'Unlimited covers any number of sites, and refunds are possible within 30 days.', meta: { model: 'claude-haiku-5-5', cost: 0.0021, answered: true, kb: [ pricing, refund ].filter( Boolean ).map( ( r ) => ( { id: r!.id, title: r!.title } ) ) }, created_at: '2026-11-22 10:00:05' },
+				{ id: 2, sender: 'ai', body: 'Unlimited covers any number of sites [14][3], and refunds are possible within 30 days [901]. Unlimited [14] since [2024]; the API field `sites[14]` stays.', meta: { model: 'claude-haiku-5-5', cost: 0.0021, answered: true, cited: [ 14, 3, 901 ], kb: [ pricing, refund ].filter( Boolean ).map( ( r ) => ( { id: r!.id, title: r!.title } ) ) }, created_at: '2026-11-22 10:00:05' },
 			],
 		};
 	}

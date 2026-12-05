@@ -35,8 +35,8 @@ test('buffering host: no stream event in 4 s → one JSON retry with the same re
 	await expect(answer(page)).toHaveCount(1, { timeout: 8000 });
 	expect(Date.now() - t0).toBeLessThan(8000); // well before the buffered stream would have arrived
 	// The JSON answer renders like a streamed one: chips and cited cards.
-	await expect(answer(page).locator('.flareo-msg__body .flareo-cite')).toHaveText(['1', '2', '12']);
-	await expect(answer(page).locator('.flareo-src')).toHaveCount(3);
+	await expect(answer(page).locator('.flareo-msg__body .flareo-cite')).toHaveText(['1', '2', '3', '4', '1']);
+	await expect(answer(page).locator('.flareo-src')).toHaveCount(4);
 	await expect(page.locator('.flareo-typing')).toHaveCount(0);
 	const tries = await asks(request, sc('stall'));
 	expect(tries).toHaveLength(2);
@@ -61,7 +61,7 @@ test('/config streaming "buffered": asks with JSON straight away, no stream try'
 	await openChat(page, sc('bufferedcfg'));
 	await ask(page, 'cite: how do I change the header?');
 	await expect(answer(page)).toHaveCount(1, { timeout: 8000 });
-	await expect(answer(page).locator('.flareo-msg__body .flareo-cite')).toHaveText(['1', '2', '12']);
+	await expect(answer(page).locator('.flareo-msg__body .flareo-cite')).toHaveText(['1', '2', '3', '4', '1']);
 	const tries = await asks(request, sc('bufferedcfg'));
 	expect(tries).toHaveLength(1);
 	expect(tries[0].accept).toBe('application/json');
