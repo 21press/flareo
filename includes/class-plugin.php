@@ -41,6 +41,7 @@ final class Plugin {
 	 */
 	public static function boot(): void {
 		add_action( 'plugins_loaded', array( Schema::class, 'maybe_upgrade' ) );
+		add_action( 'plugins_loaded', array( Settings::class, 'maybe_migrate' ) );
 		// On init, not plugins_loaded: spawn_cron() needs WP_CRON_LOCK_TIMEOUT, defined after plugins_loaded.
 		add_action( 'init', array( self::class, 'maybe_version_change' ), 20 );
 		add_action( 'rest_api_init', array( self::class, 'register_routes' ) );

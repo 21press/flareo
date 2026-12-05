@@ -84,7 +84,13 @@ final class Settings_Test extends Unit_Test_Case {
 		$this->assertSame( 'gpt-6.2-astra', $this->sanitize( array( 'openai_model' => ' gpt-6.2-astra ' ) )['openai_model'] );
 
 		$current = array( 'anthropic_model' => 'claude-sonnet-4-old' ) + Settings::defaults();
-		$kept    = Settings::sanitize( array( 'anthropic_model' => 'claude-sonnet-4-old', 'bot_name' => 'Ada' ), $current );
+		$kept    = Settings::sanitize(
+			array(
+				'anthropic_model' => 'claude-sonnet-4-old',
+				'bot_name'        => 'Ada',
+			),
+			$current
+		);
 		$this->assertIsArray( $kept, 'saving another field with an old model stored is fine' );
 		$this->assertSame( 'claude-sonnet-4-old', $kept['anthropic_model'], 'not changed silently' );
 
@@ -106,8 +112,14 @@ final class Settings_Test extends Unit_Test_Case {
 				if ( 'p21_flareo_models' !== $hook ) {
 					return $value;
 				}
-				$value['anthropic'][] = array( 'id' => 'claude-custom-1', 'label' => '<b>Custom</b>' );
-				$value['anthropic'][] = array( 'id' => 'claude-custom-1', 'label' => 'Duplicate' );
+				$value['anthropic'][] = array(
+					'id'    => 'claude-custom-1',
+					'label' => '<b>Custom</b>',
+				);
+				$value['anthropic'][] = array(
+					'id'    => 'claude-custom-1',
+					'label' => 'Duplicate',
+				);
 				$value['anthropic'][] = array( 'id' => 'bad id with spaces' );
 				$value['openai']      = array( array( 'id' => 'gpt-proxy' ) );
 				return $value;
@@ -117,7 +129,17 @@ final class Settings_Test extends Unit_Test_Case {
 		$custom = end( $models['anthropic'] );
 		$this->assertSame( array( 'claude-custom-1', 'Custom', false ), array( $custom['id'], $custom['label'], $custom['default'] ), 'added, tags stripped, deduplicated' );
 		$this->assertNotContains( 'bad id with spaces', array_column( $models['anthropic'], 'id' ) );
-		$this->assertSame( array( array( 'id' => 'gpt-proxy', 'label' => 'gpt-proxy', 'default' => false ) ), $models['openai'], 'a missing label falls back to the id' );
+		$this->assertSame(
+			array(
+				array(
+					'id'      => 'gpt-proxy',
+					'label'   => 'gpt-proxy',
+					'default' => false,
+				),
+			),
+			$models['openai'],
+			'a missing label falls back to the id'
+		);
 		$this->assertSame( 'claude-custom-1', $this->sanitize( array( 'anthropic_model' => 'claude-custom-1' ) )['anthropic_model'], 'a filtered-in id is accepted' );
 		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'openai_model' => 'gpt-6.2-sol' ) ), 'the filter replaced the OpenAI list' );
 	}
@@ -136,7 +158,16 @@ final class Settings_Test extends Unit_Test_Case {
 			$this->assertInstanceOf( \WP_Error::class, $result, "smtp without {$missing}" );
 			$this->assertSame( $missing, $result->get_error_data()['field'] );
 		}
-		$this->assertIsArray( $this->sanitize( array( 'smtp_auth' => false, 'smtp_username' => '', 'smtp_password' => '' ) + $base ), 'no credentials needed without auth' );
+		$this->assertIsArray(
+			$this->sanitize(
+				array(
+					'smtp_auth'     => false,
+					'smtp_username' => '',
+					'smtp_password' => '',
+				) + $base
+			),
+			'no credentials needed without auth'
+		);
 	}
 
 	public function test_the_smtp_password_is_stored_encrypted_and_never_in_the_public_settings(): void {
@@ -158,8 +189,26 @@ final class Settings_Test extends Unit_Test_Case {
 		);
 		$this->assertCount( 1, Settings::mail_warnings( $s ), '465 + starttls' );
 		$this->assertCount( 0, Settings::mail_warnings( array( 'smtp_port' => 587 ) + $s ) );
-		$this->assertCount( 1, Settings::mail_warnings( array( 'smtp_port' => 587, 'mail_from_email' => 'help@gmail.com' ) + $s ), 'From domain is neither the site nor the account' );
-		$this->assertCount( 0, Settings::mail_warnings( array( 'smtp_port' => 587, 'mail_from_email' => 'help@mail.acme.example' ) + $s ), 'a subdomain of the site is fine' );
+		$this->assertCount(
+			1,
+			Settings::mail_warnings(
+				array(
+					'smtp_port'       => 587,
+					'mail_from_email' => 'help@gmail.com',
+				) + $s
+			),
+			'From domain is neither the site nor the account'
+		);
+		$this->assertCount(
+			0,
+			Settings::mail_warnings(
+				array(
+					'smtp_port'       => 587,
+					'mail_from_email' => 'help@mail.acme.example',
+				) + $s
+			),
+			'a subdomain of the site is fine'
+		);
 		$this->assertSame( array(), Settings::mail_warnings( array( 'mail_transport' => 'php' ) + $s ) );
 	}
 
@@ -240,20 +289,32 @@ final class Settings_Test extends Unit_Test_Case {
 	}
 
 	public function test_an_empty_key_removes_the_stored_one(): void {
-		$out = Settings::sanitize( array( 'anthropic_key' => '' ), array( 'anthropic_key_enc' => 'x', 'anthropic_key_last4' => 'abcd' ) + Settings::defaults() );
+		$out = Settings::sanitize(
+			array( 'anthropic_key' => '' ),
+			array(
+				'anthropic_key_enc'   => 'x',
+				'anthropic_key_last4' => 'abcd',
+			) + Settings::defaults()
+		);
 		$this->assertSame( '', $out['anthropic_key_enc'] );
 	}
 
 	public function test_a_tampered_ciphertext_decrypts_to_nothing(): void {
-		$enc = Settings::encrypt( 'secret-key-value' );
-		$raw = base64_decode( $enc ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		$enc                       = Settings::encrypt( 'secret-key-value' );
+		$raw                       = base64_decode( $enc ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		$raw[ strlen( $raw ) - 1 ] = chr( ord( $raw[ strlen( $raw ) - 1 ] ) ^ 1 );
 		$this->assertSame( '', Settings::decrypt( base64_encode( $raw ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 	}
 
 	public function test_panel_colours_are_lowercase_hex_and_empty_means_deltas_own(): void {
 		$this->assertSame( '', Settings::defaults()['color_bg_light'], 'a fresh site keeps Acme\'s panel colours' );
-		$out = $this->sanitize( array( 'color_bg_light' => ' #0F2A44 ', 'color_text_light' => '#FFFFFF', 'color_bg_dark' => '' ) );
+		$out = $this->sanitize(
+			array(
+				'color_bg_light'   => ' #0F2A44 ',
+				'color_text_light' => '#FFFFFF',
+				'color_bg_dark'    => '',
+			)
+		);
 		$this->assertSame( '#0f2a44', $out['color_bg_light'] );
 		$this->assertSame( '#ffffff', $out['color_text_light'] );
 		$this->assertSame( '', $out['color_bg_dark'], 'empty resets to Acme\'s colour' );
@@ -291,7 +352,9 @@ final class Settings_Test extends Unit_Test_Case {
 		$d = Settings::defaults();
 		$this->assertSame( '', $d['color_light'], 'ARCH: "" = the theme colour' );
 		$this->assertSame( '', $d['color_dark'] );
-		$this->assertSame( 'clean', $d['theme'] );
+		$this->assertSame( 'clean', $d['theme'], 'R4: a legacy value, kept so a rollback to rc.2 reads a theme it knows' );
+		$this->assertSame( 'soft', Settings::THEME, 'R4: the one theme the chat box gets' );
+		$this->assertSame( array( 0, 0 ), array( $d['offset_x'], $d['offset_y'] ), 'R4: 0 docks the tab to the screen edge' );
 		$this->assertSame( 'popup', $d['mode_default'] );
 		$this->assertSame(
 			array(
@@ -309,8 +372,9 @@ final class Settings_Test extends Unit_Test_Case {
 	public function test_stage_1_values_are_checked(): void {
 		$this->assertSame( '', $this->sanitize( array( 'color_light' => '' ) )['color_light'], 'a stored "" is valid' );
 		$this->assertSame( '#26292a', $this->sanitize( array( 'color_dark' => '#26292A' ) )['color_dark'] );
-		$this->assertSame( 'bold', $this->sanitize( array( 'theme' => 'bold' ) )['theme'] );
+		$this->assertSame( 'bold', $this->sanitize( array( 'theme' => 'bold' ) )['theme'], 'R4: still stored for rollback' );
 		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'theme' => 'loud' ) ) );
+		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'theme' => 'soft' ) ), 'R4: never stored, so rc.2 never reads a theme it does not know' );
 		$this->assertSame( 'fullscreen', $this->sanitize( array( 'mode_default' => 'fullscreen' ) )['mode_default'] );
 		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'mode_default' => 'sidebar' ) ) );
 		$this->assertTrue( $this->sanitize( array( 'powered_by' => '1' ) )['powered_by'] );
@@ -335,8 +399,32 @@ final class Settings_Test extends Unit_Test_Case {
 				)
 			)['prices']
 		);
-		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'prices' => array( 'm' => array( 'in' => -1, 'out' => 1 ) ) ) ) );
-		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'prices' => array( 'bad id!' => array( 'in' => 1, 'out' => 1 ) ) ) ) );
+		$this->assertInstanceOf(
+			\WP_Error::class,
+			$this->sanitize(
+				array(
+					'prices' => array(
+						'm' => array(
+							'in'  => -1,
+							'out' => 1,
+						),
+					),
+				)
+			)
+		);
+		$this->assertInstanceOf(
+			\WP_Error::class,
+			$this->sanitize(
+				array(
+					'prices' => array(
+						'bad id!' => array(
+							'in'  => 1,
+							'out' => 1,
+						),
+					),
+				)
+			)
+		);
 		$this->assertInstanceOf( \WP_Error::class, $this->sanitize( array( 'prices' => 'cheap' ) ) );
 	}
 }
