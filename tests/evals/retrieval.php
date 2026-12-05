@@ -80,11 +80,12 @@ foreach ( (array) $flareo_questions['doc'] as $flareo_q ) {
 	$flareo_pass  += $flareo_ok ? 1 : 0;
 	$flareo_rows[] = array(
 		'ok'       => $flareo_ok ? 'yes' : 'NO',
+		'via'      => (string) ( Search::$last['fallback'] ?? '' ),
 		'question' => mb_substr( (string) $flareo_q['q'], 0, 60 ),
 		'expect'   => implode( ' ', (array) $flareo_q['expect'] ),
 		'top'      => implode( ' ', array_map( static fn( string $u ): string => (string) wp_parse_url( $u, PHP_URL_PATH ), $flareo_top ) ),
 	);
 }
-\WP_CLI\Utils\format_items( 'table', $flareo_rows, array( 'ok', 'question', 'expect', 'top' ) );
+\WP_CLI\Utils\format_items( 'table', $flareo_rows, array( 'ok', 'via', 'question', 'expect', 'top' ) );
 $flareo_total = count( $flareo_rows );
 WP_CLI::log( sprintf( 'Mode %s, engine %s: %d/%d (%.0f%%) with the right doc in the top %d.', $flareo_opts['mode'], Search::$last['keyword'] ?? '?', $flareo_pass, $flareo_total, $flareo_total ? 100 * $flareo_pass / $flareo_total : 0, (int) $flareo_opts['top'] ) );

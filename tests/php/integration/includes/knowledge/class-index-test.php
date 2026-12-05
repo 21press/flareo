@@ -316,18 +316,46 @@ final class Index_Test extends Integration_Test_Case {
 		global $wpdb;
 		remove_all_filters( 'p21_flareo_keyword_engine' );
 		$this->assertSame( 'fulltext', Search::engine() );
-		// InnoDB FULLTEXT sees committed rows only: these rows are committed, then removed.
-		Chunks::replace( 'post', 990001, array( self::row( 'Snippets', '', 'Run small pieces of code.' ) ) );
-		Chunks::replace( 'post', 990002, array( self::row( 'Other page', 'Snippet limits', 'Unrelated body text.' ) ) );
-		Chunks::replace( 'post', 990003, array( self::row( 'Third page', '', 'A long body that mentions snippets once among filler words.' ) ) );
+		// InnoDB FULLTEXT sees committed rows only: these rows are committed, then removed. Deleted rows
+		// stay in the FULLTEXT statistics until OPTIMIZE, so this test uses words no other test writes
+		// (another test's "Snippets" rows changed the weights and made this flaky).
+		Chunks::replace( 'post', 990001, array( self::row( 'Quokkas', '', 'Run small pieces of code.' ) ) );
+		Chunks::replace( 'post', 990002, array( self::row( 'Other page', 'Quokka limits', 'Unrelated body text.' ) ) );
+		Chunks::replace( 'post', 990003, array( self::row( 'Third page', '', 'A long body that mentions quokkas once among filler words.' ) ) );
 		$this->commit_transaction();
 		try {
-			$ranked = Search::keyword( 'snippet', 10 );
+			$ranked = Search::keyword( 'quokka', 10 );
 			$rows   = Chunks::get( array_keys( $ranked ) );
 			$titles = array_map( static fn( int $id ): string => $rows[ $id ]['title'], array_keys( $ranked ) );
-			$this->assertSame( array( 'Snippets', 'Other page', 'Third page' ), $titles, 'title ×3, heading ×2, body; "snippet" finds "Snippets"' );
+			$this->assertSame( array( 'Quokkas', 'Other page', 'Third page' ), $titles, 'title ×3, heading ×2, body; "quokka" finds "Quokkas"' );
 		} finally {
 			foreach ( array( 990001, 990002, 990003 ) as $source ) {
+				Chunks::delete_source( 'post', $source );
+			}
+			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
+	public function test_a_question_with_a_short_word_or_no_fulltext_rows_falls_back_to_bm25(): void {
+		global $wpdb;
+		remove_all_filters( 'p21_flareo_keyword_engine' );
+		$this->assertTrue( Search::has_short_term( 'Can I add JS?' ) );
+		$this->assertTrue( Search::has_short_term( 'AI?' ) );
+		$this->assertFalse( Search::has_short_term( 'Can I add CSS?' ), '3 characters is enough for FULLTEXT' );
+		$this->assertFalse( Search::has_short_term( 'Is it on?' ), 'stop words do not count' );
+		Chunks::replace( 'post', 990011, array( self::row( 'Snippets', '', 'Add PHP, CSS or JS to your pages.' ) ) );
+		Chunks::replace( 'post', 990012, array( self::row( 'Pages', '', 'Add a page and add blocks to it.' ) ) );
+		$this->commit_transaction();
+		try {
+			$ranked = Search::keyword( 'Can I add JS?', 10 );
+			$this->assertSame( 'short_terms', Search::$last['fallback'] ?? '' );
+			$this->assertSame( 'Snippets', Chunks::get( array( array_key_first( $ranked ) ) )[ array_key_first( $ranked ) ]['title'], 'BM25 counts "js"' );
+			$this->assertNotEmpty( Search::keyword( 'snippets', 10 ) );
+			$this->assertArrayNotHasKey( 'fallback', Search::$last, 'a FULLTEXT hit needs no fallback' );
+			$this->assertSame( array(), Search::keyword( 'zebra', 10 ) );
+			$this->assertSame( 'no_rows', Search::$last['fallback'] ?? '' );
+		} finally {
+			foreach ( array( 990011, 990012 ) as $source ) {
 				Chunks::delete_source( 'post', $source );
 			}
 			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
