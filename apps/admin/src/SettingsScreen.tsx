@@ -238,7 +238,7 @@ function ChatBoxTab( { data, s, set }: TabProps ) {
 			</Group>
 
 			<Group title={ __( 'Launcher', 'flareo' ) }>
-				<Row label={ __( 'Position', 'flareo' ) } htmlFor="flareo-position" hint={ __( '0 docks the tab to the screen edge.', 'flareo' ) }>
+				<Row label={ __( 'Position', 'flareo' ) } htmlFor="flareo-position" hint={ __( 'At 0 (the default), the chat tab sits right against the edge of the screen.', 'flareo' ) }>
 					<div className="setting__inline">
 						<select id="flareo-position" className="field__select" value={ s.position } onChange={ ( e ) => set( 'position', e.target.value as Settings[ 'position' ] ) }>
 							<option value="right">{ __( 'Bottom right', 'flareo' ) }</option>
