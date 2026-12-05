@@ -106,9 +106,9 @@ function offtopic( string $text, bool $answered ): array {
 }
 
 /**
- * Judge the `[n]` markers of a final answer (W7): every marker must name an item in `cited`, every
- * cited item must have a URL and appear as a marker, and no marker may point past the request's
- * numbering. The server drops unknown numbers (Citations::apply), so a failure here means the
+ * Judge the `[n]` markers of a final answer (W7): every marker must name an item in `cited`, and
+ * every cited item must appear as a marker. Knowledge entries are real sources with no URL
+ * (contract Q3), so a cited item without a URL is fine. The server drops unknown numbers (Citations::apply), so a failure here means the
  * pipeline leaked one, not that the model made one up. Markers inside code are ignored, as there.
  *
  * @param string                                           $text  Final answer body.
@@ -126,20 +126,12 @@ function citations( string $text, array $cited ): array {
 		}
 	}
 	$markers = array_values( array_unique( $markers ) );
-	$known   = array();
-	$no_url  = array();
-	foreach ( $cited as $item ) {
-		$known[] = (int) $item['n'];
-		if ( '' === (string) ( $item['url'] ?? '' ) ) {
-			$no_url[] = (int) $item['n'];
-		}
-	}
+	$known   = array_map( static fn( array $item ): int => (int) $item['n'], $cited );
 	$unknown = array_values( array_diff( $markers, $known ) );
 	$unused  = array_values( array_diff( $known, $markers ) );
 	$why     = array_filter(
 		array(
 			$unknown ? 'marker without a source: [' . implode( '][', $unknown ) . ']' : '',
-			$no_url ? 'cited without a URL: ' . implode( ', ', $no_url ) : '',
 			$unused ? 'cited but not in the text: ' . implode( ', ', $unused ) : '',
 		)
 	);

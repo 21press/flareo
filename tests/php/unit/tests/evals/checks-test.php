@@ -91,6 +91,6 @@ final class Eval_Checks_Test extends Unit_Test_Case {
 
 	public function test_citations_fail_when_cited_and_text_disagree(): void {
 		$this->assertFalse( Evals\citations( 'Nothing marked.', array( array( 'n' => 2, 'title' => 'A', 'url' => 'https://example.com/a/' ) ) )['pass'], 'cited but not in the text' );
-		$this->assertFalse( Evals\citations( 'Marked [2].', array( array( 'n' => 2, 'title' => 'A', 'url' => '' ) ) )['pass'], 'cited without a URL' );
+		$this->assertTrue( Evals\citations( 'Marked [2].', array( array( 'n' => 2, 'title' => 'A knowledge entry', 'url' => '' ) ) )['pass'], 'a knowledge entry has no URL (contract Q3)' );
 	}
 }
