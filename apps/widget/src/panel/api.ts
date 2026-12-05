@@ -260,7 +260,7 @@ export function createApi(root: string, nonce?: string) {
 
 export type Api = ReturnType<typeof createApi>;
 
-const PREVIEW_ANSWER = t('This is a preview, so nothing was sent. On your site, the agent answers from your content here.');
+const PREVIEW_ANSWER = t('This is a preview, so nothing was sent. On your site, the chatbot answers from your content here.');
 
 /** Admin live preview: the same calls as createApi, answered locally. No request leaves the page. */
 /** The settings screen's hook for "Try with real AI" (§7.7): POST /admin/preview/ask with the unsaved instructions. */

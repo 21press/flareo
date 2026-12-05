@@ -1,5 +1,5 @@
 /**
- * A7, Settings → AI agent → Connection (rest-v1 §2, §3.4): the provider (Anthropic, OpenAI, Google, or an
+ * A7, Settings → Chatbot → Connection (rest-v1 §2, §3.4): the provider (Anthropic, OpenAI, Google, or an
  * OpenAI-compatible profile with presets), its model, its key and where the key comes from (Flareo settings,
  * wp-config.php or WordPress Connectors), plus "Test connection" and "Refresh models". Both buttons are admin
  * clicks only (§9a row 7): nothing here calls a provider by itself.

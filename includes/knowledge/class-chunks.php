@@ -340,8 +340,9 @@ final class Chunks {
 	}
 
 	/**
-	 * Chunks whose title has a word starting with one of these terms (audit N1): the bounded candidate
-	 * set for a large site's keyword fallback. SQL reads only the short title column; no content.
+	 * Chunks whose title has a word starting with one of these terms (audit N1): `LIKE 'term%'` for the
+	 * title's first word and `LIKE '% term%'` for the others ("Using AI" as well as "AI tools"). The
+	 * bounded candidate set for a large site's short-term fallback; SQL reads only the title column.
 	 *
 	 * @param string[] $terms Lowercase terms (letters, digits, `_`, `-`).
 	 * @param int      $limit Max rows.

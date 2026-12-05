@@ -7,7 +7,7 @@ export const TEST_LOCALE = {
 	'How the bot answers': [ 'So antwortet der Bot' ],
 	'Made by 21press': [ 'Ein Produkt von 21press' ],
 	'Chat box': [ 'Chatfenster' ],
-	'AI agent': [ 'KI-Agent' ],
+	Chatbot: [ 'KI-Chatbot' ],
 	'Human support': [ 'Menschlicher Support' ],
 	'Reset to default': [ 'Auf Standard zurücksetzen' ],
 	'%1$s / %2$s characters': [ '%1$s / %2$s Zeichen' ],

@@ -91,6 +91,10 @@ final class Translations_Test extends Integration_Test_Case {
 		if ( ! is_dir( P21_FLAREO_DIR . '/apps/widget/src' ) ) {
 			$this->markTestSkipped( 'Needs the source tree.' );
 		}
+		exec( 'command -v node', $found, $missing ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- Test only.
+		if ( 0 !== $missing ) {
+			$this->markTestSkipped( 'Needs Node (the wp-env PHP image has none). CI checks this in the front-end job.' );
+		}
 		exec( 'node ' . escapeshellarg( P21_FLAREO_DIR . '/scripts/widget-strings.mjs' ) . ' --check 2>&1', $out, $code ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- Test only.
 		$this->assertSame( 0, $code, implode( "\n", $out ) );
 	}

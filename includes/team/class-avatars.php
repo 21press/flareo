@@ -507,10 +507,13 @@ final class Avatars {
 		}
 		try {
 			// Audit L5: the bytes decide, not the Content-Type header, so the editor never sees SVG, MVG and the like.
-			if ( ! in_array( wp_get_image_mime( $tmp ), self::RASTER_TYPES, true ) ) {
+			$mime = wp_get_image_mime( $tmp );
+			if ( ! in_array( $mime, self::RASTER_TYPES, true ) ) {
 				return array( 'error' => 'not_image' );
 			}
-			$editor = wp_get_image_editor( $tmp );
+			// The type, so WordPress picks an editor that reads it (the temp file's name tells it nothing).
+			// Without it, a host whose Imagick has no JPEG/PNG support gets Imagick and fails, not GD.
+			$editor = wp_get_image_editor( $tmp, array( 'mime_type' => $mime ) );
 			if ( is_wp_error( $editor ) ) {
 				return array(
 					'error'  => 'editor',

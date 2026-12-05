@@ -143,45 +143,108 @@ final class Naming_Test extends Integration_Test_Case {
 	}
 
 	/**
-	 * Audit F1: a link alone must not run the SDK's "install with new user" step (its nonce check is
-	 * commented out upstream). The SDK's own return link carries a nonce for the action; it is required,
-	 * bound to the user, and works once.
+	 * Audit F1 (ARCH round 6): a link alone must not run the SDK's "install with new user" step (its nonce
+	 * check is commented out upstream). The request needs the state this user's opt-in screen put in the
+	 * return link: single use, 15 minutes, this user only; and the SDK's own nonce.
 	 */
-	public function test_the_opt_in_return_link_needs_this_users_nonce_once(): void {
-		$action = p21_flareo_fs()->get_unique_affix() . '_activate_new';
+	public function test_the_opt_in_return_link_needs_this_users_state_once(): void {
+		$fs     = p21_flareo_fs();
+		$action = $fs->get_unique_affix() . '_activate_new';
+		$optin  = \P21\Flareo\Admin\Optin::class;
 		$this->assertSame( 'flareo_activate_new', $action );
-		$this->assertSame( 0, has_action( 'init', array( \P21\Flareo\Admin\Optin::class, 'guard' ) ), 'on init, before admin_menu where the SDK installs' );
+		$this->assertSame( 999999998, has_action( 'admin_menu', array( $optin, 'guard' ) ), 'on admin_menu just before the SDK (core fires admin_menu before admin_init)' );
+		$this->assertFalse( has_action( 'init', array( $optin, 'guard' ) ) );
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		$other = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		wp_set_current_user( $admin );
 		set_current_screen( 'dashboard' );
 		$saved = $_REQUEST;
-		$dies  = static function ( array $request ) use ( $action ): bool {
+		$allow = static function ( array $request ) use ( $action, $optin ): bool {
 			$_REQUEST = $request; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			try {
-				\P21\Flareo\Admin\Optin::guard_activate_new( $action );
-				return false;
-			} catch ( \WPDieException $e ) {
-				return true;
-			}
+			return $optin::allows( $action );
 		};
 		try {
-			$keys = array( 'user_id' => '1', 'user_public_key' => 'pk_x', 'user_secret_key' => 'sk_x', 'install_id' => '2', 'install_public_key' => 'pk_y', 'install_secret_key' => 'sk_y' );
-			$this->assertTrue( $dies( array( 'fs_action' => $action ) + $keys ), 'the audit\'s forged link: no nonce' );
-			$this->assertTrue( $dies( array( 'action' => $action, '_wpnonce' => 'abc123' ) + $keys ), 'a made-up nonce, through ?action= too' );
-			$this->assertFalse( $dies( array( 'fs_action' => 'flareo_skip_activation' ) ), 'other SDK actions are not touched' );
+			$return = (string) $fs->get_opt_in_params()['return_url'];
+			$this->assertStringContainsString( 'flareo-optin=1', $return, 'WAD re-audit 2: the return link is the opt-in address, where the SDK installs' );
+			$this->assertStringContainsString( 'fs_action=' . $action, $return );
 
-			wp_set_current_user( $other );
-			$theirs = wp_create_nonce( $action );
-			wp_set_current_user( $admin );
-			$this->assertTrue( $dies( array( 'fs_action' => $action, '_wpnonce' => $theirs ) + $keys ), 'another user\'s link' );
+			ob_start();
+			$optin::print_state();
+			$script = (string) ob_get_clean();
+			$this->assertStringContainsString( '"flareo_state"', $script, 'the opt-in screen adds the state to the return link' );
+			preg_match( '/"([0-9a-f]{32})"/', $script, $m );
+			$printed = $m[1] ?? '';
+			$this->assertNotSame( '', $printed );
 
 			$nonce = wp_create_nonce( $action );
-			$this->assertFalse( $dies( array( 'fs_action' => $action, '_wpnonce' => $nonce ) + $keys ), 'the SDK\'s own return link (get_opt_in_params return_url) goes through' );
-			$this->assertTrue( $dies( array( 'fs_action' => $action, '_wpnonce' => $nonce ) + $keys ), 'once' );
-			$this->assertStringContainsString( '_wpnonce=', (string) p21_flareo_fs()->get_opt_in_params()['return_url'], 'the SDK puts the nonce in its return link' );
+			$keys  = array( 'user_id' => '1', 'user_public_key' => 'pk_x', 'user_secret_key' => 'sk_x', 'install_id' => '2', 'install_public_key' => 'pk_y', 'install_secret_key' => 'sk_y' );
+			$ask   = static fn( string $state, string $n = '' ): array => array( 'fs_action' => $action, '_wpnonce' => '' === $n ? $nonce : $n, 'flareo_state' => $state ) + $keys;
+
+			$this->assertTrue( $allow( array( 'fs_action' => 'flareo_skip_activation' ) ), 'other SDK actions are not touched' );
+			$this->assertFalse( $allow( array( 'fs_action' => $action, '_wpnonce' => $nonce ) + $keys ), 'the audit\'s forged link: a nonce but no state' );
+			$this->assertFalse( $allow( $ask( str_repeat( 'a', 32 ) ) ), 'a made-up state' );
+			$this->assertTrue( $allow( $ask( $printed ) ), 'the state from this user\'s opt-in screen, with the SDK\'s nonce' );
+			$this->assertFalse( $allow( $ask( $printed ) ), 'once' );
+
+			$state = $optin::mint_state();
+			$this->assertFalse( $allow( array( 'action' => $action, 'flareo_state' => $state ) + $keys ), 'no nonce (the ?action= form)' );
+			$this->assertFalse( $allow( $ask( $state ) ), 'a refused try uses the state up' );
+
+			wp_set_current_user( $other );
+			$theirs = $optin::mint_state();
+			wp_set_current_user( $admin );
+			$this->assertFalse( $allow( $ask( $theirs ) ), 'another user\'s state' );
+
+			$late = $optin::mint_state();
+			$rows = get_user_meta( $admin, $optin::STATE_META, true );
+			foreach ( $rows as $i => $row ) {
+				$rows[ $i ]['exp'] = time() - 1;
+			}
+			update_user_meta( $admin, $optin::STATE_META, $rows );
+			$this->assertFalse( $allow( $ask( $late ) ), 'after 15 minutes' );
+			$this->assertSame( 900, $optin::STATE_TTL );
 		} finally {
 			$_REQUEST = $saved; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			set_current_screen( 'front' );
+		}
+	}
+
+	public function test_a_refused_link_returns_to_the_opt_in_with_a_notice_and_no_sdk_call(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'dashboard' );
+		$saved    = array( $_REQUEST, $_GET );
+		$http     = 0;
+		$count    = static function ( $pre ) use ( &$http ) {
+			++$http;
+			return $pre;
+		};
+		$redirect = static function ( string $to ): string {
+			throw new \RuntimeException( $to ); // Stops before exit.
+		};
+		add_filter( 'pre_http_request', $count, 0 );
+		add_filter( 'wp_redirect', $redirect );
+		try {
+			$_REQUEST = array( 'fs_action' => 'flareo_activate_new', 'user_id' => '1', 'user_secret_key' => 'sk_x' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$to       = '';
+			try {
+				\P21\Flareo\Admin\Optin::guard();
+			} catch ( \RuntimeException $e ) {
+				$to = $e->getMessage();
+			}
+			$this->assertStringContainsString( 'page=flareo&flareo-optin=1&flareo-optin-refused=1', $to, 'back to the opt-in screen, without the keys' );
+			$this->assertSame( 0, $http, 'no SDK call' );
+
+			$_GET = array( 'flareo-optin-refused' => '1' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			ob_start();
+			p21_flareo_fs()->do_action( 'connect/before_message', 'activation' );
+			$this->assertStringContainsString( 'nothing was shared', (string) ob_get_clean(), 'inside the opt-in screen, where the SDK hides admin notices' );
+			$this->assertContains( 'optin-refused', array_column( \P21\Flareo\Admin\Notices::for_screen( 'settings' ), 'id' ), 'in a Flareo screen\'s notices' );
+			$_GET = array(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$this->assertNotContains( 'optin-refused', array_column( \P21\Flareo\Admin\Notices::for_screen( 'settings' ), 'id' ) );
+		} finally {
+			[ $_REQUEST, $_GET ] = $saved; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			remove_filter( 'pre_http_request', $count, 0 );
+			remove_filter( 'wp_redirect', $redirect );
 			set_current_screen( 'front' );
 		}
 	}

@@ -69,7 +69,7 @@ export function UsageRows( { s, set, saved }: { s: Settings; set: SetFn; saved: 
 					{ report && <UsageReportView report={ report } metric={ metric } /> }
 				</div>
 			</Row>
-			<Row label={ __( 'Monthly budget', 'flareo' ) } htmlFor="flareo-budget" hint={ __( 'When this month\'s estimate reaches it, the agent stops answering until the 1st (UTC); visitors can still email the team. 0 = no cap.', 'flareo' ) }>
+			<Row label={ __( 'Monthly budget', 'flareo' ) } htmlFor="flareo-budget" hint={ __( 'When this month\'s estimate reaches it, the chatbot stops answering until the 1st (UTC); visitors can still email the team. 0 = no cap.', 'flareo' ) }>
 				<div className="setting__inline">
 					<span aria-hidden="true">$</span>
 					<input
@@ -113,7 +113,7 @@ function BudgetMeter( { budget, spent }: { budget: number; spent: number } ) {
 				<div className="progress__bar" style={ { [ '--fill' as string ]: `${ pct }%` } } />
 			</div>
 			{ pct >= 100 ? (
-				<Notice kind="danger">{ __( 'The budget is used up: the agent is off until the 1st. Raise the budget to turn it back on now.', 'flareo' ) }</Notice>
+				<Notice kind="danger">{ __( 'The budget is used up: the chatbot is off until the 1st. Raise the budget to turn it back on now.', 'flareo' ) }</Notice>
 			) : pct >= 80 ? (
 				<Notice kind="warning">{ __( 'Over 80% of the budget is used.', 'flareo' ) }</Notice>
 			) : null }

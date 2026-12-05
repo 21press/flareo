@@ -2,6 +2,17 @@
 
 Flareo AI's history starts here. It is built on Sigma 0.2.5 by 21Press (github.com/21press/sigma, commit 8f62b45); Sigma's own changelog is in that repository. Flareo 0.5.0 and earlier were a different plugin (confetti effects); their code is in this repository's git history.
 
+## 1.0.0-rc.2 (release candidate, 2026-12-05; never deployed to WordPress.org)
+
+**Since 1.0.0-rc.1**
+- Freemius opt-in (audit F1): the return link from the opt-in is accepted only with a single-use, 15-minute state that this user's opt-in screen created, plus the SDK's own nonce. A forged or replayed link goes back to the opt-in screen with a notice, and the Freemius SDK never sees it. The guard acts only on requests the SDK installs from.
+- Freemius opt-in: a real opt-in now finishes. Its return link kept the opt-in's own address, which the SDK needs since D14.
+- Freemius opt-in: if Freemius can't be reached while the opt-in finishes, the admin goes back to the opt-in screen with a notice instead of a PHP fatal error (SDK 2.13.5 issue). No vendor change.
+- Knowledge search on large sites (audit N1): above 3,000 sections, short terms match title words (up to 300 rows), merged with the full-text matches. No whole-table scan.
+- Team avatars: the image editor is told the image type, so a host whose Imagick can't read JPEG or PNG uses GD instead of failing.
+- Wording: "chatbot" is the one product word in admin and visitor copy (was "AI agent", "the agent", "the assistant"). The default bot name "Assistant" stays.
+- Tested on PHP 8.2, 8.3 and 8.4 (CI runs unit and integration tests on each).
+
 ## 1.0.0-rc.1 (release candidate, 2026-12-05; never deployed to WordPress.org)
 
 **Flareo becomes Flareo AI**

@@ -5,7 +5,7 @@
 	"title": "Flareo AI chat",
 	"category": "widgets",
 	"description": "The chat box in the page or full screen. Answers come from this site.",
-	"keywords": [ "chat", "ai", "help", "support", "assistant" ],
+	"keywords": [ "chat", "ai", "help", "support", "assistant", "chatbot" ],
 	"textdomain": "flareo",
 	"attributes": {
 		"mode": { "type": "string", "enum": [ "inline", "fullscreen" ], "default": "inline" },

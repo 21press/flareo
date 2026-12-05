@@ -240,9 +240,9 @@ test('503 ai_unavailable: danger card, composer hidden, human path keeps the que
 	await openPanel(page);
 	await ask(page, 'is it down?');
 	const card = page.locator('.flareo-notice--danger');
-	await expect(card.locator('.flareo-notice__title')).toHaveText('The assistant is unavailable right now');
+	await expect(card.locator('.flareo-notice__title')).toHaveText('The chatbot is unavailable right now');
 	await expect(card).toContainText('You can still email the team.');
-	await expect(page.locator('.flareo-header__status')).toHaveText('Assistant unavailable');
+	await expect(page.locator('.flareo-header__status')).toHaveText('Chatbot unavailable');
 	await expect(input(page)).toHaveCount(0);
 	await card.getByRole('button', { name: 'Email the team' }).click();
 	await expect(page.locator('#flareo-text')).toHaveValue('is it down?');
@@ -264,7 +264,7 @@ test('slow answer: typing dots, then "Still reading the docs…" after 8 s', asy
 	await openPanel(page);
 	await ask(page, 'answer slowly');
 	await expect(page.locator('.flareo-typing')).toBeVisible();
-	await expect(page.locator('[role=status]').filter({ hasText: 'The assistant is writing an answer' })).toHaveCount(1);
+	await expect(page.locator('[role=status]').filter({ hasText: 'The chatbot is writing an answer' })).toHaveCount(1);
 	await expect(page.locator('.flareo-typing__slow')).toHaveText('Still reading the docs…', { timeout: 10_000 });
 	await expect(answer(page)).toBeVisible({ timeout: 5_000 });
 	await expect(page.locator('.flareo-typing')).toHaveCount(0);

@@ -1,4 +1,4 @@
-// Stage 1 A7: the knowledge index (rest-v1 §3.1–3.2) on the Knowledge screen and in Settings → AI agent → Knowledge:
+// Stage 1 A7: the knowledge index (rest-v1 §3.1–3.2) on the Knowledge screen and in Settings → Chatbot → Knowledge:
 // the retrieval mode (whole site / hybrid / keyword) and why, embedding progress while a rebuild runs (polled), and
 // Rebuild now. Built admin.js against dev/mock-api.ts (each status GET moves a running rebuild on by a quarter).
 import { expect, test, type Page } from '@playwright/test';
@@ -71,7 +71,7 @@ test( 'an embedding error is shown, search stays keyword-only, no polling', asyn
 	await expect( card( page ).getByRole( 'button', { name: 'Rebuild now' } ) ).toBeEnabled();
 } );
 
-test( 'Settings → AI agent: the short status, Search and Embeddings save', async ( { page } ) => {
+test( 'Settings → Chatbot: the short status, Search and Embeddings save', async ( { page } ) => {
 	await page.goto( '/?screen=settings&provider=anthropic&index=keyword#agent' );
 	const status = page.locator( '.index-status' );
 	await expect( status.locator( '.badge' ).first() ).toHaveText( 'Keyword search' );

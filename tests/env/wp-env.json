@@ -13,6 +13,9 @@
 	"config": {
 		"WP_DEBUG": true,
 		"SCRIPT_DEBUG": false,
-		"WP_ENVIRONMENT_TYPE": "local"
+		"WP_ENVIRONMENT_TYPE": "local",
+		"WP_TESTS_DOMAIN": "example.org",
+		"WP_SITEURL": "http://example.org",
+		"WP_HOME": "http://example.org"
 	}
 }

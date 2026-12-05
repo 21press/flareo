@@ -85,7 +85,8 @@ final class Hardening_Admin_Test extends Integration_Test_Case {
 		$data = $this->rest( 'GET', '/config' )->get_data();
 		$this->assertSame( '', $data['turnstile_site_key'] );
 		$this->assertSame( 'auto', $data['turnstile_theme'] );
-		$this->assertSame( wp_parse_url( home_url(), PHP_URL_HOST ), $data['site_host'] );
+		$home = (array) wp_parse_url( home_url() );
+		$this->assertSame( $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' ), $data['site_host'], 'the host, with a port only when the address has one' );
 		[ $uuid, $token ] = $this->conversation( false );
 		$this->assertSame( 200, $this->handoff( $uuid, $token )->get_status(), 'no token needed while off' );
 		$this->assertSame( array(), $this->http, 'no siteverify call while off' );

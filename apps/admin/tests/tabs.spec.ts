@@ -114,7 +114,7 @@ async function switchTo( page: Page, name: string ) {
 test( 'after every switch, through the hash and React state, the indicator stays square and flush @mobile', async ( { page } ) => {
 	await page.goto( '/?screen=settings#chat-box' );
 	await check( page, 'first-render' );
-	for ( const name of [ 'AI agent', 'Human support', 'Chat box', 'Human support', 'AI agent' ] ) {
+	for ( const name of [ 'Chatbot', 'Human support', 'Chat box', 'Human support', 'Chatbot' ] ) {
 		await switchTo( page, name );
 		await check( page, `after-${ name.replace( ' ', '-' ).toLowerCase() }` );
 	}
@@ -155,7 +155,7 @@ test( 'hover: the soft fill and accent text as before, down to the divider, whic
 
 test( 'keyboard: focus moves with Tab, Enter switches; the focus ring is square and the bar stays flush @mobile', async ( { page, browserName } ) => {
 	await page.goto( '/?screen=settings#chat-box' );
-	const agent = tabNamed( page, 'AI agent' );
+	const agent = tabNamed( page, 'Chatbot' );
 	await tabNamed( page, 'Chat box' ).focus();
 	// WebKit, like Safari by default, doesn't move Tab focus to links: focus the next tab directly there.
 	if ( browserName === 'webkit' ) await agent.focus();
