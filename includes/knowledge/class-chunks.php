@@ -340,6 +340,33 @@ final class Chunks {
 	}
 
 	/**
+	 * Chunks whose title has a word starting with one of these terms (audit N1): the bounded candidate
+	 * set for a large site's keyword fallback. SQL reads only the short title column; no content.
+	 *
+	 * @param string[] $terms Lowercase terms (letters, digits, `_`, `-`).
+	 * @param int      $limit Max rows.
+	 * @return int[] Chunk ids.
+	 */
+	public static function title_prefix( array $terms, int $limit ): array {
+		global $wpdb;
+		$terms = array_slice( array_values( array_unique( array_filter( array_map( static fn( $t ): string => (string) preg_replace( '/[^\p{L}\p{N}_-]+/u', '', (string) $t ), $terms ) ) ) ), 0, 8 );
+		if ( ! $terms ) {
+			return array();
+		}
+		$table = Schema::chunks();
+		$or    = array();
+		$args  = array();
+		foreach ( $terms as $term ) {
+			$like   = $wpdb->esc_like( $term );
+			$or[]   = '(title LIKE %s OR title LIKE %s)';
+			$args[] = $like . '%';
+			$args[] = '% ' . $like . '%';
+		}
+		$args[] = $limit;
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE " . implode( ' OR ', $or ) . ' ORDER BY id LIMIT %d', ...$args ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One placeholder pair per term.
+	}
+
+	/**
 	 * Walk the table in keyset batches (S4): never more than $size rows in memory.
 	 *
 	 * @param callable                          $each    Gets each batch.
