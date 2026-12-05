@@ -265,6 +265,22 @@ final class Index_Test extends Integration_Test_Case {
 		}
 	}
 
+	public function test_the_fulltext_index_is_rebuilt_in_the_background_after_a_rebuild_and_daily(): void {
+		// Deleted rows skew InnoDB FULLTEXT ranking until OPTIMIZE (keyword eval 31/35 → 26/35).
+		$this->settings( array( 'sources' => array( 'post' ) ) );
+		$this->doc( 'Fonts', '<p>Upload a font file.</p>' );
+		Index::unschedule_all();
+		Index::rebuild_now();
+		$this->assertCount( 1, $this->pending( Index::ACTION_OPTIMIZE ), 'queued after a full rebuild, never run in the request' );
+		Index::unschedule_all();
+		update_option( Index::OPTIMIZED_OPTION, time() - 600, false );
+		Index::finalize();
+		$this->assertCount( 0, $this->pending( Index::ACTION_OPTIMIZE ), 'an edit within a day of the last one: not again' );
+		update_option( Index::OPTIMIZED_OPTION, time() - DAY_IN_SECONDS - 1, false );
+		Index::finalize();
+		$this->assertCount( 1, $this->pending( Index::ACTION_OPTIMIZE ), 'a day later: once more' );
+	}
+
 	public function test_whole_mode_stops_at_the_measured_limit_even_when_forced(): void {
 		// D6: whole mode answers only up to Index::WHOLE_MAX_TOKENS (the size where docs reach 90%).
 		$this->settings(

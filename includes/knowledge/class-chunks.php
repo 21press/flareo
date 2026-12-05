@@ -123,6 +123,16 @@ final class Chunks {
 	}
 
 	/**
+	 * Rebuild the table and its FULLTEXT index (InnoDB: recreate + analyze), which purges deleted rows
+	 * from the FULLTEXT statistics. Implicit commit and a table copy: Action Scheduler only.
+	 */
+	public static function optimize(): void {
+		global $wpdb;
+		$table = Schema::chunks();
+		$wpdb->query( "OPTIMIZE TABLE {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from Schema.
+	}
+
+	/**
 	 * Empty the table.
 	 */
 	public static function truncate(): void {

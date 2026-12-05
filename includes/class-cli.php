@@ -54,6 +54,9 @@ final class CLI {
 				\WP_CLI::success( 'Rebuild queued in Action Scheduler.' );
 			} else {
 				Index::rebuild_now( static fn( string $line ) => \WP_CLI::log( $line ) );
+				if ( \P21\Flareo\Schema::has_fulltext() ) {
+					Index::optimize(); // Here, not queued: a CLI rebuild is ready for search when it returns.
+				}
 				\WP_CLI::success( 'Index rebuilt.' );
 			}
 		}
