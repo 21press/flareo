@@ -30,6 +30,20 @@ final class Optin {
 		$fs->add_filter( 'connect_message', array( self::class, 'message' ) );
 		$fs->add_filter( 'connect_message_on_update', array( self::class, 'message_on_update' ) );
 		$fs->add_filter( 'permission_user_tooltip', array( self::class, 'profile_tooltip' ) );
+		$fs->add_filter( 'show_admin_notice', array( self::class, 'only_on_flareo_screens' ) );
+	}
+
+	/**
+	 * Flareo's Freemius notices show only on Flareo's own screens (PLAN §9a row 11). Until the admin opts
+	 * in or skips, the SDK puts "You are just one step away" (not dismissible) or, after an update from
+	 * 0.5.0, "We made a few tweaks" on every admin screen. The opt-in stays reachable: the activation
+	 * redirect, the Plugins row's "Opt In" link, and these notices on Flareo's screens.
+	 *
+	 * @param bool|mixed $show Whether the SDK would show the notice.
+	 */
+	public static function only_on_flareo_screens( $show ): bool {
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Which screen this is; nothing is changed.
+		return true === $show && ( 'flareo' === $page || str_starts_with( $page, 'flareo-' ) );
 	}
 
 	/**

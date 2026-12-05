@@ -142,6 +142,29 @@ final class Naming_Test extends Integration_Test_Case {
 		}
 	}
 
+	public function test_freemius_notices_show_only_on_flareo_screens(): void {
+		$fs      = p21_flareo_fs();
+		$notices = \FS_Admin_Notices::instance( 'flareo', 'Flareo AI', $fs->get_unique_affix() );
+		$notices->add( 'You are just one step away - opt in', '', 'update-nag', false, 'flareo_test_nag' ); // What the SDK adds before a choice (§9a row 11).
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$saved = $_GET;
+		set_current_screen( 'dashboard' );
+		try {
+			foreach ( array( '' => false, 'plugin-check' => false, 'flareo' => true, 'flareo-knowledge' => true, 'flareo-conversations' => true ) as $page => $shown ) {
+				$_GET = '' === $page ? array() : array( 'page' => $page );
+				ob_start();
+				do_action( 'admin_notices' );
+				$html = (string) ob_get_clean();
+				$this->assertSame( $shown, str_contains( $html, 'one step away' ), '' === $page ? 'not on the dashboard' : "page={$page}" );
+			}
+		} finally {
+			$_GET = $saved;
+			$notices->remove_sticky( 'flareo_test_nag' );
+			set_current_screen( 'front' );
+		}
+		$this->assertFalse( \P21\Flareo\Admin\Optin::only_on_flareo_screens( false ), 'never shows what the SDK hid' );
+	}
+
 	public function test_the_opt_in_says_what_is_shared_and_makes_no_offers(): void {
 		$fs      = p21_flareo_fs();
 		$message = (string) $fs->apply_filters( 'connect_message', 'SDK default: occasional offers' );
