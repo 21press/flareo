@@ -91,3 +91,55 @@ test( 'Knowledge entry title says it is shown to visitors when cited', async ( {
 	const title = page.getByRole( 'dialog' ).getByLabel( 'Title' );
 	await expect( title ).toHaveAccessibleDescription( /Shown to visitors when cited\./ );
 } );
+
+// D6 (ARCH; WPD #30): whole mode can't be forced above auto's tested limit. The option is greyed out and says why
+// (SMM 06-stage1-strings.md §2); the Knowledge card gives the same reason for the fallback.
+test( 'D6: "Always the whole site" is greyed out over the limit, with the reason @mobile', async ( { page } ) => {
+	await page.goto( '/?screen=settings&index=toolarge#agent' );
+	const select = page.locator( '#flareo-retrieval' );
+	await expect( select ).toBeVisible();
+	const whole = select.locator( 'option[value="whole"]' );
+	await expect( whole ).toBeDisabled();
+	await expect( whole ).toHaveText( 'Always the whole site (too large)' );
+	const why = 'Your content is too large to send whole (about 128,400 tokens; the limit is 40,000), so each question gets the best-matching sections.';
+	await expect( page.locator( '#flareo-whole-why' ) ).toHaveText( why );
+	await expect( select ).toHaveAttribute( 'aria-describedby', 'flareo-whole-why' );
+	// Another choice saves; the server would refuse whole (400 invalid_setting on retrieval).
+	await select.selectOption( 'auto' );
+	await save( page );
+	const sent = ( await page.evaluate( () => ( window as any ).__kbCalls as { method: string; path: string; data?: any }[] ) ).filter( ( c ) => c.method === 'POST' && c.path.endsWith( '/admin/settings' ) ).pop()?.data;
+	expect( sent.retrieval ).toBe( 'auto' );
+
+	await knowledge( page, '&index=toolarge' );
+	await expect( card( page ).locator( '.index-status__why' ) ).toHaveText( why );
+} );
+
+test( 'D6: under the limit (or an older server without whole_allowed) the option is available', async ( { page } ) => {
+	await page.goto( '/?screen=settings#agent' );
+	await expect( page.locator( '#flareo-retrieval option[value="whole"]' ) ).toBeEnabled();
+	await expect( page.locator( '#flareo-whole-why' ) ).toHaveCount( 0 );
+	await expect( page.locator( '#flareo-retrieval' ) ).not.toHaveAttribute( 'aria-describedby', /.+/ );
+} );
+
+// D11 (ARCH; WPD #31): Active entries over half the context budget are left out of the prompt. The Knowledge screen
+// says how many (singular and plural) and lists them, each opening its edit drawer (SMM 06-stage1-strings.md §3).
+test( 'D11: the left-out warning counts the entries and lists them as links to their drawers @mobile', async ( { page } ) => {
+	await knowledge( page, '&index=leftout' );
+	const warn = page.locator( '.notice', { hasText: 'left out because' } );
+	await expect( warn.locator( 'p' ).first() ).toHaveText( "2 entries are left out because your knowledge base is over its size limit, so the bot can't use them. Shorten entries or move some to Draft." );
+	const list = warn.getByRole( 'list', { name: 'Left out: over the size limit' } );
+	await expect( list.getByRole( 'link' ) ).toHaveText( [ 'Pricing and licences', 'Refund policy' ] );
+	await expect( list.getByRole( 'link' ).first() ).toHaveAttribute( 'href', '?page=flareo-knowledge&edit=1' );
+	// Above the general provider warning, inside the Knowledge card.
+	expect( await warn.evaluate( ( n ) => !! n.closest( '.card' ) ) ).toBe( true );
+	await list.getByRole( 'link', { name: 'Refund policy' } ).click();
+	await expect( page.getByRole( 'dialog' ) ).toBeVisible();
+	await expect( page.getByRole( 'dialog' ).locator( 'input' ).first() ).toHaveValue( 'Refund policy' );
+} );
+
+test( 'D11: one entry uses the singular; none shows no warning', async ( { page } ) => {
+	await knowledge( page, '&index=leftone' );
+	await expect( page.locator( '.notice', { hasText: 'left out because' } ).locator( 'p' ).first() ).toHaveText( "1 entry is left out because your knowledge base is over its size limit, so the bot can't use it. Shorten entries or move some to Draft." );
+	await knowledge( page );
+	await expect( page.locator( '.notice', { hasText: 'left out because' } ) ).toHaveCount( 0 );
+} );
