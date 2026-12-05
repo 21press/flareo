@@ -1,5 +1,5 @@
 {
-	"name": "21press/flareo-tests",
+	"name": "analogwp/flareo-tests",
 	"description": "Test dependencies for Flareo AI. Kept apart from the plugin's composer.json so the release zip never carries them.",
 	"type": "project",
 	"license": "GPL-2.0-or-later",

@@ -1,13 +1,14 @@
-// A1 themes: DSGN21000x's Clean (light/dark) and Bold token sets, renamed --fl-* → --flareo-*.
-// The contrast check measures the colours the widget really renders (each token resolved through a probe inside
-// the shadow root), for every pair in design/widget/contrast.md, so a token edit that breaks AA fails here.
+// 1.0: one theme, DSGN21000x's "Soft" (design/v2/final/tokens-widget.css), in light and dark. Clean and Bold are gone;
+// a stored theme value is ignored (ARCH, R3 decision 2). The contrast check measures the colours the widget really
+// renders (each token resolved through a probe inside the shadow root), for every pair in design/v2/final/contrast.md,
+// so a token edit that breaks AA fails here.
 import { expect, test, type Page } from '@playwright/test';
 
 const sc = (name: string) => name + test.info().project.name.replace(/[^a-z]/g, '');
 const launcher = (p: Page) => p.locator('flareo-chat .flareo-launcher');
 const panel = (p: Page) => p.locator('#flareo-panel');
 
-/** Open the panel on a page whose own theme switch says light or dark (Clean follows it; Bold ignores it). */
+/** Open the panel on a page whose own theme switch says light or dark (the widget follows it). */
 async function open(p: Page, scenario: string, pageScheme: 'light' | 'dark', theme = '') {
 	await p.goto(`/?s=${scenario}${theme ? '&theme=' + theme : ''}`);
 	await p.evaluate((s) => document.documentElement.setAttribute('data-theme', s), pageScheme); // the widget follows it live
@@ -24,7 +25,9 @@ async function tokens(p: Page, names: string[]): Promise<Record<string, number[]
 		const out: Record<string, number[]> = {};
 		for (const n of list) {
 			probe.style.color = `var(--flareo-${n})`;
-			out[n] = (getComputedStyle(probe).color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+			const c = getComputedStyle(probe).color; // color-mix() resolves to color(srgb r g b) with 0–1 channels
+			const v = (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+			out[n] = c.startsWith('color(') ? v.map((x) => Math.round(x * 255)) : v;
 		}
 		probe.remove();
 		return out;
@@ -40,117 +43,92 @@ const ratio = (a: number[], b: number[]) => {
 	return (x + 0.05) / (y + 0.05);
 };
 
-// design/widget/contrast.md: [foreground, background, minimum]. Text 4.5:1, UI parts 3:1.
+// design/v2/final/contrast.md, "Chat box": [foreground, background, minimum]. Text 4.5:1, UI parts 3:1.
 const TEXT = 4.5;
 const UI = 3;
 const PAIRS: [string, string, number][] = [
-	...(['surface', 'surface-body', 'surface-hover', 'surface-sunken'] as const).flatMap((bg) => [
-		['ink', bg, TEXT] as [string, string, number],
-		['ink-muted', bg, TEXT] as [string, string, number],
-	]),
+	...(['surface', 'surface-body', 'surface-sunken', 'surface-hover', 'chip', 'danger-bg', 'warning-bg'] as const).map((bg) => ['ink', bg, TEXT] as [string, string, number]),
+	...(['surface', 'surface-body', 'surface-sunken', 'surface-hover'] as const).map((bg) => ['ink-muted', bg, TEXT] as [string, string, number]),
+	...(['surface', 'surface-sunken', 'surface-body'] as const).map((bg) => ['link', bg, TEXT] as [string, string, number]),
 	['on-brand', 'brand', TEXT],
 	['on-brand', 'brand-hover', TEXT],
-	['link', 'surface', TEXT],
-	['link', 'surface-body', TEXT],
+	['on-deep', 'deep', TEXT],
+	['on-deep-muted', 'deep', TEXT],
 	['danger', 'danger-bg', TEXT],
-	['ink', 'danger-bg', TEXT],
-	['warning', 'warning-bg', TEXT],
-	['ink', 'warning-bg', TEXT],
-	['success', 'surface', TEXT],
+	['on-danger', 'danger', TEXT],
 	['danger', 'surface', TEXT],
+	['warning', 'warning-bg', TEXT],
+	['success', 'success-bg', TEXT],
+	['success', 'surface', TEXT],
 	['border-control', 'surface', UI],
-	['border-control', 'surface-sunken', UI],
 	['border-control', 'surface-body', UI],
 	['focus', 'surface', UI],
-	['focus', 'surface-body', UI],
-	['brand', 'surface', UI],
+	['dot', 'ring', UI],
+	['online', 'surface-body', UI],
 ];
+// Brand fills (send, cite, primary button, the tab): the fill or its 1.5px midnight edge must reach 3:1 (WCAG 1.4.11).
+const FILLS = ['surface', 'surface-body'];
 
 const CASES = [
-	{ name: 'Clean light', scenario: 'themeclean', page: 'light' as const, theme: '', expect: { scheme: 'light', ink: [0x1a, 0x17, 0x14], brand: [0xb8, 0x36, 0x0a] } },
-	{ name: 'Clean dark', scenario: 'themeclean', page: 'dark' as const, theme: '', expect: { scheme: 'dark', ink: [0xf5, 0xf2, 0xee], brand: [0xff, 0x7a, 0x45] } },
-	{ name: 'Bold on a light site', scenario: 'boldtheme', page: 'light' as const, theme: 'bold', expect: { scheme: 'light', ink: [0x1a, 0x12, 0x0d], brand: [0xff, 0x5a, 0x1f] } },
-	{ name: 'Bold on a dark site', scenario: 'boldtheme', page: 'dark' as const, theme: 'bold', expect: { scheme: 'light', ink: [0x1a, 0x12, 0x0d], brand: [0xff, 0x5a, 0x1f] } },
+	{ name: 'light', page: 'light' as const, ink: [0x14, 0x1b, 0x3c], body: [0xf4, 0xf1, 0xe8] },
+	{ name: 'dark', page: 'dark' as const, ink: [0xee, 0xf0, 0xfa], body: [0x0d, 0x12, 0x30] },
 ];
 
 for (const c of CASES) {
-	test(`contrast: ${c.name}, every pair in design/widget/contrast.md passes`, async ({ page }) => {
-		await open(page, sc(c.scenario), c.page, c.theme);
-		const host = page.locator('flareo-chat');
-		await expect(host).toHaveAttribute('data-scheme', c.expect.scheme);
-		const names = [...new Set(PAIRS.flatMap(([a, b]) => [a, b]).concat(['fill-border', 'header-bg']))];
+	test(`contrast: Soft ${c.name}, every pair in design/v2/final/contrast.md passes`, async ({ page }) => {
+		await open(page, sc('themesoft'), c.page);
+		await expect(page.locator('flareo-chat')).toHaveAttribute('data-scheme', c.name);
+		const names = [...new Set(PAIRS.flatMap(([a, b]) => [a, b]).concat(['brand', 'edge']))];
 		const t = await tokens(page, names);
 		// The design's own colours arrive (no owner colour set).
-		expect(t.ink).toEqual(c.expect.ink);
-		expect(t.brand).toEqual(c.expect.brand);
+		expect(t.ink).toEqual(c.ink);
+		expect(t['surface-body']).toEqual(c.body);
+		expect(t.brand).toEqual([0xff, 0xc5, 0x31]);
 		const failures: string[] = [];
 		for (const [fg, bg, min] of PAIRS) {
-			let r = ratio(t[fg], t[bg]);
-			// Bold: ember on paper is 2.86:1; every Bold brand fill carries a 2px ink outline, which is the 3:1 edge.
-			if (fg === 'brand' && c.theme === 'bold' && r < min) r = ratio(t['fill-border'], t[bg]);
+			const r = ratio(t[fg], t[bg]);
 			if (r < min) failures.push(`${fg} on ${bg}: ${r.toFixed(2)} < ${min}`);
 		}
-		if (c.theme === 'bold') {
-			expect(ratio(t['fill-border'], t['surface-body'])).toBeGreaterThanOrEqual(UI);
-			if (ratio(t['on-brand'], t['header-bg']) < TEXT) failures.push('on-brand on header-bg');
+		for (const bg of FILLS) {
+			const r = Math.max(ratio(t.brand, t[bg]), ratio(t.edge, t[bg]));
+			if (r < UI) failures.push(`brand fill on ${bg}: ${r.toFixed(2)} < ${UI}`);
 		}
 		expect(failures).toEqual([]);
 	});
 }
 
-test('Bold: brand fills carry the ink outline, the header is ember, the launcher is 60px', async ({ page }) => {
-	await open(page, sc('boldlook'), 'light', 'bold');
-	const box = await launcher(page).boundingBox();
-	// The launcher shows the panel's chevron while open; its size is still the theme's.
-	expect(Math.round(box!.width)).toBe(60);
-	const look = await page.evaluate(() => {
-		const root = document.querySelector('flareo-chat')!.shadowRoot!;
-		const cs = (sel: string) => getComputedStyle(root.querySelector(sel)!);
-		return { header: cs('.flareo-header').backgroundColor, launcherBorder: cs('.flareo-launcher').borderTopColor, shadow: cs('.flareo-panel').boxShadow };
-	});
-	expect(look.header).toBe('rgb(255, 90, 31)');
-	expect(look.launcherBorder).toBe('rgb(26, 18, 13)');
-	expect(look.shadow).toContain('4px 4px 0px');
-});
-
-// DSGN screenshot review fix 14: Bold's 3px ember underline runs unbroken under descenders; Clean keeps the default.
-for (const [theme, scenario, skip] of [['bold', 'boldlook', 'none'], ['', 'themeclean', 'auto']] as const) {
-	test(`link underline skip-ink: ${theme || 'clean'} → ${skip}`, async ({ page }) => {
-		await open(page, sc(scenario), 'light', theme);
-		const got = await page.evaluate(() => {
-			const root = document.querySelector('flareo-chat')!.shadowRoot!;
-			const md = document.createElement('div');
-			md.className = 'md';
-			md.innerHTML = '<a href="#x">Tracking your order</a>';
-			root.querySelector('.flareo-panel')!.appendChild(md);
-			const v = getComputedStyle(md.querySelector('a')!).textDecorationSkipInk;
-			md.remove();
-			return v;
-		});
-		expect(got).toBe(skip);
-	});
-}
-
-test('theme comes inline before /config: no REST call, launcher already Bold', async ({ page, request }) => {
-	const s = sc('boldinline');
-	await page.goto(`/?s=${s}&theme=bold`);
+test('the tab: 62 × 56, flare yellow with the 1.5px midnight edge, docked with no edge on the screen side', async ({ page }) => {
+	await page.goto(`/?s=${sc('tablook')}`);
 	await expect(launcher(page)).toBeVisible();
-	await expect(page.locator('flareo-chat')).toHaveAttribute('data-theme', 'bold');
-	await expect(page.locator('flareo-chat')).toHaveAttribute('data-scheme', 'light');
-	const bg = await launcher(page).evaluate((el) => getComputedStyle(el).backgroundColor);
-	expect(bg).toBe('rgb(255, 90, 31)');
-	expect((await (await request.get('/__log')).json()).filter((r: { scenario: string }) => r.scenario === s)).toHaveLength(0);
+	await page.mouse.move(0, 0);
+	await expect(launcher(page)).toHaveCSS('width', '62px');
+	await launcher(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished))); // the arrival slide
+	const look = await launcher(page).evaluate((el) => {
+		const cs = getComputedStyle(el);
+		const r = el.getBoundingClientRect();
+		// 1.5px: engines snap borders to device pixels (1px at DPR 1), so check it against the spec's 1.5 in CSS terms.
+		const w = (v: string) => (parseFloat(v) >= 1 ? 'edge' : v);
+		return { bg: cs.backgroundColor, edge: [cs.borderTopColor, w(cs.borderTopWidth), w(cs.borderLeftWidth), cs.borderRightWidth], radius: [cs.borderTopLeftRadius, cs.borderTopRightRadius], h: r.height, right: Math.round(innerWidth - r.right) };
+	});
+	expect(look).toEqual({ bg: 'rgb(255, 197, 49)', edge: ['rgb(20, 27, 60)', 'edge', 'edge', '0px'], radius: ['28px', '0px'], h: 56, right: 0 });
 });
 
-test('/config theme wins over the inline one (settings changed after the page was cached)', async ({ page }) => {
-	await page.goto(`/?s=${sc('boldlate')}&theme=clean`);
-	await expect(page.locator('flareo-chat')).toHaveAttribute('data-theme', 'clean');
-	await launcher(page).click();
-	await expect(page.locator('.flareo-header__status')).toBeVisible();
-	await expect(page.locator('flareo-chat')).toHaveAttribute('data-theme', 'bold');
+test('a stored theme is ignored: no data-theme, the Soft tab inline and after /config, no REST call before use', async ({ page, request }) => {
+	for (const theme of ['bold', 'clean']) {
+		const s = sc('stored' + theme);
+		await page.goto(`/?s=${s}&theme=${theme}`);
+		await expect(launcher(page)).toBeVisible();
+		await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-theme', /.*/);
+		expect(await launcher(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 197, 49)');
+		expect((await (await request.get('/__log')).json()).filter((r: { scenario: string }) => r.scenario === s)).toHaveLength(0);
+		await launcher(page).click();
+		await expect(page.locator('.flareo-header__status')).toBeVisible();
+		await expect(page.locator('flareo-chat')).not.toHaveAttribute('data-theme', /.*/);
+		await page.evaluate(() => sessionStorage.clear());
+	}
 });
 
-test('an owner brand colour still applies in Clean, with a readable label and hover', async ({ page }) => {
+test('an owner brand colour still applies, with a readable label and hover', async ({ page }) => {
 	await open(page, 'brand', 'light');
 	const t = await tokens(page, ['brand', 'on-brand', 'brand-hover']);
 	expect(t.brand).toEqual([0xb4, 0x48, 0x2a]);

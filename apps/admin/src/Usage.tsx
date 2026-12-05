@@ -215,6 +215,7 @@ function Chart( { days, metric }: { days: UsageDay[]; metric: Metric } ) {
 	const label = ( v: number ) => ( metric === 'calls' ? String( v ) : usd( v ) );
 	const total = values.reduce( ( a, b ) => a + b, 0 );
 	const busiest = days[ values.indexOf( Math.max( ...values ) ) ];
+	const today = day( new Date() );
 	const summary =
 		metric === 'calls'
 			? /* translators: 1: answers, 2: number of days, 3: busiest day, 4: answers that day. */ sprintf( _n( '%1$s answers in %2$s day.', '%1$s answers in %2$s days. Busiest: %3$s with %4$s.', days.length, 'flareo' ), String( total ), String( days.length ), busiest?.day ?? '', String( busiest?.calls ?? 0 ) )
@@ -227,8 +228,9 @@ function Chart( { days, metric }: { days: UsageDay[]; metric: Metric } ) {
 				<line x1="0" x2={ W } y1={ H } y2={ H } className="usage__axis" />
 				{ days.map( ( d, i ) => {
 					const h = Math.round( ( d[ metric ] / max ) * ( H - 4 ) );
+					// 1.0 (admin-spec §8): today's bar is the brand colour with the edge; the rest are the chart colour.
 					return (
-						<rect key={ d.day } className="usage__bar" data-day={ d.day } x={ i * slot + ( slot - bar ) / 2 } y={ H - h } width={ bar } height={ Math.max( h, d[ metric ] > 0 ? 1 : 0 ) } rx={ Math.min( 3, bar / 3 ) }>
+						<rect key={ d.day } className={ d.day === today ? 'usage__bar usage__bar--today' : 'usage__bar' } data-day={ d.day } x={ i * slot + ( slot - bar ) / 2 } y={ H - h } width={ bar } height={ Math.max( h, d[ metric ] > 0 ? 1 : 0 ) } rx={ Math.min( 4, bar / 3 ) }>
 							<title>{ `${ d.day }: ${ label( d[ metric ] ) }` }</title>
 						</rect>
 					);

@@ -23,7 +23,7 @@ test( 'with a translation loaded, the Settings strings change (tabs, the aside c
 	await expect( page.getByText( 'So antwortet der Bot' ) ).toBeVisible();
 	await expect( page.getByRole( 'button', { name: 'Auf Standard zurücksetzen' } ) ).toBeVisible();
 	await expect( page.locator( '#flareo-instructions-count' ) ).toHaveText( /^[\d,]+ \/ 4,000 Zeichen$/ );
-	await expect( page.getByRole( 'heading', { name: 'Ein Produkt von 21press' } ) ).toBeVisible();
+	await expect( page.getByRole( 'heading', { name: 'Ein Produkt von AnalogWP' } ) ).toBeVisible();
 	// Untranslated strings stay English.
 	await expect( page.getByRole( 'heading', { name: 'Identity' } ) ).toBeVisible();
 } );
@@ -47,7 +47,7 @@ test( 'every visible Settings string goes through __() (pseudo-translation)', as
 	// Site data and values the plugin doesn't own are not translated: the fixture's post types, team, default
 	// texts shown as placeholders, colours, file names and the like. Inline markup splits a translated sentence
 	// into pieces, so only text nodes with no bracket anywhere in their element's sentence count.
-	const DATA = /^(#[0-9a-f]{3,8}|21press\.com|Posts|Pages|Docs|Integrations|Raj|Maya|admin|Editor|Author|Administrator|Up to date: .*|support@example\.com|https:\/\/.*)$/;
+	const DATA = /^(#[0-9a-f]{3,8}|analogwp\.com|Posts|Pages|Docs|Integrations|Raj|Maya|admin|Editor|Author|Administrator|Up to date: .*|support@example\.com|https:\/\/.*)$/;
 	for ( const tab of [ 'chat-box', 'agent', 'human', 'setup' ] ) {
 		await go( page, `screen=settings&lang=pseudo#${ tab }` );
 		const left = await page.evaluate( ( dataSource ) => {

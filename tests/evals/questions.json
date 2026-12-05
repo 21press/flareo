@@ -203,14 +203,14 @@
 		{
 			"q": "AI?",
 			"expect": [
-				"/docs/sigma-ai-provider-and-testing/"
+				"/docs/acme-ai-provider-and-testing/"
 			],
 			"short": true
 		},
 		{
 			"q": "Which AI should I pick?",
 			"expect": [
-				"/docs/sigma-ai-provider-and-testing/"
+				"/docs/acme-ai-provider-and-testing/"
 			],
 			"short": true
 		},
@@ -232,7 +232,7 @@
 		{
 			"q": "Is there a 1 MB limit on uploaded files?",
 			"expect": [
-				"/docs/sigma-content-sources/"
+				"/docs/acme-content-sources/"
 			],
 			"short": true
 		}

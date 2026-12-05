@@ -41,6 +41,7 @@ final class Plugin {
 	 */
 	public static function boot(): void {
 		add_action( 'plugins_loaded', array( Schema::class, 'maybe_upgrade' ) );
+		add_action( 'plugins_loaded', array( Settings::class, 'maybe_migrate' ) );
 		// On init, not plugins_loaded: spawn_cron() needs WP_CRON_LOCK_TIMEOUT, defined after plugins_loaded.
 		add_action( 'init', array( self::class, 'maybe_version_change' ), 20 );
 		add_action( 'rest_api_init', array( self::class, 'register_routes' ) );
@@ -101,7 +102,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Sigma's old neutral defaults (#1d1d1f light, #f5f5f7 dark), saved by the alphas, become '' (the
+	 * The old neutral defaults (#1d1d1f light, #f5f5f7 dark), saved by the alphas, become '' (the
 	 * theme's own brand colour), as the widget no longer treats them as "not customised" (WAD #21).
 	 */
 	public static function clear_legacy_colours(): void {
@@ -160,5 +161,6 @@ final class Plugin {
 		Knowledge\Index::unschedule_all();
 		wp_clear_scheduled_hook( Avatars::CRON );
 		wp_clear_scheduled_hook( Avatars::CRON_SOON );
+		Admin\Optin::clear_states(); // An opt-in link from before must not work after a reactivation.
 	}
 }

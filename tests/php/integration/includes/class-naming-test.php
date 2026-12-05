@@ -16,8 +16,8 @@ use P21\Flareo\Settings;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
- * Flareo AI 1.0.0-alpha.1 (Stage 0): the names Sigma's code was given, pinned. Flareo AI is a fresh
- * install base: nothing of Sigma or Delta Assistant is read, migrated or updated from GitHub.
+ * Flareo AI 1.0.0-alpha.1 (Stage 0): the plugin's names, pinned. Flareo AI is a fresh install base:
+ * no other plugin's data is read or migrated, and nothing updates from GitHub.
  *
  * @covers \P21\Flareo\Hooks
  * @covers \P21\Flareo\Plugin
@@ -55,12 +55,10 @@ final class Naming_Test extends Integration_Test_Case {
 	public function test_rest_namespace_admin_slugs_and_filters_are_prefixed(): void {
 		$routes = array_keys( rest_get_server()->get_routes() );
 		$this->assertContains( '/p21-flareo/v1/config', $routes );
-		$this->assertEmpty( preg_grep( '#^/(sigma|delta-assistant)/#', $routes ), 'no old namespace' );
 		$this->assertSame( array( 'flareo', 'flareo-knowledge', 'flareo-conversations' ), array( Admin_Page::SLUG, Admin_Page::KNOWLEDGE, Admin_Page::CONVERSATIONS ) );
 
 		add_filter( 'p21_flareo_product_name', static fn(): string => 'New name' );
-		add_filter( 'sigma_product_name', static fn(): string => 'Sigma name' );
-		add_filter( 'delta_assistant_product_name', static fn(): string => 'Delta name' );
+		add_filter( 'acme_chat_product_name', static fn(): string => 'Other name' );
 		$this->assertSame( 'New name', Hooks::filter( 'product_name', 'Default' ), 'only p21_flareo_* filters run' );
 	}
 
@@ -73,16 +71,14 @@ final class Naming_Test extends Integration_Test_Case {
 		$this->assertSame( 'p21_flareo_settings', Settings::OPTION );
 		$this->assertSame( 'p21_flareo_entry', Knowledge_Base::POST_TYPE );
 		$this->assertTrue( post_type_exists( 'p21_flareo_entry' ) );
-		$this->assertFalse( post_type_exists( 'da_knowledge' ) );
 		$this->assertSame( array( 'p21_flareo_view_logs', 'p21_flareo_reply' ), array( Plugin::CAP_VIEW, Plugin::CAP_REPLY ) );
 		$this->assertSame( 'p21_flareo_version', Plugin::VERSION_OPTION );
 	}
 
-	public function test_old_sigma_and_delta_data_is_not_read(): void {
-		update_option( 'delta_assistant_settings', array( 'bot_name' => 'Old Delta' ) );
-		update_option( 'sigma_settings', array( 'bot_name' => 'Old Sigma' ) );
+	public function test_no_other_plugins_settings_option_is_read(): void {
+		update_option( 'acme_chat_settings', array( 'bot_name' => 'Other bot' ) );
 		Settings::flush();
-		$this->assertSame( 'Assistant', Settings::bot_name(), 'a fresh install: no migration from Sigma or Delta Assistant' );
+		$this->assertSame( 'Assistant', Settings::bot_name(), 'a fresh install: nothing is migrated from another plugin' );
 	}
 
 	public function test_no_github_updater_and_no_switch_over_are_hooked(): void {
@@ -177,17 +173,44 @@ final class Naming_Test extends Integration_Test_Case {
 			$this->assertNotSame( '', $printed );
 
 			$nonce = wp_create_nonce( $action );
-			$keys  = array( 'user_id' => '1', 'user_public_key' => 'pk_x', 'user_secret_key' => 'sk_x', 'install_id' => '2', 'install_public_key' => 'pk_y', 'install_secret_key' => 'sk_y' );
-			$ask   = static fn( string $state, string $n = '' ): array => array( 'fs_action' => $action, '_wpnonce' => '' === $n ? $nonce : $n, 'flareo_state' => $state ) + $keys;
+			$keys  = array(
+				'user_id'            => '1',
+				'user_public_key'    => 'pk_x',
+				'user_secret_key'    => 'sk_x',
+				'install_id'         => '2',
+				'install_public_key' => 'pk_y',
+				'install_secret_key' => 'sk_y',
+			);
+			$ask   = static fn( string $state, string $n = '' ): array => array(
+				'fs_action'    => $action,
+				'_wpnonce'     => '' === $n ? $nonce : $n,
+				'flareo_state' => $state,
+			) + $keys;
 
 			$this->assertTrue( $allow( array( 'fs_action' => 'flareo_skip_activation' ) ), 'other SDK actions are not touched' );
-			$this->assertFalse( $allow( array( 'fs_action' => $action, '_wpnonce' => $nonce ) + $keys ), 'the audit\'s forged link: a nonce but no state' );
+			$this->assertFalse(
+				$allow(
+					array(
+						'fs_action' => $action,
+						'_wpnonce'  => $nonce,
+					) + $keys
+				),
+				'the audit\'s forged link: a nonce but no state'
+			);
 			$this->assertFalse( $allow( $ask( str_repeat( 'a', 32 ) ) ), 'a made-up state' );
 			$this->assertTrue( $allow( $ask( $printed ) ), 'the state from this user\'s opt-in screen, with the SDK\'s nonce' );
 			$this->assertFalse( $allow( $ask( $printed ) ), 'once' );
 
 			$state = $optin::mint_state();
-			$this->assertFalse( $allow( array( 'action' => $action, 'flareo_state' => $state ) + $keys ), 'no nonce (the ?action= form)' );
+			$this->assertFalse(
+				$allow(
+					array(
+						'action'       => $action,
+						'flareo_state' => $state,
+					) + $keys
+				),
+				'no nonce (the ?action= form)'
+			);
 			$this->assertFalse( $allow( $ask( $state ) ), 'a refused try uses the state up' );
 
 			wp_set_current_user( $other );
@@ -224,7 +247,11 @@ final class Naming_Test extends Integration_Test_Case {
 		add_filter( 'pre_http_request', $count, 0 );
 		add_filter( 'wp_redirect', $redirect );
 		try {
-			$_REQUEST = array( 'fs_action' => 'flareo_activate_new', 'user_id' => '1', 'user_secret_key' => 'sk_x' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$_REQUEST = array(
+				'fs_action'       => 'flareo_activate_new',
+				'user_id'         => '1',
+				'user_secret_key' => 'sk_x',
+			); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$to       = '';
 			try {
 				\P21\Flareo\Admin\Optin::guard();
@@ -257,7 +284,13 @@ final class Naming_Test extends Integration_Test_Case {
 		$saved = $_GET;
 		set_current_screen( 'dashboard' );
 		try {
-			foreach ( array( '' => false, 'plugin-check' => false, 'flareo' => true, 'flareo-knowledge' => true, 'flareo-conversations' => true ) as $page => $shown ) {
+			foreach ( array(
+				''                     => false,
+				'plugin-check'         => false,
+				'flareo'               => true,
+				'flareo-knowledge'     => true,
+				'flareo-conversations' => true,
+			) as $page => $shown ) {
 				$_GET = '' === $page ? array() : array( 'page' => $page );
 				ob_start();
 				do_action( 'admin_notices' );
@@ -280,7 +313,7 @@ final class Naming_Test extends Integration_Test_Case {
 			$this->assertStringContainsString( $part, $message );
 		}
 		$this->assertStringStartsWith( 'Flareo is now Flareo AI', (string) $fs->apply_filters( 'connect_message_on_update', 'SDK default' ) );
-		$this->assertStringContainsString( 'Share basic usage data with 21Press?', (string) $fs->apply_filters( 'connect-header', 'Never miss an important update' ) );
+		$this->assertStringContainsString( 'Share basic usage data with AnalogWP?', (string) $fs->apply_filters( 'connect-header', 'Never miss an important update' ) );
 		$this->assertStringNotContainsString( 'special offers', (string) $fs->apply_filters( 'permission_user_tooltip', 'special offers' ) );
 		$this->assertFalse( $fs->is_permission_requested( 'newsletter' ), 'no newsletter permission' );
 	}
@@ -367,6 +400,7 @@ final class Naming_Test extends Integration_Test_Case {
 		global $wpdb;
 		update_option( 'p21_flareo_knowledge_rev', 7 );
 		update_option( 'p21_flareo_fulltext_optimized', time() );
+		update_option( Settings::REV_OPTION, Settings::REV );
 		$uploads = trailingslashit( (string) wp_get_upload_dir()['basedir'] ) . 'flareo';
 		wp_mkdir_p( $uploads . '/avatars' );
 		$done = as_schedule_single_action( time() - 60, 'p21_flareo_index_optimize', array(), 'flareo' );
@@ -376,6 +410,7 @@ final class Naming_Test extends Integration_Test_Case {
 		$this->uninstall();
 		$this->assertFalse( get_option( 'p21_flareo_knowledge_rev' ) );
 		$this->assertFalse( get_option( 'p21_flareo_fulltext_optimized' ) );
+		$this->assertFalse( get_option( Settings::REV_OPTION ), 'R4: the settings migration record goes too' );
 		$this->assertDirectoryDoesNotExist( $uploads, 'audit L4: uploads/flareo goes too' );
 		$as = $wpdb->prefix . 'actionscheduler_actions';
 		$this->assertSame( '0', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$as} WHERE hook LIKE %s", 'p21\\_flareo\\_%' ) ), 'every status' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared

@@ -5,7 +5,7 @@ export const TEST_LOCALE = {
 	'Save changes': [ 'Änderungen speichern' ],
 	Instructions: [ 'Anweisungen' ],
 	'How the bot answers': [ 'So antwortet der Bot' ],
-	'Made by 21press': [ 'Ein Produkt von 21press' ],
+	'Made by AnalogWP': [ 'Ein Produkt von AnalogWP' ],
 	'Chat box': [ 'Chatfenster' ],
 	Chatbot: [ 'KI-Chatbot' ],
 	'Human support': [ 'Menschlicher Support' ],
