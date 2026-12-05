@@ -102,7 +102,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Sigma's old neutral defaults (#1d1d1f light, #f5f5f7 dark), saved by the alphas, become '' (the
+	 * The old neutral defaults (#1d1d1f light, #f5f5f7 dark), saved by the alphas, become '' (the
 	 * theme's own brand colour), as the widget no longer treats them as "not customised" (WAD #21).
 	 */
 	public static function clear_legacy_colours(): void {

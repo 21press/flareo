@@ -601,7 +601,7 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 		);
 		update_option( \P21\Flareo\Plugin::VERSION_OPTION, '0.2.5' );
 		\P21\Flareo\Plugin::maybe_version_change();
-		$this->assertSame( array( '', '' ), array( Settings::get( 'color_light' ), Settings::get( 'color_dark' ) ), 'WAD #21: Sigma defaults become the theme colour' );
+		$this->assertSame( array( '', '' ), array( Settings::get( 'color_light' ), Settings::get( 'color_dark' ) ), 'WAD #21: the old defaults become the theme colour' );
 
 		$this->settings(
 			array(

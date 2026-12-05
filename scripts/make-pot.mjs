@@ -30,7 +30,7 @@ try {
 	// The block (A6): block.json (title, description, keywords) and the editor script's __() calls.
 	if ( existsSync( join( ROOT, 'build/block/index.js' ) ) ) cpSync( join( ROOT, 'build/block' ), join( tmp, 'build/block' ), { recursive: true } );
 	const out = join( tmp, 'flareo.pot' );
-	const pot = spawnSync( 'wp', [ 'i18n', 'make-pot', '.', out, '--slug=flareo', '--domain=flareo', '--skip-audit', '--exclude=build/admin/admin.css', '--headers={"Report-Msgid-Bugs-To":"https://github.com/21press/flareo/issues"}' ], { cwd: tmp, encoding: 'utf8' } );
+	const pot = spawnSync( 'wp', [ 'i18n', 'make-pot', '.', out, '--slug=flareo', '--domain=flareo', '--skip-audit', '--exclude=build/admin/admin.css', '--headers={"Report-Msgid-Bugs-To":"https://github.com/analogwp/flareo/issues"}' ], { cwd: tmp, encoding: 'utf8' } );
 	if ( pot.status !== 0 ) {
 		process.stderr.write( pot.stderr );
 		process.exit( 1 );

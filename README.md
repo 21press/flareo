@@ -2,7 +2,7 @@
 
 A chat box for WordPress. Visitors ask a question and get an answer from an AI that reads only your own content: the post types you choose and a knowledge base you write. When the answer isn't there, or the visitor wants a person, they send a message to your team by email.
 
-Free and open source (GPL-2.0-or-later). Made by [21press](https://21press.com). Flareo AI starts from [Sigma](https://github.com/21press/sigma) 0.2.5 (commit `8f62b45`); the confetti plugin Flareo 0.5.0 lives on in this repository's git history.
+Free and open source (GPL-2.0-or-later). Made by [AnalogWP](https://analogwp.com/). The confetti plugin Flareo 0.5.0 lives on in this repository's git history.
 
 > **Release candidate.** 1.0.0-rc.2 isn't on WordPress.org yet; the WordPress.org listing still serves Flareo 0.5.0.
 
@@ -23,10 +23,8 @@ Free and open source (GPL-2.0-or-later). Made by [21press](https://21press.com).
 Requires WordPress 6.9 or later and PHP 8.2 or later with the sodium extension.
 
 1. Once released, install **Flareo AI** from WordPress.org (Plugins → Add New Plugin). Until then, build the zip from source (`npm run package`, see [CONTRIBUTING.md](CONTRIBUTING.md)) and upload it under **Plugins → Add New Plugin → Upload Plugin**. GitHub's "Source code" zip has no built files.
-2. **Activate.** A screen offers to share usage data with 21Press through Freemius; **Skip** sends nothing.
+2. **Activate.** A screen offers to share usage data with AnalogWP through Freemius; **Skip** sends nothing.
 3. Open **Flareo AI → Settings**.
-
-Flareo AI doesn't read or migrate Sigma's or Delta Assistant's data: it starts fresh.
 
 ## Set up
 
@@ -132,13 +130,11 @@ The full list, with each service's terms and privacy policy, is in `readme.txt` 
 | `P21_FLAREO_TURNSTILE_SECRET` | The Turnstile secret key. |
 | `P21_FLAREO_DISABLED` | Switches the chat box off, whatever Settings says. |
 
-Sigma's `SIGMA_*` and Delta Assistant's `DELTA_ASSISTANT_*` names are not read.
-
 **Filters** start with `p21_flareo_`, for example `p21_flareo_client_ip` (the visitor IP behind another proxy), `p21_flareo_rate_limits`, `p21_flareo_models`, `p21_flareo_rules` and `p21_flareo_instructions`.
 
 **Storage:** options `p21_flareo_*`, tables `{prefix}p21_flareo_*`, the post type `p21_flareo_entry`, REST namespace `p21-flareo/v1`.
 
-**Security:** report vulnerabilities privately to hello@21press.com; see [SECURITY.md](SECURITY.md).
+**Security:** report vulnerabilities privately to hello@analogwp.com; see [SECURITY.md](SECURITY.md).
 
 **Translations.** The text domain is `flareo`; the template is `languages/flareo.pot`. Strings in the admin screens load through WordPress's script translations, and the chat box gets its strings from the plugin in the site's language.
 
@@ -166,4 +162,4 @@ Yes. The chat box's script and data are the same for every visitor; each chat ta
 Turn on **Chat box → Data and privacy → On delete**, then delete the plugin. Otherwise deleting keeps your chats and settings (but always removes the saved keys).
 
 **Something's wrong. Where do I report it?**
-[Open an issue](https://github.com/21press/flareo/issues). For security problems, use the repository's **Security** tab ("Report a vulnerability") instead.
+[Open an issue](https://github.com/analogwp/flareo/issues). For security problems, use the repository's **Security** tab ("Report a vulnerability") instead.

@@ -75,7 +75,7 @@ $flareo_overrides = array_filter(
 );
 add_filter( 'option_' . Settings::OPTION, static fn( $value ) => array_merge( is_array( $value ) ? $value : array(), $flareo_overrides ) );
 // The product the questions and knowledge fixtures name (product=…, default "Acme"), not the
-// local site's title: import the docs with rename=Delta:Acme so the corpus names it too.
+// local site's title: import the docs with rename=Old:Acme so the corpus names it too.
 $flareo_product = '' !== $flareo_opts['product'] ? (string) $flareo_opts['product'] : 'Acme';
 add_filter( 'p21_flareo_product_name', static fn(): string => $flareo_product );
 // No rate limits during the run.
