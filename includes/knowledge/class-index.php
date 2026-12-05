@@ -55,6 +55,14 @@ final class Index {
 	/** Knowledge entries block, cached by knowledge revision (autoload no). */
 	public const KB_OPTION = 'p21_flareo_kb_block';
 
+	/**
+	 * Largest corpus (rules + knowledge + every doc, in tokens) answered in whole mode (D6). Measured
+	 * with Claude Haiku 5.5: docs 27/30, 27/30 and 26/30 at about 40k tokens (36 docs), 27/35 at about
+	 * 85k (59 docs): with many docs in one prompt the model cites the wrong doc number. Above it, auto
+	 * uses hybrid or keyword retrieval, and the admin cannot force whole mode.
+	 */
+	public const WHOLE_MAX_TOKENS = 40000;
+
 	/** Full vector scan up to this many chunks; above it, FULLTEXT prefilter → vector rerank (PLAN §6). */
 	public const SCAN_CEILING = 3000;
 
@@ -411,14 +419,31 @@ final class Index {
 	}
 
 	/**
-	 * Whether rules + knowledge + every doc fit the context budget (Sigma's whole-corpus mode, §7.4).
-	 * The exact count leaves 2,000 tokens for the chat; the estimate leaves 3,000.
+	 * Whether whole mode may answer from this index: rules + knowledge + every doc fit the context
+	 * budget (the exact count leaves 2,000 tokens for the chat, the estimate 3,000; §7.4) and stay
+	 * within WHOLE_MAX_TOKENS (D6).
 	 *
 	 * @param array<string, mixed> $meta Index meta.
 	 */
 	public static function fits( array $meta ): bool {
 		$used = isset( $meta['tokens_exact'] ) && is_int( $meta['tokens_exact'] ) ? $meta['tokens_exact'] + 2000 : (int) ( $meta['tokens'] ?? 0 ) + 3000;
-		return $used <= (int) Settings::get( 'context_budget' );
+		return $used <= (int) Settings::get( 'context_budget' ) && self::corpus_tokens( $meta ) <= self::WHOLE_MAX_TOKENS;
+	}
+
+	/**
+	 * The whole corpus in tokens: the exact count when there is one, else the estimate.
+	 *
+	 * @param array<string, mixed> $meta Index meta.
+	 */
+	public static function corpus_tokens( array $meta ): int {
+		return isset( $meta['tokens_exact'] ) && is_int( $meta['tokens_exact'] ) ? $meta['tokens_exact'] : (int) ( $meta['tokens'] ?? 0 );
+	}
+
+	/**
+	 * Whether the admin may choose whole mode now (D6; the setting screen greys it out otherwise).
+	 */
+	public static function whole_allowed(): bool {
+		return self::fits( self::meta() );
 	}
 
 	/**
@@ -461,13 +486,22 @@ final class Index {
 				'reason' => 'no_sources',
 			);
 		}
-		if ( 'whole' === $forced ) {
+		$fits = self::fits( $meta ); // Live, so a new limit or budget applies before the next rebuild.
+		if ( 'whole' === $forced && $fits ) {
 			return array(
 				'mode'   => 'whole',
 				'reason' => 'forced_whole',
 			);
 		}
-		if ( 'keyword' !== $forced && ! empty( $meta['whole'] ) ) {
+		if ( 'whole' === $forced ) {
+			// D6: whole mode is refused above WHOLE_MAX_TOKENS even when the setting asks for it.
+			$counts = self::counts();
+			return array(
+				'mode'   => Embeddings::current() && $counts['embedded'] >= $counts['chunks'] ? 'hybrid' : 'keyword',
+				'reason' => 'whole_too_large',
+			);
+		}
+		if ( 'keyword' !== $forced && $fits ) {
 			return array(
 				'mode'   => 'whole',
 				'reason' => 'fits_context',
@@ -566,7 +600,9 @@ final class Index {
 			'dims'                => $embedder ? $embedder->dims() : 0,
 			'embed_error'         => (string) ( $meta['embed_error'] ?? '' ),
 			'fulltext'            => Schema::has_fulltext(),
-			'whole_corpus_tokens' => isset( $meta['tokens_exact'] ) && is_int( $meta['tokens_exact'] ) ? $meta['tokens_exact'] : (int) ( $meta['tokens'] ?? 0 ),
+			'whole_corpus_tokens' => self::corpus_tokens( $meta ),
+			'whole_max_tokens'    => self::WHOLE_MAX_TOKENS,
+			'whole_allowed'       => self::fits( $meta ),
 			'tokens_exact'        => isset( $meta['tokens_exact'] ) && is_int( $meta['tokens_exact'] ),
 			'context_budget'      => (int) Settings::get( 'context_budget' ),
 		);

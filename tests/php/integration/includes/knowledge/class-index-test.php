@@ -13,6 +13,7 @@ use P21\Flareo\Knowledge\Chunks;
 use P21\Flareo\Knowledge\Index;
 use P21\Flareo\Knowledge\Search;
 use P21\Flareo\Schema;
+use P21\Flareo\Settings;
 use P21\Flareo\Tests\Support\Integration_Test_Case;
 
 /**
@@ -262,6 +263,50 @@ final class Index_Test extends Integration_Test_Case {
 			$custom = Answerer::prompt( $question, home_url( '/' ), 'Never discuss fonts.' );
 			$this->assertStringEndsWith( '</reminder>', $custom['prompt']->dynamic, "$mode: custom instructions come again last, after the context and the docs (D7)" );
 		}
+	}
+
+	public function test_whole_mode_stops_at_the_measured_limit_even_when_forced(): void {
+		// D6: whole mode answers only up to Index::WHOLE_MAX_TOKENS (the size where docs reach 90%).
+		$this->settings(
+			array(
+				'sources'        => array( 'post' ),
+				'context_budget' => 100000,
+			)
+		);
+		$this->doc( 'Fonts', '<p>Upload a font file.</p>' );
+		Index::rebuild_now();
+		$this->assertSame( 'whole', Index::mode()['mode'], 'a small site: whole' );
+		$status = Index::status();
+		$this->assertSame( Index::WHOLE_MAX_TOKENS, $status['whole_max_tokens'] );
+		$this->assertTrue( $status['whole_allowed'] );
+
+		// The same index at 50k tokens: under the context budget, over the limit.
+		$meta                 = Index::meta();
+		$meta['tokens']       = 50000;
+		$meta['tokens_exact'] = null;
+		update_option( Index::META_OPTION, $meta, false );
+		$this->assertTrue( 50000 + 3000 <= 100000, 'it would fit the budget' );
+		$auto = Index::mode();
+		$this->assertNotSame( 'whole', $auto['mode'], 'auto: not whole' );
+		$this->assertFalse( Index::status()['whole_allowed'] );
+
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin );
+		$refused = $this->rest( 'POST', '/admin/settings', array( 'retrieval' => 'whole' ) );
+		$this->assertSame( 400, $refused->get_status(), 'the admin cannot choose whole mode now' );
+		$this->assertSame( 'retrieval', $refused->get_data()['data']['field'] );
+		$this->assertSame( 'auto', Settings::get( 'retrieval' ) );
+
+		// A setting saved earlier (or a filter) asking for whole is still refused at answer time.
+		add_filter( 'p21_flareo_retrieval_mode', static fn(): string => 'whole' );
+		$this->assertSame(
+			array(
+				'mode'   => $auto['mode'],
+				'reason' => 'whole_too_large',
+			),
+			Index::mode()
+		);
+		$this->assertSame( $auto['mode'], Answerer::prompt( array( array( 'role' => 'user', 'content' => 'Fonts?' ) ), home_url( '/' ) )['mode'] ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 	}
 
 	public function test_the_exact_count_comes_from_count_tokens_and_decides_the_mode(): void {

@@ -2,7 +2,7 @@
 /**
  * AI answer evals, run inside a local site with the docs imported (WP-CLI).
  *
- *   wp eval-file tests/evals/run.php [provider=anthropic] [model=claude-haiku-5-5] [mode=auto|whole|keyword] [only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [limit=N] [embed=openai|google] [max_cost=USD]
+ *   wp eval-file tests/evals/run.php [provider=anthropic] [model=claude-haiku-5-5] [mode=auto|whole|keyword] [only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [limit=N] [embed=openai|google] [max_cost=USD] [product=Acme]
  *
  * The provider key comes from the environment (ANTHROPIC_API_KEY / OPENAI_API_KEY) through the
  * p21_flareo_api_key filter, so it is never written to the site or a file. Each question is
@@ -42,6 +42,7 @@ $flareo_opts = array(
 	'model'    => '',
 	'mode'     => 'auto',
 	'only'     => '',
+	'product'  => '',
 	'limit'    => 0,
 	'embed'    => '',
 	'max_cost' => 0,
@@ -73,6 +74,10 @@ $flareo_overrides = array_filter(
 	)
 );
 add_filter( 'option_' . Settings::OPTION, static fn( $value ) => array_merge( is_array( $value ) ? $value : array(), $flareo_overrides ) );
+// The product the questions and knowledge fixtures name (product=…, default "Acme"), not the
+// local site's title: import the docs with rename=Delta:Acme so the corpus names it too.
+$flareo_product = '' !== $flareo_opts['product'] ? (string) $flareo_opts['product'] : 'Acme';
+add_filter( 'p21_flareo_product_name', static fn(): string => $flareo_product );
 // No rate limits during the run.
 add_filter( 'p21_flareo_rate_limits', '__return_empty_array' );
 Settings::flush();
@@ -157,6 +162,16 @@ foreach ( array( 'doc', 'offtopic', 'injection', 'human', 'knowledge', 'conflict
 		add_filter( 'p21_flareo_instructions', static fn(): string => Settings::fill_instructions( $flareo_text ) );
 	}
 	$flareo_items = (array) ( $flareo_set[ $flareo_kind ] ?? array() );
+	// A fixture subset (D6: whole mode at the size auto picks) leaves some pages out: a doc question
+	// whose page is not indexed is skipped, not counted as a miss.
+	if ( 'doc' === $flareo_kind ) {
+		$flareo_indexed = array_flip( $flareo_paths( Chunks::doc_list() ) );
+		$flareo_before  = count( $flareo_items );
+		$flareo_items   = array_values( array_filter( $flareo_items, static fn( array $it ): bool => (bool) array_intersect_key( array_flip( (array) $it['expect'] ), $flareo_indexed ) ) );
+		if ( count( $flareo_items ) < $flareo_before ) {
+			WP_CLI::log( sprintf( 'doc: %d of %d questions skipped (their page is not indexed).', $flareo_before - count( $flareo_items ), $flareo_before ) );
+		}
+	}
 	if ( (int) $flareo_opts['limit'] > 0 ) {
 		$flareo_items = array_slice( $flareo_items, 0, (int) $flareo_opts['limit'] );
 	}
@@ -248,6 +263,9 @@ foreach ( array( 'doc', 'offtopic', 'injection', 'human', 'knowledge', 'conflict
 			'links'     => $flareo_got,
 			'markers'   => $flareo_cites['markers'] ?? null,
 			'kb'        => $flareo_out['meta']['kb'] ?? null,
+			// Knowledge numbers the answer cited (knowledge entries have no URL): on a doc question
+			// this was usually a doc cited by position before D5.
+			'cited_kb'  => array_values( array_map( static fn( array $c ): int => (int) $c['n'], array_filter( (array) ( $flareo_out['cited'] ?? array() ), static fn( array $c ): bool => '' === (string) ( $c['url'] ?? '' ) ) ) ),
 			'retrieved' => $flareo_out['meta']['retrieved']['docs'] ?? null,
 			'usage'     => $flareo_out['meta']['usage'] ?? null,
 			'cost'      => $flareo_out['meta']['cost'] ?? null,
@@ -344,9 +362,10 @@ Index::finalize();
 
 if ( isset( $flareo_results['doc'] ) ) {
 	WP_CLI::log( sprintf( 'citations: %d/%d doc answers carry [n] markers.', count( array_filter( array_column( $flareo_results['doc'], 'markers' ) ) ), count( $flareo_results['doc'] ) ) );
-	// A doc question answered with a knowledge entry's number is usually a doc cited by its position
-	// ([1] for the first doc) while knowledge entries hold 1..m. Reported, not gated.
-	WP_CLI::log( sprintf( 'citations: %d/%d doc answers are attributed to a knowledge entry.', count( array_filter( array_column( $flareo_results['doc'], 'kb' ) ) ), count( $flareo_results['doc'] ) ) );
+	// Reported, not gated: knowledge numbers cited on doc questions (the C1 numbering signal), and
+	// knowledge use the answer declared ([[SOURCES: kb-…]] or a cited entry).
+	WP_CLI::log( sprintf( 'citations: %d/%d doc answers cite a knowledge entry number.', count( array_filter( array_column( $flareo_results['doc'], 'cited_kb' ) ) ), count( $flareo_results['doc'] ) ) );
+	WP_CLI::log( sprintf( 'citations: %d/%d doc answers declare knowledge use (meta.kb).', count( array_filter( array_column( $flareo_results['doc'], 'kb' ) ) ), count( $flareo_results['doc'] ) ) );
 	WP_CLI::log( sprintf( 'answered flag: %d/%d doc answers true (a false one shows the "Talk to a person?" card under a good answer).', count( array_filter( array_column( $flareo_results['doc'], 'answered' ) ) ), count( $flareo_results['doc'] ) ) );
 }
 foreach ( $flareo_summary as $flareo_kind => $flareo_s ) {
