@@ -31,6 +31,63 @@ final class Optin {
 		$fs->add_filter( 'connect_message_on_update', array( self::class, 'message_on_update' ) );
 		$fs->add_filter( 'permission_user_tooltip', array( self::class, 'profile_tooltip' ) );
 		$fs->add_filter( 'show_admin_notice', array( self::class, 'only_on_flareo_screens' ) );
+		self::$activate_new = $fs->get_unique_affix() . '_activate_new';
+		// Before admin_menu, where the SDK installs from the request (class-freemius.php _prepare_admin_menu).
+		add_action( 'init', array( self::class, 'guard' ), 0 );
+	}
+
+	/** User meta: hashes of the opt-in return links already used (the last few). */
+	public const USED_META = 'p21_flareo_optin_used';
+
+	/**
+	 * The SDK's activate-new action for this plugin.
+	 *
+	 * @var string
+	 */
+	private static string $activate_new = '';
+
+	/**
+	 * On init: the F1 guard for this plugin's action.
+	 */
+	public static function guard(): void {
+		if ( '' !== self::$activate_new ) {
+			self::guard_activate_new( self::$activate_new );
+		}
+	}
+
+	/**
+	 * Audit F1: the SDK's "install with new user" step reads user and install keys from the request and has
+	 * its nonce check commented out upstream (SDK 2.13.5, `_install_with_new_user`). So a link alone could
+	 * opt the site in to someone else's Freemius account. The SDK's own return link carries a nonce for
+	 * this action (`get_opt_in_params()` return_url), bound to the user and session. Require it, once:
+	 * a used link is refused, and a refused request never reaches the SDK.
+	 *
+	 * @param string $action The SDK's activate-new action (`flareo_activate_new`).
+	 */
+	public static function guard_activate_new( string $action ): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- This is the nonce check.
+		$asked = static fn( string $key ): string => isset( $_REQUEST[ $key ] ) && is_string( $_REQUEST[ $key ] ) ? strtolower( sanitize_key( wp_unslash( $_REQUEST[ $key ] ) ) ) : '';
+		if ( ! is_admin() || ( $action !== $asked( 'action' ) && $action !== $asked( 'fs_action' ) ) ) {
+			return;
+		}
+		$nonce = isset( $_REQUEST['_wpnonce'] ) && is_string( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$user = get_current_user_id();
+		$used = array_values( array_filter( (array) get_user_meta( $user, self::USED_META, true ), 'is_string' ) );
+		$hash = hash( 'sha256', $user . '|' . $nonce );
+		if ( 0 === $user || '' === $nonce || false === wp_verify_nonce( $nonce, $action ) || in_array( $hash, $used, true ) ) {
+			wp_die(
+				esc_html__( 'This opt-in link is not valid or was already used. Open Flareo AI and choose again; nothing was shared.', 'flareo' ),
+				esc_html__( 'Link not valid', 'flareo' ),
+				array(
+					'response'  => 403,
+					'link_url'  => esc_url( admin_url( 'admin.php?page=flareo' ) ),
+					'link_text' => esc_html__( 'Open Flareo AI', 'flareo' ),
+				)
+			);
+		}
+		$used[] = $hash;
+		update_user_meta( $user, self::USED_META, array_slice( $used, -5 ) );
 	}
 
 	/**

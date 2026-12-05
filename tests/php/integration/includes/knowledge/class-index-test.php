@@ -454,6 +454,51 @@ final class Index_Test extends Integration_Test_Case {
 		}
 	}
 
+	/**
+	 * Audit N1: above the scan ceiling a visitor's short or made-up word no longer makes BM25 read every
+	 * chunk; it ranks FULLTEXT hits for the longer words plus chunks with a title word starting with a term.
+	 */
+	public function test_a_large_site_falls_back_to_a_bounded_bm25_not_a_full_scan(): void {
+		global $wpdb;
+		remove_all_filters( 'p21_flareo_keyword_engine' );
+		$this->assertSame( 'fulltext', Search::engine() );
+		$table = Schema::chunks();
+		$now   = gmdate( 'Y-m-d H:i:s' );
+		for ( $batch = 0; $batch < 31; $batch++ ) {
+			$values = array();
+			for ( $i = 0; $i < 100; $i++ ) {
+				$values[] = $wpdb->prepare( "('post', %d, 'post', 0, '', 'Filler page', '', 'plain words here', 3, '', %s)", 800000 + $batch * 100 + $i, $now );
+			}
+			$wpdb->query( "INSERT INTO {$table} (source_type, source_id, post_type, idx, url, title, heading, content, tokens, hash, indexed_at) VALUES " . implode( ',', $values ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+		}
+		Chunks::replace( 'post', 990021, array( self::row( 'AI tools', '', 'Use AI to draft replies.' ) ) );
+		$this->assertGreaterThan( \P21\Flareo\Knowledge\Index::SCAN_CEILING, Chunks::counts()['chunks'] );
+
+		$scans = array();
+		$log   = static function ( string $sql ) use ( &$scans, $table ): string {
+			if ( str_starts_with( ltrim( $sql ), 'SELECT id, title, heading, content FROM ' . $table ) ) {
+				$scans[] = $sql;
+			}
+			return $sql;
+		};
+		add_filter( 'query', $log );
+		try {
+			$ranked = Search::keyword( 'AI?', 10 );
+			$this->assertSame( 'short_terms', Search::$last['fallback'] ?? '' );
+			$this->assertTrue( Search::$last['fallback_bounded'] ?? false );
+			$this->assertSame( 'AI tools', Chunks::get( array( (int) array_key_first( $ranked ) ) )[ (int) array_key_first( $ranked ) ]['title'] ?? '', 'the title match is still found' );
+			$this->assertSame( array(), Search::keyword( 'zqxv', 10 ), 'a made-up word' );
+			$this->assertSame( 'no_rows', Search::$last['fallback'] ?? '' );
+			$this->assertTrue( Search::$last['fallback_bounded'] ?? false );
+		} finally {
+			remove_filter( 'query', $log );
+		}
+		$this->assertNotEmpty( $scans, 'BM25 ran on the candidates' );
+		foreach ( $scans as $sql ) {
+			$this->assertStringContainsString( ' AND id IN (', $sql, 'never a scan of the whole table' );
+		}
+	}
+
 	public function test_the_vector_scan_of_3000_chunks_at_512_dims_stays_under_16_mb(): void {
 		global $wpdb;
 		$table = Schema::chunks();

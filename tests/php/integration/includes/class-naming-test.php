@@ -142,6 +142,50 @@ final class Naming_Test extends Integration_Test_Case {
 		}
 	}
 
+	/**
+	 * Audit F1: a link alone must not run the SDK's "install with new user" step (its nonce check is
+	 * commented out upstream). The SDK's own return link carries a nonce for the action; it is required,
+	 * bound to the user, and works once.
+	 */
+	public function test_the_opt_in_return_link_needs_this_users_nonce_once(): void {
+		$action = p21_flareo_fs()->get_unique_affix() . '_activate_new';
+		$this->assertSame( 'flareo_activate_new', $action );
+		$this->assertSame( 0, has_action( 'init', array( \P21\Flareo\Admin\Optin::class, 'guard' ) ), 'on init, before admin_menu where the SDK installs' );
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$other = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin );
+		set_current_screen( 'dashboard' );
+		$saved = $_REQUEST;
+		$dies  = static function ( array $request ) use ( $action ): bool {
+			$_REQUEST = $request; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			try {
+				\P21\Flareo\Admin\Optin::guard_activate_new( $action );
+				return false;
+			} catch ( \WPDieException $e ) {
+				return true;
+			}
+		};
+		try {
+			$keys = array( 'user_id' => '1', 'user_public_key' => 'pk_x', 'user_secret_key' => 'sk_x', 'install_id' => '2', 'install_public_key' => 'pk_y', 'install_secret_key' => 'sk_y' );
+			$this->assertTrue( $dies( array( 'fs_action' => $action ) + $keys ), 'the audit\'s forged link: no nonce' );
+			$this->assertTrue( $dies( array( 'action' => $action, '_wpnonce' => 'abc123' ) + $keys ), 'a made-up nonce, through ?action= too' );
+			$this->assertFalse( $dies( array( 'fs_action' => 'flareo_skip_activation' ) ), 'other SDK actions are not touched' );
+
+			wp_set_current_user( $other );
+			$theirs = wp_create_nonce( $action );
+			wp_set_current_user( $admin );
+			$this->assertTrue( $dies( array( 'fs_action' => $action, '_wpnonce' => $theirs ) + $keys ), 'another user\'s link' );
+
+			$nonce = wp_create_nonce( $action );
+			$this->assertFalse( $dies( array( 'fs_action' => $action, '_wpnonce' => $nonce ) + $keys ), 'the SDK\'s own return link (get_opt_in_params return_url) goes through' );
+			$this->assertTrue( $dies( array( 'fs_action' => $action, '_wpnonce' => $nonce ) + $keys ), 'once' );
+			$this->assertStringContainsString( '_wpnonce=', (string) p21_flareo_fs()->get_opt_in_params()['return_url'], 'the SDK puts the nonce in its return link' );
+		} finally {
+			$_REQUEST = $saved; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			set_current_screen( 'front' );
+		}
+	}
+
 	public function test_freemius_notices_show_only_on_flareo_screens(): void {
 		$fs      = p21_flareo_fs();
 		$notices = \FS_Admin_Notices::instance( 'flareo', 'Flareo AI', $fs->get_unique_affix() );

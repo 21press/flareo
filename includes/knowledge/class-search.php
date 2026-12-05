@@ -56,11 +56,14 @@ final class Search {
 			'mode'    => $mode,
 			'keyword' => self::engine(),
 		);
-		$keyword    = self::keyword( $query, self::TOP_K );
+		$embedder   = 'hybrid' === $mode ? Embeddings::current() : null;
+		$large      = $embedder && Chunks::counts()['chunks'] > Index::SCAN_CEILING;
+		// N1: a large hybrid site ranks keywords once, for the prefilter, and keeps its top TOP_K.
+		$prefilter = $large ? self::keyword( $query, self::PREFILTER ) : null;
+		$keyword   = null !== $prefilter ? array_slice( $prefilter, 0, self::TOP_K, true ) : self::keyword( $query, self::TOP_K );
 		if ( 'hybrid' !== $mode ) {
 			return $keyword;
 		}
-		$embedder = Embeddings::current();
 		if ( ! $embedder ) {
 			self::$last['mode'] = 'keyword';
 			return $keyword;
@@ -73,10 +76,9 @@ final class Search {
 		}
 		Embeddings::record_usage( $embedder, $out['usage'] );
 		$vector = Vectors::normalize( $out['vectors'][0] );
-		$total  = Chunks::counts()['chunks'];
 		$only   = null;
-		if ( $total > Index::SCAN_CEILING ) {
-			$only                    = array_keys( self::keyword( $query, self::PREFILTER ) );
+		if ( null !== $prefilter ) {
+			$only                    = array_keys( $prefilter );
 			self::$last['prefilter'] = count( $only );
 		}
 		$semantic = self::vector( $vector, $embedder->embed_model(), $embedder->dims(), self::TOP_K, $only );
@@ -91,7 +93,7 @@ final class Search {
 	 * @return array<int, float> Score by chunk id, best first.
 	 */
 	public static function keyword( string $query, int $limit ): array {
-		unset( self::$last['fallback'] );
+		unset( self::$last['fallback'], self::$last['fallback_bounded'] );
 		$words = self::fulltext_words( $query );
 		if ( '' === $words ) {
 			return array();
@@ -100,14 +102,23 @@ final class Search {
 			// D1: InnoDB FULLTEXT skips words under 3 characters (innodb_ft_min_token_size), so in
 			// "Can I add JS?" or "AI?" the word that matters is lost. Such a question, and one
 			// FULLTEXT finds nothing for, goes to BM25 instead (this question only).
-			if ( ! self::has_short_term( $query ) ) {
+			$short = self::has_short_term( $query );
+			if ( ! $short ) {
 				$hits = Chunks::fulltext( $words, $limit );
 				if ( $hits ) {
 					return $hits;
 				}
-				self::$last['fallback'] = 'no_rows';
-			} else {
-				self::$last['fallback'] = 'short_terms';
+			}
+			self::$last['fallback'] = $short ? 'short_terms' : 'no_rows';
+			// N1: BM25 reads every chunk in PHP, and the visitor chooses when (a 1–2 letter word, a
+			// made-up word). Above the scan ceiling it ranks only a bounded candidate set: FULLTEXT on
+			// the 3+ letter words, plus chunks whose title has a word starting with any term.
+			if ( Chunks::counts()['chunks'] > Index::SCAN_CEILING ) {
+				self::$last['fallback_bounded'] = true;
+				$terms                          = array_values( array_unique( Retriever::terms( $query ) ) );
+				$long                           = implode( ' ', array_filter( explode( ' ', $words ), static fn( string $w ): bool => mb_strlen( $w ) >= self::FULLTEXT_MIN ) );
+				$ids                            = array_merge( $short && '' !== $long ? array_keys( Chunks::fulltext( $long, self::PREFILTER ) ) : array(), Chunks::title_prefix( $terms, self::PREFILTER ) );
+				return $ids ? self::bm25( $query, $limit, $ids ) : array();
 			}
 		}
 		return self::bm25( $query, $limit );
@@ -170,11 +181,12 @@ final class Search {
 	 * BM25 in PHP (title ×3, heading ×2), one keyset pass: per chunk only the query terms' weighted
 	 * frequencies and the length are kept. The fallback when the server has no InnoDB FULLTEXT.
 	 *
-	 * @param string $query Question.
-	 * @param int    $limit Max results.
+	 * @param string     $query Question.
+	 * @param int        $limit Max results.
+	 * @param int[]|null $only  Only these chunk ids (N1: a large site's bounded fallback), or null for all.
 	 * @return array<int, float>
 	 */
-	public static function bm25( string $query, int $limit ): array {
+	public static function bm25( string $query, int $limit, ?array $only = null ): array {
 		$terms = array_values( array_unique( Retriever::terms( $query ) ) );
 		if ( ! $terms ) {
 			return array();
@@ -212,7 +224,9 @@ final class Search {
 				}
 			},
 			'id, title, heading, content',
-			self::SCAN_BATCH
+			self::SCAN_BATCH,
+			array(),
+			$only
 		);
 		if ( ! $hits ) {
 			return array();
