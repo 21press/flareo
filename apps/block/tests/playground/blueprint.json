@@ -1,0 +1,11 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"login": true,
+	"steps": [
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/flareo-block-test.php",
+			"data": "<?php\n// Test fixture only (apps/block/tests): registers build/block the way the plugin does (rest-v1 §1.6).\nadd_action( 'init', function () { register_block_type( WP_PLUGIN_DIR . '/flareo/build/block' ); } );\n"
+		}
+	]
+}
