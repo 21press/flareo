@@ -580,6 +580,7 @@ final class Index {
 		$embedder = Embeddings::current();
 		$rebuild  = get_option( self::REBUILD_OPTION );
 		$pending  = self::pending_count();
+		$kb       = self::knowledge();
 		return array(
 			'mode'                => $mode['mode'],
 			'reason'              => $mode['reason'],
@@ -603,6 +604,17 @@ final class Index {
 			'whole_corpus_tokens' => self::corpus_tokens( $meta ),
 			'whole_max_tokens'    => self::WHOLE_MAX_TOKENS,
 			'whole_allowed'       => self::fits( $meta ),
+			// D11: active knowledge entries that did not fit half the context budget (oldest first
+			// are kept, for the prompt cache), so the admin can see what the AI does not read.
+			'kb_left_out'         => array_map(
+				static fn( int $id ): array => array(
+					'id'    => $id,
+					'title' => get_the_title( $id ),
+				),
+				array_map( 'intval', $kb['left_out'] )
+			),
+			'kb_tokens'           => (int) $kb['tokens'],
+			'kb_budget'           => (int) $kb['budget'],
 			'tokens_exact'        => isset( $meta['tokens_exact'] ) && is_int( $meta['tokens_exact'] ),
 			'context_budget'      => (int) Settings::get( 'context_budget' ),
 		);
@@ -612,19 +624,21 @@ final class Index {
 	 * Active knowledge entries as the prompt block, oldest first, as long as they fit in half the
 	 * context budget (§7.6). Cached per knowledge revision, so a change is seen by the next answer.
 	 *
-	 * @return array{text: string, entries: list<array{id: int, title: string, chars: int}>, left_out: list<int>}
+	 * @return array{text: string, entries: list<array{id: int, title: string, chars: int}>, left_out: list<int>, tokens: int, budget: int}
 	 */
 	public static function knowledge(): array {
 		$rev    = Knowledge_Base::revision();
 		$cached = get_option( self::KB_OPTION );
-		if ( is_array( $cached ) && ( $cached['rev'] ?? null ) === $rev && isset( $cached['text'] ) ) {
+		$budget = (int) floor( (int) Settings::get( 'context_budget' ) / 2 );
+		if ( is_array( $cached ) && ( $cached['rev'] ?? null ) === $rev && ( $cached['budget'] ?? null ) === $budget && isset( $cached['text'] ) ) {
 			return array(
 				'text'     => (string) $cached['text'],
 				'entries'  => (array) $cached['entries'],
 				'left_out' => (array) $cached['left_out'],
+				'tokens'   => (int) ( $cached['tokens'] ?? 0 ),
+				'budget'   => $budget,
 			);
 		}
-		$budget  = (int) floor( (int) Settings::get( 'context_budget' ) / 2 );
 		$used    = 0;
 		$entries = array();
 		$left    = array();
@@ -658,6 +672,8 @@ final class Index {
 				$entries
 			),
 			'left_out' => $left,
+			'tokens'   => $used,
+			'budget'   => $budget,
 		);
 		update_option( self::KB_OPTION, $out, false );
 		unset( $out['rev'] );

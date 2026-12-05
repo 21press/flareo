@@ -69,6 +69,33 @@ final class Knowledge_Freshness_Test extends Integration_Test_Case {
 		$this->assertStringContainsString( 'Monday to Saturday', self::next_prompt(), 'edited: the new text at once' );
 	}
 
+	public function test_entries_over_half_the_budget_are_reported_to_the_admin_oldest_kept(): void {
+		// D11: an active entry that does not fit is named in /admin/index/status, not dropped silently.
+		$this->settings( array( 'context_budget' => 1000 ) ); // Knowledge gets 500 tokens.
+		$older = Knowledge_Base::create( 'Older entry', str_repeat( 'Older words here. ', 50 ), true ); // ~320 tokens.
+		$newer = Knowledge_Base::create( 'Newer entry', str_repeat( 'Newer words here. ', 50 ), true );
+		$status = Index::status();
+		$this->assertSame( 500, $status['kb_budget'] );
+		$this->assertSame(
+			array(
+				array(
+					'id'    => $newer,
+					'title' => 'Newer entry',
+				),
+			),
+			$status['kb_left_out'],
+			'the newer one is left out: the oldest stay first, for the prompt cache'
+		);
+		$this->assertGreaterThan( 0, $status['kb_tokens'] );
+		$this->assertLessThanOrEqual( 500, $status['kb_tokens'] );
+		$this->assertStringContainsString( 'kb-' . $older . '"', Index::knowledge()['text'] );
+
+		$this->settings( array( 'context_budget' => 4000 ) );
+		$status = Index::status();
+		$this->assertSame( array(), $status['kb_left_out'], 'a bigger budget takes both at once (the cache keys on the budget)' );
+		$this->assertSame( 2000, $status['kb_budget'] );
+	}
+
 	public function test_a_cached_block_without_a_revision_is_rebuilt(): void {
 		Knowledge_Base::create( 'Returns', 'Returns within 30 days.', true );
 		update_option(
