@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { adminPage, errorText, get, post } from './api';
 import type { Conversation, Message } from './types';
+import { CitedBody } from './cites';
 import { AppNotices, LoadError, MakerCard, Icon, Notice, Shell, SkeletonRows } from './ui';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -299,8 +300,8 @@ function Transcript( { uuid }: { uuid: string } ) {
 															· { /* translators: %s: date and time. */ sprintf( __( '%s UTC', 'flareo' ), m.created_at ) }
 															{ m.sender === 'ai' && m.meta.model && ` · ${ m.meta.model }${ typeof m.meta.cost === 'number' ? ` · $${ m.meta.cost.toFixed( 4 ) }` : '' }` }
 														</span>
-														{ /* Plain text: React escapes it. Model output never goes into innerHTML. */ }
-														<div className="chat__bubble">{ m.body }</div>
+														{ /* Plain text: React escapes it. Model output never goes into innerHTML. D5: [n] → 1, 2, 3… */ }
+														<div className="chat__bubble">{ m.sender === 'ai' ? <CitedBody body={ m.body } cited={ m.meta.cited } /> : m.body }</div>
 														{ m.sender === 'ai' && Array.isArray( m.meta.kb ) && m.meta.kb.length > 0 && (
 															// §7.6: the Knowledge entries this answer used, each opening its edit drawer.
 															<span className="chat__meta chat__used">

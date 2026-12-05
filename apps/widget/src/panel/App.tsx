@@ -8,8 +8,8 @@ import { applyBrand, applyPalette } from '../color';
 import type { ChatMessage, MountContext, SiteConfig, Source } from '../types';
 import { ApiError, createApi, createPreviewApi, minutes, uuid4, type AskResult, type Session } from './api';
 import { Icon } from './icons';
-import { Markdown, linkKey, safeHref, withCites } from './markdown';
-import { citeMap } from './cite';
+import { Markdown, linkKey, safeHref, streamCites } from './markdown';
+import { byLabel, citeMap, labelCites } from './cite';
 import { OFF_KEY } from '../keys';
 import { loadTurnstile } from './turnstile';
 import * as store from './storage';
@@ -957,6 +957,8 @@ function Chat(props: {
 	voice: boolean;
 }) {
 	const { messages, busy, slow, stream, found, thinking, onNewChat, fresh, human, aiOn, lockedUntil, privacy, privacyUrl, onSend, onRetry, onHuman, voice } = props;
+	// D5: the streaming chips and the found-pages cards share one labelling (first use, then the rest).
+	const liveCites = labelCites(stream || '', citeMap(found || []), true);
 	const [count, setCount] = useState(0);
 	const bodyRef = useRef<HTMLDivElement>(null);
 	const nearBottom = useRef(true);
@@ -1009,8 +1011,8 @@ function Chat(props: {
 						<AiLabel />
 						{/* Plain text while streaming (links are validated at the end, §8.3), with [n] chips only for the found
 						    pages (A4); a marker still arriving is held back. The final message re-renders with sources ∪ cited. */}
-						<div class="flareo-msg__body flareo-stream__text">{withCites(stream, 's', citeMap(found || []), true)}</div>
-						{found?.length ? <Sources items={found} pending /> : null}
+						<div class="flareo-msg__body flareo-stream__text">{streamCites(stream, liveCites)}</div>
+						{found?.length ? <Sources items={byLabel(found, liveCites)} pending /> : null}
 					</div>
 				) : busy ? (
 					<div class="flareo-msg flareo-msg--ai" aria-hidden="true">
@@ -1165,8 +1167,9 @@ function Message(props: {
 	const links = (m.links || []).map((l) => ({ ...l, href: safeHref(l.url) })).filter((l) => l.href);
 	// A4 (ARCH C1): chips for n in sources ∪ cited, any other [n] stripped; cards = the cited ones, else the found pages,
 	// else (an answer without sources) the doc-link chips from `links`, kept for 1.0.
-	const cards = m.cites?.length ? m.cites : m.sources || [];
-	const cites = m.sender === 'ai' && !m.intro ? citeMap(m.sources, m.cites) : undefined;
+	// D5: chips and cards show 1, 2, 3… in first-use order; n stays the key.
+	const cites = m.sender === 'ai' && !m.intro ? labelCites(m.body, citeMap(m.sources, m.cites)) : undefined;
+	const cards = byLabel(m.cites?.length ? m.cites : m.sources || [], cites || new Map());
 	// §10b: a link in the text is clickable only if the server listed it (links or a source), or it's on the site's own host.
 	const listed = [...links.map((l) => l.href!), ...[...(cites?.values() || [])].map((c) => (c.url && safeHref(c.url)) || '').filter(Boolean)];
 	const scope = { allowed: new Set(listed.map(linkKey)), host: siteHost };
@@ -1232,7 +1235,7 @@ function Sources({ items, pending }: { items: Source[]; pending?: boolean }) {
 					const href = s.url ? safeHref(s.url) : null;
 					const inner = (
 						<>
-							<span class="flareo-src__n">{s.n}</span>
+							<span class="flareo-src__n">{s.label ?? s.n}</span>
 							<span class="flareo-src__tx">
 								<span class="flareo-src__t">{s.title || (href ? shortUrl(href) : '')}</span>
 								{href ? <span class="flareo-src__u">{shortUrl(href)}</span> : null}
