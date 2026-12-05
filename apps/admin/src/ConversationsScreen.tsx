@@ -395,7 +395,7 @@ function Transcript( { uuid }: { uuid: string } ) {
 
 const SENDERS: Record< Message[ 'sender' ], string > = {
 	visitor: __( 'Visitor', 'flareo' ),
-	ai: __( 'Agent', 'flareo' ),
+	ai: __( 'Chatbot', 'flareo' ),
 	agent: __( 'Support', 'flareo' ),
 	system: __( 'System', 'flareo' ),
 };

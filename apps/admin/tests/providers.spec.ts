@@ -1,4 +1,4 @@
-// Stage 1 A7: the provider screen (Settings → AI agent → Connection; rest-v1 §2, §3.4): Anthropic, OpenAI, Google
+// Stage 1 A7: the provider screen (Settings → Chatbot → Connection; rest-v1 §2, §3.4): Anthropic, OpenAI, Google
 // and the OpenAI-compatible profiles, the key by source (wp-config.php, Flareo, Connectors), the model list with
 // prices, and "Test connection". Built admin.js against dev/mock-api.ts.
 import { expect, test, type Page } from '@playwright/test';

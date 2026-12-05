@@ -45,7 +45,7 @@ export function SetupScreen( { data, s, draft, set, save, busy, error }: { data:
 						<>
 							<div className="card__heading">
 								<h3 className="card__title">{ __( 'Connect the AI', 'flareo' ) }</h3>
-								<p className="card__description">{ __( 'The agent answers visitors with your AI provider. The key stays encrypted on this site.', 'flareo' ) }</p>
+								<p className="card__description">{ __( 'The chatbot answers visitors with your AI provider. The key stays encrypted on this site.', 'flareo' ) }</p>
 							</div>
 							<div className="field">
 								<label className="field__label" htmlFor="flareo-setup-provider">
@@ -74,8 +74,8 @@ export function SetupScreen( { data, s, draft, set, save, busy, error }: { data:
 					{ step === 1 && (
 						<>
 							<div className="card__heading">
-								<h3 className="card__title">{ __( 'What should the agent answer from?', 'flareo' ) }</h3>
-								<p className="card__description">{ __( 'The agent only answers from the content you pick here.', 'flareo' ) }</p>
+								<h3 className="card__title">{ __( 'What should the chatbot answer from?', 'flareo' ) }</h3>
+								<p className="card__description">{ __( 'The chatbot answers from the content you pick here and your knowledge entries.', 'flareo' ) }</p>
 							</div>
 							<div className="field">
 								<span className="field__label">{ __( 'Sources', 'flareo' ) }</span>

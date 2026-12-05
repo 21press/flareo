@@ -11,13 +11,13 @@ const go = async ( p: Page, query: string ) => {
 
 test( 'with a translation loaded, the Settings strings change (tabs, the aside card, Instructions, the counter) @mobile', async ( { page } ) => {
 	await go( page, 'screen=settings#agent' );
-	await expect( page.getByRole( 'link', { name: 'AI agent' } ) ).toBeVisible();
+	await expect( page.getByRole( 'link', { name: 'Chatbot' } ) ).toBeVisible();
 	await expect( page.getByText( 'How the bot answers' ) ).toBeVisible();
 
 	await go( page, 'screen=settings&lang=de#agent' );
 	const tabs = page.getByRole( 'navigation', { name: 'Settings sections' } );
 	await expect( tabs.getByRole( 'link', { name: 'Chatfenster' } ) ).toBeVisible();
-	await expect( tabs.getByRole( 'link', { name: 'KI-Agent' } ) ).toBeVisible();
+	await expect( tabs.getByRole( 'link', { name: 'KI-Chatbot' } ) ).toBeVisible();
 	await expect( tabs.getByRole( 'link', { name: 'Menschlicher Support' } ) ).toBeVisible();
 	await expect( page.getByRole( 'heading', { name: 'Anweisungen' } ) ).toBeVisible();
 	await expect( page.getByText( 'So antwortet der Bot' ) ).toBeVisible();

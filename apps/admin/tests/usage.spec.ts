@@ -1,4 +1,4 @@
-// Stage 1 A7: usage (rest-v1 §3.3) in Settings → AI agent → Pricing and cost: a per-day chart for 7/30/90 days,
+// Stage 1 A7: usage (rest-v1 §3.3) in Settings → Chatbot → Pricing and cost: a per-day chart for 7/30/90 days,
 // cost or answers, the numbers as a table, by model, the empty period, and the monthly budget. dev/mock-api.ts.
 import { expect, test, type Page } from '@playwright/test';
 

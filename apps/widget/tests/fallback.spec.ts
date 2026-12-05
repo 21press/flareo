@@ -144,11 +144,11 @@ test('blocked: "This question can\'t be answered here." without Try again @mobil
 	await expect(input(page)).toBeEnabled();
 });
 
-test('budget_reached: the assistant-unavailable card with Email the team; no lock until next month @mobile', async ({ page }) => {
+test('budget_reached: the chatbot-unavailable card with Email the team; no lock until next month @mobile', async ({ page }) => {
 	await openChat(page, sc('budget'));
 	await ask(page, 'budgetout question');
 	const card = page.locator('.flareo-notice--danger');
-	await expect(card).toContainText('The assistant is unavailable right now');
+	await expect(card).toContainText('The chatbot is unavailable right now');
 	await expect(card.getByRole('button', { name: 'Email the team' })).toBeVisible();
 	await expect(page.locator('.flareo-notice--warning')).toHaveCount(0);
 });
@@ -159,5 +159,5 @@ test('no_provider corpus_building: Try again (the AI stays on); no_provider no_k
 	await expect(visitorMeta(page)).toContainText('Not sent.');
 	await expect(input(page)).toBeVisible();
 	await ask(page, 'down again?');
-	await expect(page.locator('.flareo-notice--danger')).toContainText('The assistant is unavailable right now');
+	await expect(page.locator('.flareo-notice--danger')).toContainText('The chatbot is unavailable right now');
 });

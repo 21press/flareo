@@ -541,7 +541,7 @@ export function App({ ctx, bridge }: { ctx: MountContext; bridge: Bridge }) {
 			: view === 'chat' && busy
 				? t('Writing…')
 				: view === 'chat' && aiDown
-					? t('Assistant unavailable')
+					? t('Chatbot unavailable')
 					: aiOn
 						? t('Answers from this site')
 						: humanText;
@@ -1046,7 +1046,7 @@ function Chat(props: {
 					</div>
 				) : null}
 				<span class="flareo-sr" role="status">
-					{busy ? t('The assistant is writing an answer') : ''}
+					{busy ? t('The chatbot is writing an answer') : ''}
 				</span>
 			</div>
 			<Footer privacy={privacy} url={privacyUrl} count={count}>
@@ -1101,7 +1101,7 @@ function Message(props: {
 		return (
 			<div class="flareo-notice flareo-notice--danger" role={alertRole}>
 				<Icon n="alert" />
-				<p class="flareo-notice__title">{t('The assistant is unavailable right now')}</p>
+				<p class="flareo-notice__title">{t('The chatbot is unavailable right now')}</p>
 				<p class="flareo-notice__text">{human ? t('You can still email the team.') : t('Please try again later.')}</p>
 				{human ? (
 					<div class="flareo-notice__actions">

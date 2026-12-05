@@ -39,7 +39,7 @@ test( 'list as drawn: views with counts, columns, a row, the footer, the provide
 	await expect( r.locator( '.list-table__actions' ) ).toContainText( 'Edit|Move to draft|Delete' );
 	await expect( row( page, 'Shipping times' ).locator( '.list-table__actions' ) ).toContainText( 'Make active' );
 	await expect( page.locator( '.list-table__toolbar' ).first() ).toContainText( '6 entries' );
-	await expect( page.locator( '.knowledge__footer' ) ).toHaveText( /^The agent uses the 3 active entries · \d+ words$/ );
+	await expect( page.locator( '.knowledge__footer' ) ).toHaveText( /^The chatbot uses the 3 active entries · \d+ words$/ );
 	await expect( page.locator( '.notice' ).first() ).toHaveText( "Active entries go to your AI provider with every question, whatever the search mode, and the bot can share anything in them with any visitor. Don't put passwords, internal contacts or anything private here." );
 	expect( await titles( page ) ).toEqual( [ 'Pricing and licences', 'Refund policy', 'Setting up the header', 'WooCommerce support', 'Shipping times', 'Unsafe sample' ] ); // updated, newest first
 	await shot( page, 'list' );
@@ -49,7 +49,7 @@ test( 'empty state as drawn, and both actions open their drawers @mobile', async
 	await open( page, '&kb=empty' );
 	const empty = page.locator( '.empty-state' );
 	await expect( empty.getByRole( 'heading', { name: 'No knowledge yet' } ) ).toBeVisible();
-	await expect( empty ).toContainText( 'Add what the agent should know that your site pages do not say' );
+	await expect( empty ).toContainText( "Add what the chatbot should know that your site's pages don't say" );
 	await expect( page.locator( '.card__header-actions' ) ).toHaveCount( 0 );
 	await expect( table( page ) ).toHaveCount( 0 );
 	await shot( page, 'empty' );
@@ -98,7 +98,7 @@ test( 'Add entry: checks the fields, then adds an active entry; off keeps it a d
 	await page.getByRole( 'button', { name: 'Add entry' } ).click();
 	await drawer( page ).getByLabel( 'Title' ).fill( 'Holiday closures' );
 	await drawer( page ).getByLabel( 'Content' ).fill( 'Closed 24–26 December.' );
-	await drawer( page ).getByText( 'The agent uses this entry' ).click();
+	await drawer( page ).getByText( 'The chatbot uses this entry' ).click();
 	await drawer( page ).getByRole( 'button', { name: 'Add entry' } ).click();
 	await expect( toast( page ) ).toContainText( '“Holiday closures” added as a draft.' );
 	await expect( row( page, 'Holiday closures' ).locator( '.badge' ) ).toHaveText( 'Draft' );
@@ -134,7 +134,7 @@ test( 'Edit entry: loads the text, saves title, content and status; Escape close
 	await shot( page, 'edit' );
 	await d.getByLabel( 'Title' ).fill( 'Pricing' );
 	await d.getByLabel( 'Content' ).fill( 'Unlimited: 199 EUR.' );
-	await d.getByText( 'The agent uses this entry' ).click();
+	await d.getByText( 'The chatbot uses this entry' ).click();
 	await d.getByRole( 'button', { name: 'Save' } ).click();
 	await expect( d ).toHaveCount( 0 );
 	await expect( toast( page ) ).toContainText( '“Pricing” saved.' );
@@ -204,7 +204,7 @@ test( 'Delete: confirm modal as drawn; Cancel keeps it, Delete removes it @mobil
 	await row( page, 'Shipping times' ).hover();
 	await row( page, 'Shipping times' ).getByRole( 'link', { name: 'Delete Shipping times' } ).click();
 	const m = page.getByRole( 'dialog', { name: 'Delete this entry?' } );
-	await expect( m ).toContainText( 'The agent stops using it at once. You cannot undo this. To keep it without using it, move it to draft.' );
+	await expect( m ).toContainText( 'The chatbot stops using it at once. You cannot undo this. To keep it without using it, move it to draft.' );
 	await shot( page, 'delete' );
 	await m.getByRole( 'button', { name: 'Cancel' } ).click();
 	await expect( row( page, 'Shipping times' ) ).toHaveCount( 1 );
@@ -233,14 +233,14 @@ test( 'bulk actions: Make active, Move to draft, Delete (with confirm); Apply ne
 	await apply.click();
 	await expect( toast( page ) ).toContainText( '6 entries moved to draft.' );
 	await expect( page.locator( '.views' ) ).toContainText( 'Active (0)' );
-	await expect( page.locator( '.knowledge__footer' ) ).toHaveText( 'The agent uses no entries yet. Make one active to use it.' );
+	await expect( page.locator( '.knowledge__footer' ) ).toHaveText( 'The chatbot doesn\'t use any entries yet. Make one active to use it.' );
 	// Delete two, confirmed.
 	await page.getByRole( 'checkbox', { name: 'Select Refund policy' } ).check();
 	await page.getByRole( 'checkbox', { name: 'Select Unsafe sample' } ).check();
 	await page.getByRole( 'combobox', { name: 'Bulk actions' } ).selectOption( 'delete' );
 	await apply.click();
 	const m = page.getByRole( 'dialog', { name: 'Delete 2 entries?' } );
-	await expect( m ).toContainText( 'The agent stops using them at once.' );
+	await expect( m ).toContainText( 'The chatbot stops using them at once.' );
 	await m.getByRole( 'button', { name: 'Delete' } ).click();
 	await expect( toast( page ) ).toContainText( '2 entries deleted.' );
 	await expect( page.locator( '.views' ) ).toContainText( 'All (4)' );
