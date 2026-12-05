@@ -140,12 +140,6 @@ test('an owner brand colour still applies in Clean, with a readable label and ho
 	expect(ratio(t['on-brand'], t['brand-hover'])).toBeGreaterThanOrEqual(ratio(t['on-brand'], t.brand));
 });
 
-test('Sigma\'s old neutral defaults (#1d1d1f / #f5f5f7) count as "not customised" until the server sends empty', async ({ page }) => {
-	await open(page, sc('legacy'), 'light');
-	const t = await tokens(page, ['brand']);
-	expect(t.brand).toEqual([0xb8, 0x36, 0x0a]);
-});
-
 test('no web fonts: the system stack only', async ({ page }) => {
 	const fonts: string[] = [];
 	page.on('request', (r) => r.resourceType() === 'font' && fonts.push(r.url()));

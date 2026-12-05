@@ -17,7 +17,7 @@ export interface Chat {
 	messages: ChatMessage[];
 	view: string;
 	/** text: what was sent (v1.13 follow-up: a handoff from home has no visitor message for the Continue card). */
-	sent?: { email: string; text?: string } | null;
+	sent?: { email: string; text?: string; saved?: boolean } | null;
 	lockedUntil?: number;
 	/** Back history (SPEC §7.1): where each view was opened from, and the control that opened it. */
 	history?: { view: string; fk: string | null }[];

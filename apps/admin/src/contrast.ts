@@ -37,9 +37,6 @@ export const THEME_DEFAULTS = {
 	},
 } as const;
 
-/** Sigma's old neutral brand defaults: until the server defaults to '', they mean "the theme's colour" (as in the widget). */
-export const isLegacyBrand = ( v: string ) => /^#(1d1d1f|f5f5f7)$/i.test( v );
-
 /** Contrast of two #rrggbb colours; 21 when either isn't a full hex value (no warning). */
 export function pairContrast( a: string, b: string ): number {
 	const ok = ( v: string ) => /^#[0-9a-fA-F]{6}$/.test( v );
