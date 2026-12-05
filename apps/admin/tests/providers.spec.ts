@@ -98,7 +98,38 @@ test( 'OpenAI-compatible: Azure asks for the deployment and API version; Ollama 
 	await page.locator( '#flareo-preset' ).selectOption( 'ollama' );
 	await expect( page.getByText( 'This service runs on your own server and needs no key.' ) ).toBeVisible();
 	await expect( page.locator( '#flareo-key' ) ).toBeVisible(); // still possible, optional
+	// Custom is keyless in models.json too, but it can be any host: no "your own server" claim.
+	await page.locator( '#flareo-preset' ).selectOption( 'custom' );
+	await expect( page.getByText( 'This service runs on your own server and needs no key.' ) ).toHaveCount( 0 );
 	await page.locator( '#flareo-base-url' ).fill( 'http://example.com/v1' );
 	await save( page );
 	await expect( page.getByText( 'The base URL must be https' ) ).toBeVisible();
+} );
+
+// D13 (audit M1; WPD #34): the compatible key from wp-config goes to the saved base URL's host. Unlocked, the admin is
+// warned and told how to lock it (P21_FLAREO_COMPATIBLE_HOST); locked, the host is named. A saved key is cleared when
+// the base URL's host changes, so the screen says so before Save.
+test( 'OpenAI-compatible key from wp-config: unlocked warns with the host; locked names it @mobile', async ( { page } ) => {
+	await open( page, '&keys=compat-unpinned' );
+	const warn = page.locator( '.notice', { hasText: 'P21_FLAREO_COMPATIBLE_HOST' } );
+	await expect( warn ).toHaveText( 'This key goes to api.mistral.ai, the base URL saved here, and would follow it if the address changed. Define P21_FLAREO_COMPATIBLE_HOST in wp-config.php to lock the key to that host.' );
+	await expect( warn ).toHaveClass( /notice--warning/ );
+
+	await open( page, '&keys=compat-pinned' );
+	await expect( page.locator( '.notice', { hasText: 'P21_FLAREO_COMPATIBLE_HOST' } ) ).toHaveCount( 0 );
+	await expect( page.getByText( 'Sent only to api.mistral.ai, as P21_FLAREO_COMPATIBLE_HOST requires.' ) ).toBeVisible();
+} );
+
+test( 'OpenAI-compatible saved key: a new host says the key will be removed; the hint names P21_FLAREO_COMPATIBLE_HOST', async ( { page } ) => {
+	await open( page, '&keys=compat-saved' );
+	await expect( page.getByText( /Or define P21_FLAREO_COMPATIBLE_KEY in wp-config\.php, and P21_FLAREO_COMPATIBLE_HOST/ ) ).toBeVisible();
+	const note = page.locator( '.notice', { hasText: 'removes the saved key' } );
+	await expect( note ).toHaveCount( 0 );
+	const url = page.locator( '#flareo-base-url' );
+	await url.fill( 'https://api.mistral.ai/v2' ); // same host: the key stays
+	await expect( note ).toHaveCount( 0 );
+	await url.fill( 'https://openrouter.ai/api/v1' );
+	await expect( note ).toBeVisible();
+	await page.locator( '#flareo-key' ).fill( 'sk-or-new' ); // a key for the new address: nothing to warn about
+	await expect( note ).toHaveCount( 0 );
 } );

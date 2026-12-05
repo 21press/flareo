@@ -58,7 +58,7 @@ export function ConnectionRows( { data, s, set, draft, dirty, streamTest }: { da
 			{ error && <Notice kind="warning">{ /* translators: %s: error message. */ sprintf( __( 'The provider list did not load: %s', 'flareo' ), error ) }</Notice> }
 			{ provider === 'compatible' && <CompatibleRows info={ info } s={ s } set={ set } /> }
 			{ provider !== 'mock' && provider !== 'compatible' && <ModelSelect provider={ provider } info={ info } s={ s } set={ set } /> }
-			{ provider !== 'mock' && <KeyRow provider={ provider } status={ keyOf( data.settings, provider ) } draft={ draft } set={ set } needsKey={ provider !== 'compatible' || presetOf( info, s.compatible?.preset )?.needs_key !== false } /> }
+			{ provider !== 'mock' && <KeyRow provider={ provider } status={ keyOf( data.settings, provider ) } draft={ draft } set={ set } needsKey={ provider !== 'compatible' || presetOf( info, s.compatible?.preset )?.needs_key !== false } hostChange={ hostOf( s.compatible?.base_url ) !== hostOf( data.settings.compatible?.base_url ) } /> }
 			{ provider !== 'mock' && <TestRow provider={ provider } dirty={ dirty } info={ info } /> }
 			<Row label={ __( 'Streaming', 'flareo' ) } hint={ __( 'Shows whether answers can appear word by word on this server.', 'flareo' ) }>
 				{ streamTest }
@@ -68,6 +68,14 @@ export function ConnectionRows( { data, s, set, draft, dirty, streamTest }: { da
 }
 
 const keyOf = ( st: Settings, p: ProviderId ): KeyStatus => ( st[ `${ p }_key` as 'anthropic_key' ] as KeyStatus | undefined ) ?? { set: false, source: 'none', last4: '' };
+/** A base URL's host, lowercased ('' when it has none), like Settings::host() on the server. */
+const hostOf = ( url = '' ) => {
+	try {
+		return new URL( url.trim() ).hostname.toLowerCase();
+	} catch {
+		return '';
+	}
+};
 const presetOf = ( info: ProviderInfo | undefined, id = '' ) => info?.presets?.find( ( x ) => x.id === id );
 
 /** Model: the registry's list for the provider, with prices; a stored model not in the list stays selectable. */
@@ -174,13 +182,14 @@ function CompatibleRows( { info, s, set }: { info?: ProviderInfo; s: Settings; s
 					) }
 				</Row>
 			) }
-			{ preset && ! preset.needs_key && <Notice kind="info">{ __( 'This service runs on your own server and needs no key.', 'flareo' ) }</Notice> }
+			{ /* Custom is keyless in models.json (it may be local), but it can be any host: no "your own server" claim. */ }
+			{ preset && ! preset.needs_key && 'custom' !== preset.id && <Notice kind="info">{ __( 'This service runs on your own server and needs no key.', 'flareo' ) }</Notice> }
 		</>
 	);
 }
 
 /** The key, by where it comes from (rest-v1 §2 "Key state"; precedence: wp-config.php, then Flareo, then Connectors). */
-function KeyRow( { provider, status, draft, set, needsKey }: { provider: ProviderId; status: KeyStatus; draft: Draft; set: SetFn; needsKey: boolean } ) {
+function KeyRow( { provider, status, draft, set, needsKey, hostChange = false }: { provider: ProviderId; status: KeyStatus; draft: Draft; set: SetFn; needsKey: boolean; hostChange?: boolean } ) {
 	const field = `${ provider }_key` as 'anthropic_key';
 	const typed = ( draft[ field ] as string | undefined ) ?? '';
 	if ( status.source === 'constant' ) {
@@ -189,6 +198,7 @@ function KeyRow( { provider, status, draft, set, needsKey }: { provider: Provide
 				<p className="setting__note">
 					<span className="badge badge--success">{ __( 'wp-config.php', 'flareo' ) }</span> { /* translators: 1: constant name, 2: the key's last 4 characters. */ sprintf( __( 'Set by %1$s (…%2$s). It wins over any other key.', 'flareo' ), CONSTANTS[ provider ], status.last4 ) }
 				</p>
+				{ provider === 'compatible' && <HostPin status={ status } /> }
 			</Row>
 		);
 	}
@@ -220,9 +230,34 @@ function KeyRow( { provider, status, draft, set, needsKey }: { provider: Provide
 					</button>
 				) }
 			</div>
-			<p className="setting__note">{ /* translators: %s: constant name. */ sprintf( __( 'Or define %s in wp-config.php.', 'flareo' ), CONSTANTS[ provider ] ) }</p>
+			{ provider === 'compatible' && hostChange && status.source === 'settings' && status.set && ! typed && (
+				<Notice kind="warning">{ __( 'Saving the new base URL removes the saved key, so it is never sent to a different service. Paste the key for the new address.', 'flareo' ) }</Notice>
+			) }
+			<p className="setting__note">
+				{ provider === 'compatible'
+					? /* translators: 1: key constant, 2: host constant. */ sprintf( __( 'Or define %1$s in wp-config.php, and %2$s with the service\'s host name so the key only ever goes there.', 'flareo' ), CONSTANTS[ provider ], COMPATIBLE_HOST )
+					: /* translators: %s: constant name. */ sprintf( __( 'Or define %s in wp-config.php.', 'flareo' ), CONSTANTS[ provider ] ) }
+			</p>
 		</Row>
 	);
+}
+
+const COMPATIBLE_HOST = 'P21_FLAREO_COMPATIBLE_HOST';
+
+/** D13 (audit M1): where the wp-config key for the compatible profile goes. Unpinned: a warning naming the host. */
+function HostPin( { status }: { status: KeyStatus } ) {
+	const host = status.host || __( 'no address yet', 'flareo' );
+	if ( status.host_pinned ) {
+		return <p className="setting__note">{ /* translators: 1: host name, 2: constant name. */ sprintf( __( 'Sent only to %1$s, as %2$s requires.', 'flareo' ), host, COMPATIBLE_HOST ) }</p>;
+	}
+	if ( status.host_pinned === false ) {
+		return (
+			<Notice kind="warning">
+				{ /* translators: 1: host name, 2: constant name. */ sprintf( __( 'This key goes to %1$s, the base URL saved here, and would follow it if the address changed. Define %2$s in wp-config.php to lock the key to that host.', 'flareo' ), host, COMPATIBLE_HOST ) }
+			</Notice>
+		);
+	}
+	return null;
 }
 
 const TEST_CODES: Record< string, string > = {

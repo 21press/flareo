@@ -50,8 +50,7 @@ root.dataset.screen = screen;
 // The screen's first requests, answered from the page as Admin_Page::preload_paths() + rest_preload_api_request do
 // (?preload=0: no preload, every request goes to the "server").
 // Stage 1 A7 adds /admin/providers and /admin/usage (Settings) and /admin/index/status (Knowledge): the app asks for
-// exactly these paths first, so the PHP list can preload them too (asked of WPD21000x; until then they are two
-// ordinary requests after load).
+// exactly these paths first, and Admin_Page::preload_paths() preloads them since WPD's #34.
 const PRELOAD: Record< string, string[] > = {
 	settings: [ '/p21-flareo/v1/admin/settings', '/p21-flareo/v1/admin/providers', '/p21-flareo/v1/admin/usage' ],
 	knowledge: [ '/p21-flareo/v1/admin/knowledge?page=1&per_page=20&search=&status=all', '/p21-flareo/v1/admin/index/status' ],

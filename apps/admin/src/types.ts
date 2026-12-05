@@ -4,6 +4,10 @@ export interface KeyStatus {
 	 *  connectors (W5): read at request time from WordPress Connectors (env → constant → option), not stored by Flareo. */
 	source: 'constant' | 'settings' | 'none' | 'unreadable' | 'connectors';
 	last4: string;
+	/** D13 (audit M1), compatible + wp-config key only: the host the key goes to, and whether
+	 *  P21_FLAREO_COMPATIBLE_HOST locks it there. */
+	host?: string;
+	host_pinned?: boolean;
 }
 
 export interface Settings {
