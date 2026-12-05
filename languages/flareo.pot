@@ -38,30 +38,30 @@ msgstr ""
 msgid "https://21press.com/"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:48
-#: includes/admin/class-admin-page.php:49
-#: includes/admin/class-admin-page.php:132
-#: includes/privacy/class-privacy.php:194
+#: includes/admin/class-admin-page.php:46
+#: includes/admin/class-admin-page.php:47
+#: includes/admin/class-admin-page.php:125
+#: includes/privacy/class-privacy.php:229
 #: includes/team/class-profile.php:67
 #: build/admin/admin.js:207
 #: build/admin/admin.js:4278
 msgid "Flareo AI"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:57
+#: includes/admin/class-admin-page.php:54
 msgid "Flareo AI settings"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:57
-#: includes/admin/class-admin-page.php:147
-#: includes/admin/class-admin-page.php:277
+#: includes/admin/class-admin-page.php:54
+#: includes/admin/class-admin-page.php:140
+#: includes/admin/class-admin-page.php:272
 #: build/admin/admin.js:4237
 #: build/admin/admin.js:6203
 msgid "Settings"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:60
-#: includes/admin/class-admin-page.php:153
+#: includes/admin/class-admin-page.php:56
+#: includes/admin/class-admin-page.php:146
 #: includes/knowledge/class-knowledge-base.php:65
 #: build/admin/admin.js:1687
 #: build/admin/admin.js:2888
@@ -69,70 +69,70 @@ msgstr ""
 msgid "Knowledge"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:64
-#: includes/admin/class-admin-page.php:157
+#: includes/admin/class-admin-page.php:57
+#: includes/admin/class-admin-page.php:150
 #: build/admin/admin.js:672
 #: build/admin/admin.js:939
 msgid "Conversations"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:74
+#: includes/admin/class-admin-page.php:67
 msgid "Sorry, you are not allowed to manage these settings."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:82
+#: includes/admin/class-admin-page.php:75
 msgid "This screen needs JavaScript."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:143
+#: includes/admin/class-admin-page.php:136
 #: build/admin/admin.js:4101
 #: build/admin/admin.js:4317
 #: build/block/index.js:1
 msgid "Chat box"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:143
+#: includes/admin/class-admin-page.php:136
 #: build/admin/admin.js:4106
 msgid "AI agent"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:143
+#: includes/admin/class-admin-page.php:136
 #: build/admin/admin.js:4111
 msgid "Human support"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:147
+#: includes/admin/class-admin-page.php:140
 #: build/admin/admin.js:4240
 #: build/admin/admin.js:6206
 msgid "The chat box on your site: an AI agent that answers from your content, and your team for the rest."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:149
+#: includes/admin/class-admin-page.php:142
 #: build/admin/admin.js:6225
 msgid "Loading settings"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:153
+#: includes/admin/class-admin-page.php:146
 #: build/admin/admin.js:1690
 msgid "Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:154
+#: includes/admin/class-admin-page.php:147
 #: build/admin/admin.js:1744
 msgid "Loading entries"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:157
+#: includes/admin/class-admin-page.php:150
 msgid "Read-only transcripts."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:158
+#: includes/admin/class-admin-page.php:151
 #: build/admin/admin.js:799
 msgid "Loading conversations"
 msgstr ""
 
 #. translators: %s: the command, "npm run build".
-#: includes/admin/class-admin-page.php:169
+#: includes/admin/class-admin-page.php:162
 msgid "This screen couldn't load. If you installed Flareo AI from git, run %s in the plugin folder; otherwise reinstall the plugin."
 msgstr ""
 
@@ -234,31 +234,31 @@ msgstr ""
 msgid "So 21Press can reply if you contact us. No offers and no marketing email."
 msgstr ""
 
-#: includes/ai/class-answerer.php:269
+#: includes/ai/class-answerer.php:276
 msgid "The visitor left before the answer finished."
 msgstr ""
 
-#: includes/ai/class-answerer.php:321
+#: includes/ai/class-answerer.php:371
 msgid "There is no question to answer."
 msgstr ""
 
-#: includes/ai/class-answerer.php:362
+#: includes/ai/class-answerer.php:412
 msgid "I can't help with that here. Would you like to talk to a human?"
 msgstr ""
 
-#: includes/ai/class-answerer.php:934
-#: includes/rest/class-visitor-controller.php:770
+#: includes/ai/class-answerer.php:1022
+#: includes/rest/class-visitor-controller.php:825
 msgid "The AI cannot answer right now. You can still reach the team."
 msgstr ""
 
-#: includes/ai/class-anthropic-provider.php:160
-#: includes/ai/class-anthropic-provider.php:232
+#: includes/ai/class-anthropic-provider.php:161
+#: includes/ai/class-anthropic-provider.php:234
 msgid "No Anthropic API key is set."
 msgstr ""
 
-#: includes/ai/class-anthropic-provider.php:332
-#: includes/ai/class-google-provider.php:290
-#: includes/ai/class-openai-provider.php:351
+#: includes/ai/class-anthropic-provider.php:334
+#: includes/ai/class-google-provider.php:298
+#: includes/ai/class-openai-provider.php:352
 msgid "The AI is not available right now."
 msgstr ""
 
@@ -266,7 +266,7 @@ msgstr ""
 msgid "The embedding request failed."
 msgstr ""
 
-#: includes/ai/class-google-provider.php:268
+#: includes/ai/class-google-provider.php:276
 msgid "No Google API key is set."
 msgstr ""
 
@@ -352,178 +352,178 @@ msgstr ""
 msgid "none set"
 msgstr ""
 
-#: includes/class-settings.php:643
+#: includes/class-settings.php:695
 msgid "Unknown AI provider."
 msgstr ""
 
-#: includes/class-settings.php:657
+#: includes/class-settings.php:709
 msgid "Choose a model."
 msgstr ""
 
 #. translators: %s: a model id.
-#: includes/class-settings.php:661
+#: includes/class-settings.php:713
 msgid "%s is not one of the models in the list."
 msgstr ""
 
 #. translators: 1: setting name, 2: minimum, 3: maximum.
-#: includes/class-settings.php:692
+#: includes/class-settings.php:744
 msgid "%1$s must be a whole number from %2$d to %3$d."
 msgstr ""
 
-#: includes/class-settings.php:701
+#: includes/class-settings.php:753
 msgid "The support email is not a valid address."
 msgstr ""
 
 #. translators: 1: setting name, 2: maximum characters.
-#: includes/class-settings.php:711
+#: includes/class-settings.php:763
 msgid "%1$s can be at most %2$d characters."
 msgstr ""
 
-#: includes/class-settings.php:720
+#: includes/class-settings.php:772
 msgid "The bot avatar must be an image from the Media Library."
 msgstr ""
 
-#: includes/class-settings.php:730
+#: includes/class-settings.php:782
 msgid "A color is a hex value like #26292a."
 msgstr ""
 
 #. translators: 1: setting name, 2: allowed values.
-#: includes/class-settings.php:754
+#: includes/class-settings.php:806
 msgid "%1$s must be one of: %2$s."
 msgstr ""
 
-#: includes/class-settings.php:762
+#: includes/class-settings.php:814
 msgid "Upload an image for the bot icon, or choose one of the built-in icons."
 msgstr ""
 
-#: includes/class-settings.php:784
+#: includes/class-settings.php:844
 msgid "The monthly budget is a number of US dollars, 0 for no cap."
 msgstr ""
 
-#: includes/class-settings.php:801
+#: includes/class-settings.php:861
 msgid "Enter a full http(s) URL."
 msgstr ""
 
-#: includes/class-settings.php:811
+#: includes/class-settings.php:871
 msgid "The bot name can be at most 30 characters."
 msgstr ""
 
-#: includes/class-settings.php:829
+#: includes/class-settings.php:889
 msgid "Enter a host name like smtp.example.com, or an IP address."
 msgstr ""
 
-#: includes/class-settings.php:839
+#: includes/class-settings.php:899
 msgid "The From email is not a valid address."
 msgstr ""
 
-#: includes/class-settings.php:861
+#: includes/class-settings.php:921
 msgid "That does not look like a password."
 msgstr ""
 
-#: includes/class-settings.php:868
+#: includes/class-settings.php:928
 msgid "SMTP needs a host."
 msgstr ""
 
-#: includes/class-settings.php:871
+#: includes/class-settings.php:931
 msgid "SMTP needs a From email the server is allowed to send as."
 msgstr ""
 
-#: includes/class-settings.php:874
+#: includes/class-settings.php:934
 msgid "With authentication on, enter the SMTP username."
 msgstr ""
 
-#: includes/class-settings.php:877
+#: includes/class-settings.php:937
 msgid "The SMTP server or account changed: enter the password again."
 msgstr ""
 
-#: includes/class-settings.php:877
+#: includes/class-settings.php:937
 msgid "With authentication on, enter the SMTP password (or define P21_FLAREO_SMTP_PASSWORD with P21_FLAREO_SMTP_HOST)."
 msgstr ""
 
-#: includes/class-settings.php:880
+#: includes/class-settings.php:940
 msgid "A password is never sent without encryption. Choose STARTTLS or SSL, or switch authentication off."
 msgstr ""
 
-#: includes/class-settings.php:887
+#: includes/class-settings.php:947
 msgid "A Turnstile site key starts with 0x (or 1x–3x for Cloudflare's test keys) and is 20 to 40 letters and digits."
 msgstr ""
 
-#: includes/class-settings.php:894
+#: includes/class-settings.php:954
 msgid "That does not look like a Turnstile secret key."
 msgstr ""
 
-#: includes/class-settings.php:902
+#: includes/class-settings.php:962
 msgid "Appearance is Auto, Light or Dark."
 msgstr ""
 
-#: includes/class-settings.php:909
+#: includes/class-settings.php:969
 msgid "Add the Turnstile site key and secret key, and test them, before switching it on."
 msgstr ""
 
-#: includes/class-settings.php:920
+#: includes/class-settings.php:980
 msgid "That does not look like an API key."
 msgstr ""
 
-#: includes/class-settings.php:939
+#: includes/class-settings.php:999
 msgid "The OpenAI-compatible settings are not valid."
 msgstr ""
 
-#: includes/class-settings.php:945
+#: includes/class-settings.php:1005
 msgid "Unknown preset."
 msgstr ""
 
-#: includes/class-settings.php:961
+#: includes/class-settings.php:1021
 msgid "The base URL must be https (http only for this server, such as Ollama)."
 msgstr ""
 
-#: includes/class-settings.php:970
+#: includes/class-settings.php:1030
 msgid "A model or deployment name has letters, digits and . _ : / - @ only."
 msgstr ""
 
-#: includes/class-settings.php:978
+#: includes/class-settings.php:1038
 msgid "The Azure api-version looks like 2024-10-21."
 msgstr ""
 
-#: includes/class-settings.php:994
+#: includes/class-settings.php:1054
 msgid "The placement rules are not valid."
 msgstr ""
 
-#: includes/class-settings.php:998
+#: includes/class-settings.php:1058
 msgid "Show the chat on all pages or on chosen post types."
 msgstr ""
 
-#: includes/class-settings.php:1030
-#: includes/class-settings.php:1036
+#: includes/class-settings.php:1090
+#: includes/class-settings.php:1096
 msgid "The prices are not valid."
 msgstr ""
 
 #. translators: %s: a model id.
-#: includes/class-settings.php:1042
+#: includes/class-settings.php:1102
 msgid "The prices for %s must be numbers of dollars per million tokens."
 msgstr ""
 
-#: includes/class-settings.php:1131
+#: includes/class-settings.php:1191
 msgid "Port 465 usually means SSL (implicit TLS)."
 msgstr ""
 
-#: includes/class-settings.php:1134
+#: includes/class-settings.php:1194
 msgid "Port 587 usually means STARTTLS."
 msgstr ""
 
-#: includes/class-settings.php:1137
+#: includes/class-settings.php:1197
 msgid "Port 25 is blocked by many hosts and cloud providers. Use 587 with STARTTLS."
 msgstr ""
 
-#: includes/class-settings.php:1140
+#: includes/class-settings.php:1200
 msgid "Another plugin replaces wp_mail(), so the built-in SMTP may be skipped. Use Send test email to see which path works, or switch to WordPress mail."
 msgstr ""
 
-#: includes/class-settings.php:1143
+#: includes/class-settings.php:1203
 msgid "Without encryption the password crosses the network in the clear."
 msgstr ""
 
 #. translators: %s: From domain.
-#: includes/class-settings.php:1151
+#: includes/class-settings.php:1211
 msgid "The From domain (%s) is neither the site's domain nor the SMTP account's. Unless its SPF and DKIM records allow this server, receivers may reject the email or file it as spam (DMARC)."
 msgstr ""
 
@@ -702,7 +702,7 @@ msgid "Microphone access is blocked. Allow it in your browser to dictate."
 msgstr ""
 
 #: includes/class-widget-strings.php:87
-#: includes/privacy/class-privacy.php:129
+#: includes/privacy/class-privacy.php:131
 #: build/admin/admin.js:4340
 #: build/admin/admin.js:4811
 #: build/admin/admin.js:5837
@@ -738,7 +738,7 @@ msgstr ""
 
 #. translators: %s: the teaser text.
 #: includes/class-widget-strings.php:94
-#: includes/rest/class-visitor-controller.php:886
+#: includes/rest/class-visitor-controller.php:942
 msgid "Our inbox is busy, try again later."
 msgstr ""
 
@@ -1150,89 +1150,107 @@ msgid_plural "Flareo AI: %d handoff emails were not sent."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/privacy/class-privacy.php:81
-#: includes/privacy/class-privacy.php:95
+#: includes/privacy/class-privacy.php:83
+#: includes/privacy/class-privacy.php:97
 msgid "Flareo AI chats"
 msgstr ""
 
-#: includes/privacy/class-privacy.php:125
+#: includes/privacy/class-privacy.php:127
 msgid "Help chats"
 msgstr ""
 
-#: includes/privacy/class-privacy.php:133
+#: includes/privacy/class-privacy.php:135
 #: build/admin/admin.js:3032
 msgid "Email"
 msgstr ""
 
-#: includes/privacy/class-privacy.php:137
+#: includes/privacy/class-privacy.php:139
 #: build/admin/admin.js:1072
 msgid "Started"
 msgstr ""
 
-#: includes/privacy/class-privacy.php:141
+#: includes/privacy/class-privacy.php:143
 #: build/admin/admin.js:1063
 msgid "Page"
 msgstr ""
 
-#: includes/privacy/class-privacy.php:145
+#: includes/privacy/class-privacy.php:147
 msgid "Transcript"
 msgstr ""
 
 #. translators: 1: AI provider, 2: days.
-#: includes/privacy/class-privacy.php:190
+#: includes/privacy/class-privacy.php:221
 msgid "Our help chat answers questions with AI using our public documentation. The text you type in the chat is sent to %1$s, which processes it on our behalf to write an answer; your name and email are not sent to them. Chats are stored on this site for %2$d days after the last message, then deleted."
 msgstr ""
 
-#: includes/privacy/class-privacy.php:193
+#: includes/privacy/class-privacy.php:222
+msgid "our AI provider"
+msgstr ""
+
+#. translators: %s: embeddings provider.
+#: includes/privacy/class-privacy.php:226
+msgid "To find the right part of our documentation, the text you type is also sent to %s, which turns it into numbers used for search."
+msgstr ""
+
+#: includes/privacy/class-privacy.php:228
+msgid "To keep out spam, the chat uses Cloudflare Turnstile. Your browser sends Cloudflare your IP address and some browser details so it can check that you are a person."
+msgstr ""
+
+#: includes/privacy/class-privacy.php:228
 msgid "You can dictate a question instead of typing it. Your browser turns your speech into text; in some browsers (such as Chrome and Edge) the audio is sent to the browser maker's speech service (Google or Microsoft) for this. This site never receives the audio, only the text you choose to send."
 msgstr ""
 
-#: includes/privacy/class-privacy.php:193
+#: includes/privacy/class-privacy.php:228
 msgid "If you ask to talk to a human, we store your name and email with the chat and email the conversation to our support team, who reply to you by email. You can ask us to export or erase your chats."
 msgstr ""
 
-#: includes/privacy/class-privacy.php:193
+#: includes/privacy/class-privacy.php:228
 msgid "While you chat, your browser keeps the conversation in this tab's session storage so it stays visible as you move between pages. It is removed when you close the tab."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:302
+#: includes/rest/class-admin-controller.php:304
 msgid "Save the Turnstile keys and test them first: \"Test keys\" must accept the secret before the protection can be switched on."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:367
+#. translators: 1: the site's content in tokens, 2: the largest size whole-site mode answers from.
+#: includes/rest/class-admin-controller.php:317
+msgid "Your content is %1$s tokens; whole-site mode works up to %2$s tokens. Use Auto or Keyword."
+msgstr ""
+
+#: includes/rest/class-admin-controller.php:385
 msgid "This conversation does not exist."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:417
+#: includes/rest/class-admin-controller.php:435
 msgid "Ask a question of up to 2,000 characters."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:460
+#: includes/rest/class-admin-controller.php:478
 msgid "That is 20 previews this hour. Try again later."
 msgstr ""
 
 #. translators: 1: part, 2: parts.
-#: includes/rest/class-admin-controller.php:528
+#: includes/rest/class-admin-controller.php:546
 msgid "Part %1$d of %2$d. "
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:548
+#: includes/rest/class-admin-controller.php:566
 msgid "Dates are YYYY-MM-DD."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:552
+#: includes/rest/class-admin-controller.php:570
 msgid "The range is 1 to 366 days, from before to."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:626
+#: includes/rest/class-admin-controller.php:644
 msgid "This conversation has no handoff to send."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:671
+#: includes/rest/class-admin-controller.php:689
 msgid "No image chosen: the widget uses the default bot icon."
 msgstr ""
 
-#: includes/rest/class-admin-controller.php:683
+#: includes/rest/class-admin-controller.php:701
 msgid "A refresh is already running. Try again in a minute."
 msgstr ""
 
@@ -1274,106 +1292,110 @@ msgstr ""
 msgid "Set the base URL first."
 msgstr ""
 
-#: includes/rest/class-providers-controller.php:252
+#: includes/rest/class-providers-controller.php:253
 msgid "The provider could not be reached."
 msgstr ""
 
-#: includes/rest/class-providers-controller.php:337
+#: includes/rest/class-providers-controller.php:338
 msgid "The provider refused the key."
 msgstr ""
 
-#: includes/rest/class-providers-controller.php:338
+#: includes/rest/class-providers-controller.php:339
 msgid "The provider does not know this model or address."
 msgstr ""
 
-#: includes/rest/class-providers-controller.php:339
+#: includes/rest/class-providers-controller.php:340
 msgid "The provider is rate limiting this key, or its quota is used up."
 msgstr ""
 
-#: includes/rest/class-providers-controller.php:340
+#: includes/rest/class-providers-controller.php:341
+msgid "The provider answered with a redirect. Flareo AI never follows one with your key; check the base URL."
+msgstr ""
+
+#: includes/rest/class-providers-controller.php:342
 msgid "The provider could not be reached from this server."
 msgstr ""
 
-#: includes/rest/class-providers-controller.php:341
+#: includes/rest/class-providers-controller.php:343
 msgid "The provider answered with an error."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:274
+#: includes/rest/class-visitor-controller.php:277
 msgid "The help chat is switched off."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:277
+#: includes/rest/class-visitor-controller.php:280
 msgid "The help chat is not available."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:392
-#: includes/rest/class-visitor-controller.php:839
+#: includes/rest/class-visitor-controller.php:395
+#: includes/rest/class-visitor-controller.php:895
 msgid "This conversation is closed. Start a new one."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:400
+#: includes/rest/class-visitor-controller.php:403
 msgid "The request id is not valid."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:780
+#: includes/rest/class-visitor-controller.php:835
 msgid "I can't help with that here."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:794
+#: includes/rest/class-visitor-controller.php:850
 msgid "The AI could not answer. Please try again."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:830
+#: includes/rest/class-visitor-controller.php:886
 msgid "Contact by email is switched off."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:845
+#: includes/rest/class-visitor-controller.php:901
 msgid "Please enter your name."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:848
+#: includes/rest/class-visitor-controller.php:904
 msgid "Please enter a valid email address."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:860
+#: includes/rest/class-visitor-controller.php:916
 msgid "The request key is not valid."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:908
+#: includes/rest/class-visitor-controller.php:964
 msgid "Please try again."
 msgstr ""
 
 #. translators: %s: visitor email.
-#: includes/rest/class-visitor-controller.php:931
+#: includes/rest/class-visitor-controller.php:987
 msgid "We got your message. We will reply to %s by email."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:967
+#: includes/rest/class-visitor-controller.php:1023
 msgid "This conversation was already sent to the team."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:991
+#: includes/rest/class-visitor-controller.php:1047
 msgid "Please type a message."
 msgstr ""
 
 #. translators: %d: maximum characters.
-#: includes/rest/class-visitor-controller.php:997
+#: includes/rest/class-visitor-controller.php:1053
 msgid "Please keep your message under %d characters."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:1033
+#: includes/rest/class-visitor-controller.php:1089
 msgid "Too many messages. Please wait a moment."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:1046
+#: includes/rest/class-visitor-controller.php:1102
 msgid "This conversation belongs to someone else."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:1056
+#: includes/rest/class-visitor-controller.php:1112
 msgid "The assistant is busy. Try again in a few seconds."
 msgstr ""
 
-#: includes/rest/class-visitor-controller.php:1073
+#: includes/rest/class-visitor-controller.php:1129
 msgid "The assistant has reached its limit for this month. You can still reach the team."
 msgstr ""
 
