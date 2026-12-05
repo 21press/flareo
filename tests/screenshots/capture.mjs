@@ -24,7 +24,7 @@ const W = 1280;
 const H = 800;
 const SCALE = 1.5;
 /** The one scale for the composites (4 and 5): three chat panels fit 1280 px with 48 px sides. */
-const K = 0.8; // 1.0: the panel is 400 px wide; 5's two admin cards fit side by side
+const K = 0.77; // 1.0: the panel is 400 px wide; 5's two admin cards fit side by side
 const BACKDROP = '#f0f0f1';
 /** Room around a chat panel for its whole shadow (1.0: 0 30px 70px). */
 const SHADOW = 110;
@@ -34,6 +34,14 @@ mkdirSync( out, { recursive: true } );
 
 /** WP-CLI on the wp-env site. */
 const wp = ( ...args ) => execFileSync( 'npx', [ 'wp-env', '--config=tests/env/wp-env.json', 'run', 'cli', 'wp', ...args ], { cwd: envRoot, stdio: [ 'ignore', 'pipe', 'pipe' ] } ).toString();
+/** Background jobs can't loop back on this site (outbound HTTP is off), so run them here until the index is idle. */
+function settle() {
+	for ( let i = 0; i < 10; i++ ) {
+		wp( 'action-scheduler', 'run' );
+		if ( wp( 'eval', 'echo wp_json_encode( P21\\Flareo\\Knowledge\\Index::status()["queue"]["running"] );' ).trim() === 'false' ) return;
+	}
+	throw new Error( 'the index is still rebuilding' );
+}
 const setting = ( json ) => wp( 'eval', `$r = P21\\Flareo\\Settings::update( json_decode( '${ json }', true ) ); if ( is_wp_error( $r ) ) { echo $r->get_error_message(); exit( 1 ); }` );
 
 const browser = await chromium.launch( { args: [ `--host-resolver-rules=MAP acme.example 127.0.0.1:${ port }` ] } );
@@ -223,8 +231,8 @@ try {
 			await ask( await ctx.newPage(), path, qs );
 			await ctx.close();
 		}
-		// 800 px wide: the narrowest desktop layout, so the list's five columns fit beside the chart at scale K.
-		const ctx = await context( 'light', 800 );
+		// 840 px wide: a narrow desktop layout, so the list's five columns (no wrapped date) fit beside the chart at K.
+		const ctx = await context( 'light', 840 );
 		const page = await login( ctx );
 		await admin( page, 'page=flareo#agent' );
 		await noFreemius( page, 'usage' );
@@ -241,7 +249,7 @@ try {
 
 		await admin( page, 'page=flareo-conversations' );
 		await noFreemius( page, 'conversations' );
-		const l = await page.locator( 'section.card', { has: page.locator( 'table' ) } ).first().evaluate( ( card, max ) => {
+		const l = await page.locator( '.list-table' ).first().evaluate( ( card, max ) => {
 			const r = card.getBoundingClientRect();
 			const top = r.top + window.scrollY;
 			const rows = [ ...card.querySelectorAll( 'tbody tr' ) ].map( ( tr ) => tr.getBoundingClientRect().bottom + window.scrollY - top ).filter( ( b ) => b <= max - 2 );
@@ -262,6 +270,7 @@ try {
 
 	// 3. Knowledge: choose what the chatbot reads (Settings → Chatbot → Knowledge: "Answer from" and the index).
 	if ( want( 3 ) ) {
+		settle();
 		const ctx = await context();
 		const page = await login( ctx );
 		await admin( page, 'page=flareo#agent' );
@@ -276,7 +285,7 @@ try {
 		const ctx = await context();
 		const page = await login( ctx );
 		await admin( page, 'page=flareo#agent' );
-		await frameSection( page, 'Connection', 'Knowledge' );
+		await frameSection( page, 'Connection', 'Knowledge', 'top', 28 );
 		await shot( page, 'screenshot-2.png' );
 		await ctx.close();
 	}
