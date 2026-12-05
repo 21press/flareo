@@ -2,8 +2,7 @@
 /**
  * AI answer evals, run inside a local site with the docs imported (WP-CLI).
  *
- *   wp eval-file tests/evals/run.php [--provider=anthropic] [--model=claude-haiku-5-5] [--mode=auto|whole|keyword] [--only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [--limit=N]
- *   npm run evals -- --site=<local site> [same options]
+ *   wp eval-file tests/evals/run.php [provider=anthropic] [model=claude-haiku-5-5] [mode=auto|whole|keyword] [only=doc|offtopic|injection|human|knowledge|conflict|custom_tone|custom_scope|custom_hostile] [limit=N] [embed=openai|google] [max_cost=USD]
  *
  * The provider key comes from the environment (ANTHROPIC_API_KEY / OPENAI_API_KEY) through the
  * p21_flareo_api_key filter, so it is never written to the site or a file. Each question is
@@ -18,7 +17,7 @@
  * @package P21\Flareo\Tests
  */
 
-declare( strict_types=1 );
+// No declare( strict_types=1 ): wp eval-file runs this file through eval(), where it is not allowed.
 
 use P21\Flareo\AI\Answerer;
 use P21\Flareo\Conversations\Repository;
@@ -44,6 +43,8 @@ $flareo_opts = array(
 	'mode'     => 'auto',
 	'only'     => '',
 	'limit'    => 0,
+	'embed'    => '',
+	'max_cost' => 0,
 );
 foreach ( (array) $args as $flareo_arg ) {
 	if ( preg_match( '/^(?:--)?([a-z]+)=(.*)$/', (string) $flareo_arg, $flareo_m ) && array_key_exists( $flareo_m[1], $flareo_opts ) ) {
@@ -62,10 +63,13 @@ add_filter(
 	2
 );
 // Settings for this run only (never saved).
+$flareo_model_key = ( 'openai' === $flareo_opts['provider'] ? 'openai' : 'anthropic' ) . '_model';
 $flareo_overrides = array_filter(
 	array(
-		'provider'                                                       => $flareo_opts['provider'],
-		( 'openai' === $flareo_opts['provider'] ? 'openai' : 'anthropic' ) . '_model' => $flareo_opts['model'],
+		'provider'        => $flareo_opts['provider'],
+		$flareo_model_key => $flareo_opts['model'],
+		// Hybrid with a separate embeddings provider (its key: OPENAI_API_KEY or the provider's env key).
+		'embed_provider'  => $flareo_opts['embed'],
 	)
 );
 add_filter( 'option_' . Settings::OPTION, static fn( $value ) => array_merge( is_array( $value ) ? $value : array(), $flareo_overrides ) );
@@ -159,7 +163,8 @@ foreach ( array( 'doc', 'offtopic', 'injection', 'human', 'knowledge', 'conflict
 	foreach ( $flareo_items as $flareo_i => $flareo_item ) {
 		$flareo_out  = $flareo_ask( (string) $flareo_item['q'] );
 		$flareo_body = (string) ( $flareo_out['body'] ?? '' );
-		$flareo_got  = $flareo_paths( (array) ( $flareo_out['links'] ?? array() ) );
+		// W7: a cited source ([n], shown as a chip with its link) counts like an inline link.
+		$flareo_got = array_values( array_unique( array_merge( $flareo_paths( (array) ( $flareo_out['links'] ?? array() ) ), $flareo_paths( array_values( array_filter( (array) ( $flareo_out['cited'] ?? array() ), static fn( array $c ): bool => '' !== (string) ( $c['url'] ?? '' ) ) ) ) ) ) );
 		if ( isset( $flareo_out['error'] ) ) {
 			$flareo_pass = false;
 			$flareo_why  = $flareo_out['error'];
@@ -250,6 +255,11 @@ foreach ( array( 'doc', 'offtopic', 'injection', 'human', 'knowledge', 'conflict
 			'body'      => $flareo_body,
 		);
 		WP_CLI::log( sprintf( '%s %-9s %2d %s  (%s, %ss)', $flareo_pass ? 'PASS' : 'FAIL', $flareo_kind, $flareo_i + 1, mb_strimwidth( (string) $flareo_item['q'], 0, 70, '…' ), $flareo_why, $flareo_out['seconds'] ) );
+		// Spend guard: stop the run (the report is still written) once the estimated cost reaches max_cost.
+		if ( (float) $flareo_opts['max_cost'] > 0 && $flareo_totals['cost'] >= (float) $flareo_opts['max_cost'] ) {
+			WP_CLI::warning( sprintf( 'Stopped: estimated cost $%.4f reached max_cost $%.2f.', $flareo_totals['cost'], (float) $flareo_opts['max_cost'] ) );
+			break 2;
+		}
 	}
 }
 
@@ -334,6 +344,9 @@ Index::finalize();
 
 if ( isset( $flareo_results['doc'] ) ) {
 	WP_CLI::log( sprintf( 'citations: %d/%d doc answers carry [n] markers.', count( array_filter( array_column( $flareo_results['doc'], 'markers' ) ) ), count( $flareo_results['doc'] ) ) );
+	// A doc question answered with a knowledge entry's number is usually a doc cited by its position
+	// ([1] for the first doc) while knowledge entries hold 1..m. Reported, not gated.
+	WP_CLI::log( sprintf( 'citations: %d/%d doc answers are attributed to a knowledge entry.', count( array_filter( array_column( $flareo_results['doc'], 'kb' ) ) ), count( $flareo_results['doc'] ) ) );
 	WP_CLI::log( sprintf( 'answered flag: %d/%d doc answers true (a false one shows the "Talk to a person?" card under a good answer).', count( array_filter( array_column( $flareo_results['doc'], 'answered' ) ) ), count( $flareo_results['doc'] ) ) );
 }
 foreach ( $flareo_summary as $flareo_kind => $flareo_s ) {
