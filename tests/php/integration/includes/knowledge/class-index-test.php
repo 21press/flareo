@@ -233,6 +233,34 @@ final class Index_Test extends Integration_Test_Case {
 		$this->assertSame( 2, $one['sources'][0]['n'], 'with the doc\'s stable number' );
 	}
 
+	public function test_docs_are_numbered_from_one_and_knowledge_from_901_in_both_modes(): void {
+		// Contract C1 (D5): models cite docs by position, so docs come first and knowledge sits at 901….
+		$this->settings( array( 'sources' => array( 'post' ) ) );
+		$this->doc( 'Billing', '<p>Invoices are sent monthly.</p>' );
+		$this->doc( 'Fonts', '<p>Upload a font file.</p>' );
+		$entry    = \P21\Flareo\Knowledge\Knowledge_Base::create( 'Font discount', 'Fonts are free for students.', true );
+		$question = array(
+			array(
+				'role'    => 'user',
+				'content' => 'How do I upload a font?',
+			),
+		);
+		Index::rebuild_now();
+		foreach ( array( 'whole', 'keyword' ) as $mode ) {
+			$force = static fn(): string => $mode;
+			add_filter( 'p21_flareo_retrieval_mode', $force );
+			$built = Answerer::prompt( $question, home_url( '/' ) );
+			remove_filter( 'p21_flareo_retrieval_mode', $force );
+			$this->assertSame( $mode, $built['mode'] );
+			$docs = array_keys( array_filter( $built['map'], static fn( array $i ): bool => 'doc' === $i['kind'] ) );
+			$kb   = array_filter( $built['map'], static fn( array $i ): bool => 'knowledge' === $i['kind'] );
+			$this->assertSame( range( 1, count( $docs ) ), $docs, "$mode: docs are 1..N" );
+			$this->assertSame( array( 901 ), array_keys( $kb ), "$mode: knowledge starts at 901" );
+			$this->assertSame( $entry, $kb[901]['id'] );
+			$this->assertStringContainsString( 'id="kb-' . $entry . '" n="901"', $built['prompt']->cached, "$mode: the prompt carries the same number" );
+		}
+	}
+
 	public function test_the_exact_count_comes_from_count_tokens_and_decides_the_mode(): void {
 		$this->settings(
 			array(

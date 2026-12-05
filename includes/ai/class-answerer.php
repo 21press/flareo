@@ -498,9 +498,11 @@ final class Answerer {
 	 * doc map in the cached block, and the best chunks for the question (and the visitor's previous
 	 * question) in the uncached block.
 	 *
-	 * Numbering (contract C1): knowledge entries are 1..m in their stable order (they sit in the
-	 * cached prefix); docs follow. In whole mode the docs keep their stable order too (prompt cache);
-	 * in keyword/hybrid mode they are numbered by rank. `sources` lists the best ≤ 8 by rank.
+	 * Numbering (contract C1, D5): docs are 1..N, knowledge entries kb_base()+1.. in their stable
+	 * order (901… unless a request has ≥ 900 docs). Models often cite docs by position, so docs come
+	 * first. In whole mode the docs keep their stable order (prompt cache); in keyword/hybrid mode
+	 * they are numbered by rank. `n` is internal: the widget labels chips in first-use order.
+	 * `sources` lists the best ≤ 8 by rank.
 	 *
 	 * @param list<array{role: string, content: string}> $messages     Turns; the last is the question.
 	 * @param string                                     $page_url     Where the bubble was opened.
@@ -514,22 +516,13 @@ final class Answerer {
 		$query   = self::query( $messages );
 		$map     = array();
 		$n       = 0;
-		foreach ( $kb['entries'] as $entry ) {
-			++$n;
-			$map[ $n ] = array(
-				'n'     => $n,
-				'title' => (string) $entry['title'],
-				'url'   => '',
-				'kind'  => 'knowledge',
-				'id'    => (int) $entry['id'],
-			);
-		}
-		$kb_relevant = self::relevant_knowledge( $query, $map );
-		$kb_block    = Corpus_Text::knowledge_block( (string) $kb['text'] );
 
 		if ( 'whole' === $mode || 'empty' === $mode ) {
-			$docs = Chunks::docs( Index::source_types() );
-			$by   = array();
+			$docs        = Chunks::docs( Index::source_types() );
+			$kb_map      = self::knowledge_map( $kb['entries'], Corpus_Text::kb_base( count( $docs ) ) );
+			$kb_relevant = self::relevant_knowledge( $query, $kb_map );
+			$kb_block    = Corpus_Text::knowledge_block( Corpus_Text::renumber_knowledge( (string) $kb['text'], Corpus_Text::kb_base( count( $docs ) ) ) );
+			$by          = array();
 			foreach ( $docs as $i => $doc ) {
 				++$n;
 				$docs[ $i ]['n']        = $n;
@@ -545,6 +538,7 @@ final class Answerer {
 			// Rank for the `sources` cards only (the prompt keeps its stable order).
 			$doc_items = array_filter( $map, static fn( array $item ): bool => 'doc' === $item['kind'] );
 			$ranked    = self::keyword_order( $doc_items, Search::keyword( $query, 20 ), $by );
+			$map      += $kb_map;
 			return array(
 				'prompt'    => new Prompt( self::rules( 'whole', $instructions ) . $kb_block . "\n\n<docs>\n" . Corpus_Text::format( $docs ) . "\n</docs>", $context ),
 				'retrieval' => null,
@@ -584,9 +578,15 @@ final class Answerer {
 			);
 			$ranked_docs[ $n ] = $map[ $n ];
 		}
-		$list    = Chunks::doc_list( self::DOC_MAP_MAX + 1 );
-		$has_map = count( $list ) <= self::DOC_MAP_MAX;
-		$cached  = self::rules( $has_map ? 'retrieval' : 'retrieval_nomap', $instructions ) . $kb_block;
+		// Retrieved docs stay far below 900, so the cached knowledge block keeps base 900 (prompt cache).
+		$kb_base     = Corpus_Text::kb_base( count( $docs ) );
+		$kb_map      = self::knowledge_map( $kb['entries'], $kb_base );
+		$kb_relevant = self::relevant_knowledge( $query, $kb_map );
+		$kb_block    = Corpus_Text::knowledge_block( Corpus_Text::renumber_knowledge( (string) $kb['text'], $kb_base ) );
+		$map        += $kb_map;
+		$list        = Chunks::doc_list( self::DOC_MAP_MAX + 1 );
+		$has_map     = count( $list ) <= self::DOC_MAP_MAX;
+		$cached      = self::rules( $has_map ? 'retrieval' : 'retrieval_nomap', $instructions ) . $kb_block;
 		if ( $has_map ) {
 			$cached .= "\n\n<doc_map>\n" . Retriever::doc_map( $list ) . "\n</doc_map>";
 		}
@@ -635,6 +635,28 @@ final class Answerer {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Citation map items of the knowledge entries, numbered from $base + 1 (contract C1, D5). Pure.
+	 *
+	 * @param list<array{id: int, title: string}> $entries Index::knowledge() entries, in order.
+	 * @param int                                 $base    Corpus_Text::kb_base().
+	 * @return array<int, array{n: int, title: string, url: string, kind: string, id: int}>
+	 */
+	public static function knowledge_map( array $entries, int $base ): array {
+		$map = array();
+		foreach ( array_values( $entries ) as $i => $entry ) {
+			$n         = $base + $i + 1;
+			$map[ $n ] = array(
+				'n'     => $n,
+				'title' => (string) $entry['title'],
+				'url'   => '',
+				'kind'  => 'knowledge',
+				'id'    => (int) $entry['id'],
+			);
+		}
+		return $map;
 	}
 
 	/**
