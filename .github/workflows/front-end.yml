@@ -7,9 +7,9 @@ name: Front end
 
 on:
     pull_request:
-        branches: [ develop, flareo-ai, main ] # flareo-ai: until the rename to develop
+        branches: [ develop, main ]
     push:
-        branches: [ develop, flareo-ai ] # flareo-ai: until the rename to develop
+        branches: [ develop ]
 
 permissions:
     contents: read

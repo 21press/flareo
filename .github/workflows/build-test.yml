@@ -7,11 +7,10 @@ on:
         branches:
             - main
             - develop
-            - flareo-ai # until the rename to develop
         paths-ignore:
             - 'pages/**'
     pull_request:
-        branches: [ main, develop, flareo-ai ] # flareo-ai: until the rename to develop
+        branches: [ main, develop ]
 
 permissions:
     contents: read
