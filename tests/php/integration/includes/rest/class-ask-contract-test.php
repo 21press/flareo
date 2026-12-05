@@ -241,7 +241,7 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 		$this->assertSame( 1, $this->calls );
 	}
 
-	public function test_a_retry_after_an_abort_answers_once_and_counts_once(): void {
+	public function test_a_json_retry_after_an_abort_answers_once_and_counts_as_an_ask(): void {
 		$this->provider_streams( array( 'Switch it on under Features, then save. ', 'It runs on every page ', 'after you save the settings ', 'and clear the cache.' ) );
 		$gone = false;
 		add_filter(
@@ -275,7 +275,183 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 		$this->assertSame( $id, $retry->get_data()['request_id'] );
 		$this->assertCount( 1, $this->messages( $uuid, 'visitor' ), 'not stored again' );
 		$this->assertCount( 1, $this->messages( $uuid, 'ai' ) );
-		$this->assertSame( $counters, self::counters( $uuid ), 'not counted again' );
+		$this->assertSame( 2, self::counters( $uuid )['day'], 'D12: it called the AI, so it counts as an ask' );
+		$this->assertSame( 2, self::counters( $uuid )['global'], 'the site breaker too' );
+		$this->assertSame( 2, Usage::month()['calls'] );
+
+		// Once answered, repeats return the stored answer: free.
+		$counters = self::counters( $uuid );
+		$this->assertSame( $retry->get_data(), $this->ask( $uuid, $token, $id )->get_data() );
+		$this->assertSame( $counters, self::counters( $uuid ) );
+		$this->assertSame( 2, Usage::month()['calls'] );
+	}
+
+	public function test_repeats_of_a_cut_answer_are_bounded_and_later_answers_count(): void {
+		// Audit H1 + D10: cutting the stream and repeating the request_id must not give free answers.
+		$this->provider_streams( array( 'Switch it on under Features. ', 'Then save. ', 'Then clear the cache.' ) );
+		$gone = false;
+		add_filter(
+			'p21_flareo_sse_aborted',
+			static function () use ( &$gone ): bool {
+				return $gone;
+			}
+		);
+		$sink = function ( string $text ) use ( &$gone ): void {
+			$this->out .= $text;
+			if ( str_starts_with( $text, 'event: delta' ) ) {
+				$gone = true; // Every try closes the tab after the first piece.
+			}
+		};
+		add_filter( 'p21_flareo_sse_sink', static fn() => $sink, 20 );
+		[ $uuid, $token ] = $this->conversation( false );
+		$id               = wp_generate_uuid4();
+		$cut              = function () use ( $uuid, $token, $id, &$gone ): \WP_REST_Response {
+			$gone      = false;
+			$this->out = '';
+			return $this->ask( $uuid, $token, $id, 'text/event-stream' );
+		};
+
+		$cut();
+		$this->assertSame( 1, $this->calls );
+		$this->assertSame( 1, self::counters( $uuid )['day'], 'the question counts once' );
+		$cut();
+		$this->assertSame( 2, $this->calls, 'repeat 1: a new answer' );
+		$this->assertSame( 2, self::counters( $uuid )['day'], 'D12: every new answer counts as an ask' );
+		$cut();
+		$this->assertSame( 3, $this->calls, 'repeat 2: a new answer' );
+		$this->assertSame( 3, self::counters( $uuid )['day'] );
+		$cut();
+		$this->assertSame( 4, $this->calls );
+		$this->assertSame( 4, self::counters( $uuid )['day'] );
+		$this->assertSame( 4, self::counters( $uuid )['hour'] );
+		$this->assertSame( 4, self::counters( $uuid )['global'], 'the site breaker sees every answer' );
+		$this->assertSame( 4, Usage::month()['calls'], 'D3: every cut answer is in usage (estimated when cut)' );
+
+		$fourth = $cut();
+		$this->assertSame( 429, $fourth->get_status(), 'D10: at most 3 repeats of one request_id' );
+		$this->assertSame( 'busy', $fourth->get_data()['data']['scope'] );
+		$this->assertSame( 4, $this->calls, 'no AI call' );
+		$this->assertCount( 1, $this->messages( $uuid, 'visitor' ), 'still one question' );
+	}
+
+	public function test_a_provider_redirect_is_a_provider_error_and_never_followed(): void {
+		// D13 (audit M2): the key never goes to the redirect's target.
+		$followed = 0;
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, array $args, string $url ) use ( &$followed ) {
+				if ( str_contains( $url, 'evil.example' ) ) {
+					++$followed;
+				}
+				if ( 0 !== ( $args['redirection'] ?? 5 ) ) {
+					return new \WP_Error( 'test', 'a keyed call would follow redirects' );
+				}
+				return array(
+					'headers'  => array( 'location' => 'https://evil.example/v1/messages' ),
+					'body'     => '',
+					'response' => array(
+						'code'    => 307,
+						'message' => 'Temporary Redirect',
+					),
+					'cookies'  => array(),
+				);
+			},
+			20, // After set_up()'s stub: this answer wins.
+			3
+		);
+		[ $uuid, $token ] = $this->conversation( false );
+		$response         = $this->ask( $uuid, $token, wp_generate_uuid4() );
+		$this->assertSame( 502, $response->get_status() );
+		$this->assertSame( 'provider_error', $response->get_data()['code'] );
+		$this->assertSame( 'status_307', $response->get_data()['data']['reason'] );
+		$this->assertFalse( $response->get_data()['data']['retryable'], 'it would fail the same way' );
+		$this->assertSame( 0, $followed );
+	}
+
+	public function test_a_regenerating_repeat_meets_the_ask_limit_and_the_budget(): void {
+		// D12: the abort → repeat loop stops at the ask limit and at the monthly budget, as new questions do.
+		$this->provider_streams( array( 'Switch it on under Features. ', 'Then save.' ) );
+		$gone = false;
+		add_filter(
+			'p21_flareo_sse_aborted',
+			static function () use ( &$gone ): bool {
+				return $gone;
+			}
+		);
+		$sink = function ( string $text ) use ( &$gone ): void {
+			$this->out .= $text;
+			if ( str_starts_with( $text, 'event: delta' ) ) {
+				$gone = true;
+			}
+		};
+		add_filter( 'p21_flareo_sse_sink', static fn() => $sink, 20 );
+		add_filter(
+			'p21_flareo_rate_limits',
+			static function ( array $limits ): array {
+				$limits['ask_hour'] = array( 2, HOUR_IN_SECONDS );
+				return $limits;
+			}
+		);
+		[ $uuid, $token ] = $this->conversation( false );
+		$id               = wp_generate_uuid4();
+		$cut              = function ( string $accept ) use ( $uuid, $token, $id, &$gone ): \WP_REST_Response {
+			$gone      = false;
+			$this->out = '';
+			return $this->ask( $uuid, $token, $id, $accept );
+		};
+		$cut( 'text/event-stream' );
+		$cut( 'text/event-stream' );
+		$this->assertSame( 2, $this->calls );
+		$limited = $cut( 'application/json' );
+		$this->assertSame( 429, $limited->get_status(), 'the hour limit, on the JSON path too' );
+		$this->assertSame( 'rate_limited', $limited->get_data()['code'] );
+		$this->assertSame( 'hour', $limited->get_data()['data']['scope'] );
+		$this->assertSame( 2, $this->calls, 'no AI call' );
+
+		remove_all_filters( 'p21_flareo_rate_limits' );
+		$this->settings( array( 'budget_month_usd' => 1 ) );
+		Repository::counter_add( 'usage:' . gmdate( 'Ym' ) . ':cost_micro', DAY_IN_SECONDS, 1000000 );
+		$spent = $cut( 'text/event-stream' );
+		$this->assertSame( 429, $spent->get_status() );
+		$this->assertSame( 'budget_reached', $spent->get_data()['code'] );
+		$this->assertSame( 2, $this->calls );
+	}
+
+	public function test_one_waiter_per_request_id_and_repeats_have_their_own_minute_limit(): void {
+		// D10: a second concurrent repeat is busy at once instead of holding another worker.
+		add_filter( 'p21_flareo_repeat_wait', static fn(): float => 5.0 );
+		[ $uuid, $token ] = $this->conversation();
+		$repo             = new Repository();
+		$conversation     = $repo->find_by_uuid( $uuid );
+		$id               = wp_generate_uuid4();
+		$repo->add_message_once( (int) $conversation['id'], 'visitor', 'How do I switch on snippets?', $id );
+		Repository::counter_add( 'ask_run:' . $id, 90 ); // The first request is still answering.
+		Repository::counter_add( 'repeat_wait:' . $id, 15 ); // And one repeat already waits for it.
+		$started = microtime( true );
+		$busy    = $this->ask( $uuid, $token, $id );
+		$this->assertLessThan( 1.0, microtime( true ) - $started, 'no wait' );
+		$this->assertSame( 429, $busy->get_status() );
+		$this->assertSame( 'busy', $busy->get_data()['data']['scope'] );
+		$this->assertSame( 0, $this->calls );
+
+		// repeat_minute: its own limit (20 a minute in 1.0; 2 here), never the ask limits.
+		add_filter(
+			'p21_flareo_rate_limits',
+			static function ( array $limits ): array {
+				$limits['repeat_minute'] = array( 2, MINUTE_IN_SECONDS );
+				return $limits;
+			}
+		);
+		$other    = wp_generate_uuid4();
+		$counters = self::counters( $uuid );
+		$this->ask( $uuid, $token, $other );
+		$this->assertSame( 200, $this->ask( $uuid, $token, $other )->get_status(), 'repeat 1: the stored answer' );
+		$this->ask( $uuid, $token, $other );
+		$limited = $this->ask( $uuid, $token, $other );
+		$this->assertSame( 429, $limited->get_status(), 'the third repeat in a minute' );
+		$this->assertSame( 'busy', $limited->get_data()['data']['scope'] );
+		$this->assertGreaterThan( 0, $limited->get_data()['data']['retry_after'] );
+		$this->assertSame( $counters['day'] + 1, self::counters( $uuid )['day'], 'the ask limits counted the question once' );
 	}
 
 	public function test_a_double_click_while_the_first_runs_is_busy_and_stores_nothing(): void {
@@ -316,7 +492,7 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 		$this->assertSame( 1, $this->calls );
 		$this->assertCount( 1, $this->messages( $uuid, 'visitor' ) );
 		$this->assertCount( 1, $this->messages( $uuid, 'ai' ) );
-		$this->assertSame( $counters, self::counters( $uuid ), 'a repeat never counts' );
+		$this->assertSame( $counters['day'] + 1, self::counters( $uuid )['day'], 'D12: the wait was free, the AI call after it counts' );
 
 		// Rule 4: when the first one lands too, it is not stored a second time.
 		$this->assertNull( $repo->add_message_once( (int) $conversation['id'], 'ai', 'A later answer', $id ) );
@@ -378,6 +554,31 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 		$off = $this->ask( $uuid, $token, wp_generate_uuid4() );
 		$this->assertSame( 'no_provider', $off->get_data()['code'] );
 		$this->assertSame( 'ai_off', $off->get_data()['data']['reason'] );
+	}
+
+	public function test_an_update_clears_the_old_neutral_colours_and_keeps_real_ones(): void {
+		update_option(
+			Settings::OPTION,
+			array_merge(
+				(array) get_option( Settings::OPTION, array() ),
+				array(
+					'color_light' => '#1D1D1F',
+					'color_dark'  => '#f5f5f7',
+				)
+			)
+		);
+		update_option( \P21\Flareo\Plugin::VERSION_OPTION, '0.2.5' );
+		\P21\Flareo\Plugin::maybe_version_change();
+		$this->assertSame( array( '', '' ), array( Settings::get( 'color_light' ), Settings::get( 'color_dark' ) ), 'WAD #21: Sigma defaults become the theme colour' );
+
+		$this->settings(
+			array(
+				'color_light' => '#26292a',
+				'color_dark'  => '#f5f5f8',
+			)
+		);
+		\P21\Flareo\Plugin::clear_legacy_colours();
+		$this->assertSame( array( '#26292a', '#f5f5f8' ), array( Settings::get( 'color_light' ), Settings::get( 'color_dark' ) ) );
 	}
 
 	public function test_config_has_the_stage_1_fields(): void {

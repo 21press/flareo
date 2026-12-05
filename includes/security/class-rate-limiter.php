@@ -63,6 +63,8 @@ final class Rate_Limiter {
 			'handoff_ip_unreachable' => array( 1, HOUR_IN_SECONDS ), // While Cloudflare Turnstile is unreachable.
 			'handoff_global_hour'    => array( 30, HOUR_IN_SECONDS ),
 			'preview_admin_hour'     => array( 20, HOUR_IN_SECONDS ), // Settings → "Try with real AI", per admin (§7.7).
+			'repeat_minute'          => array( 20, MINUTE_IN_SECONDS ), // Repeats of a request_id, per conversation (D10).
+			'repeat_ip_minute'       => array( 20, MINUTE_IN_SECONDS ), // The same, per IP.
 		);
 		/**
 		 * Filters the rate limits.
