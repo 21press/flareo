@@ -110,6 +110,7 @@ final class Build_Check_Test extends Integration_Test_Case {
 	public function test_a_stale_build_is_reported_inside_the_app_not_as_a_classic_notice(): void {
 		$stamp  = P21_FLAREO_DIR . '/' . Build_Check::VERSION_FILE;
 		$before = is_readable( $stamp ) ? (string) file_get_contents( $stamp ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$mtime  = null === $before ? 0 : (int) filemtime( $stamp ); // Put back too: a fresh mtime would make a stale checkout look built for the rest of the run.
 		$inapp  = static function ( string $screen ): ?array {
 			foreach ( \P21\Flareo\Admin\Notices::for_screen( $screen ) as $notice ) {
 				if ( 'build-stale' === $notice['id'] ) {
@@ -146,6 +147,8 @@ final class Build_Check_Test extends Integration_Test_Case {
 				wp_delete_file( $stamp );
 			} else {
 				file_put_contents( $stamp, $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+				touch( $stamp, $mtime ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch
+				clearstatcache( true, $stamp );
 			}
 		}
 	}
