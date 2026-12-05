@@ -1,5 +1,5 @@
 /**
- * Small React wrappers around Alpha markup (apps/admin/alpha, scoped in src/alpha.css).
+ * Small React wrappers around the admin kit's markup (Alpha class names, styled by src/base.css since 1.0).
  * Screens compose these; they add no styles of their own.
  */
 import { Children, Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
