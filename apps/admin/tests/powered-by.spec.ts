@@ -19,7 +19,7 @@ test( 'Credit toggle: off by default, the preview follows it, and it saves @mobi
 	if ( preview ) {
 		const link = host.locator( '.flareo-powered' ).filter( { visible: true } ).first();
 		await expect( link ).toHaveAttribute( 'href', 'https://wordpress.org/plugins/flareo/' );
-		await expect( link ).toHaveAttribute( 'rel', 'nofollow noopener' );
+		await expect( link ).toHaveAttribute( 'rel', 'noopener noreferrer nofollow' );
 	}
 
 	const b = page.getByRole( 'button', { name: 'Save changes' } );

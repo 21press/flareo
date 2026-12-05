@@ -106,7 +106,8 @@ export function panelPalette(bgRgb: Rgb, textRgb: Rgb | null, scheme: 'light' | 
 	};
 }
 
-const okColor = (v: unknown): v is string => typeof v === 'string' && v.length < 64 && CSS.supports('color', v);
+// J2 (JS audit): only #rrggbb, as the server stores; no var(), currentColor or color-mix() from a future source.
+const okColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) && CSS.supports('color', v);
 
 const PALETTE_KEYS = ['surface', 'surface-body', 'surface-sunken', 'surface-hover', 'border', 'border-control', 'ink', 'ink-muted', 'focus', 'link', 'danger-bg', 'warning-bg'];
 

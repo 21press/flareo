@@ -67,8 +67,10 @@ const config = (scenario, host = '') => ({
 	brand: {
 		name: 'Acme help',
 		logo_url: null,
-		color_light: /^(theme|bold)/.test(scenario) ? '' : scenario === 'brand' ? '#B4482A' : '#26292A',
-		color_dark: /^(theme|bold)/.test(scenario) ? '' : '#EDE8DD',
+		color_light: /^(theme|bold)/.test(scenario) ? '' : scenario === 'brand' ? '#B4482A' : scenario === 'brandsyntax' ? 'currentColor' : '#26292A',
+		color_dark: /^(theme|bold)/.test(scenario) ? '' : scenario === 'brandsyntax' ? 'var(--x, #B4482A)' : '#EDE8DD',
+		// J2 (JS audit): colour syntax the server never stores; the widget keeps its defaults.
+		...(scenario === 'brandsyntax' ? { accent: 'color-mix(in srgb, red 50%, blue)', bg_light: 'rgb(10 20 30)', text_light: '#fff' } : {}),
 		scheme: scenario === 'forcelight' ? 'light' : 'auto',
 		position: scenario === 'left' ? 'left' : 'right',
 		offset_x: 24,

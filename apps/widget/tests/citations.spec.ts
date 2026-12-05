@@ -150,6 +150,31 @@ test('an answer without sources keeps the doc-link chips (links, kept for 1.0)',
 	await expect(ai.locator('.flareo-src')).toHaveCount(0);
 });
 
+// J1 (JS audit; ARCH): every link from an answer, a source, the privacy line and the credit sends no Referer, no
+// opener and no ranking credit, so the visitor's page URL never leaves the site.
+test('links from answers, sources, the privacy line and the credit carry rel="noopener noreferrer nofollow" @mobile', async ({ page }) => {
+	const REL = 'noopener noreferrer nofollow';
+	await openChat(page, sc('powered'));
+	await ask(page, 'cite: do you ship to Canada?');
+	await expect(answer(page)).toHaveCount(1, { timeout: 15000 });
+	await ask(page, 'sneaky links');
+	await expect(answer(page)).toHaveCount(2, { timeout: 15000 });
+	await ask(page, 'how do I change the header?');
+	await expect(answer(page)).toHaveCount(3, { timeout: 15000 });
+	await expect(answer(page).nth(2).locator('.flareo-chip')).toHaveCount(2);
+	const seen: [string, string | null][] = await page.locator('flareo-chat').evaluate((host) =>
+		[...host.shadowRoot!.querySelectorAll('a[href]')].map((a) => [
+			a.className || (a.closest('.flareo-msg__body') ? 'answer-link' : /\/privacy-policy\/$/.test(a.getAttribute('href') || '') ? 'privacy' : a.outerHTML),
+			a.getAttribute('rel'),
+		]),
+	);
+	const has = (c: string) => seen.some(([k]) => k === c);
+	expect(seen.filter(([k]) => k === 'answer-link').length).toBeGreaterThanOrEqual(3); // [header], [listed], the autolink, …
+	// Citation chips, source cards, doc-link chips, links in the answer text, the privacy link and the credit.
+	for (const c of ['flareo-cite', 'flareo-src', 'flareo-chip', 'answer-link', 'privacy', 'flareo-powered']) expect(has(c), c).toBe(true);
+	for (const [k, rel] of seen) expect(rel, `rel on ${k}`).toBe(REL);
+});
+
 test('chips and cards: keyboard focus ring, 44 px card height, readable in Bold', async ({ page }) => {
 	await openChat(page, sc('boldcite'));
 	await ask(page, 'cite: do you ship to Canada?');
