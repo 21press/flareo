@@ -3,13 +3,12 @@
 //   opened in this visit. Once per visit; still open on navigation → it stays. Untouched for 15 s → it auto-hides.
 //   Opening the chat or Escape on the focused teaser hides it for the rest of the visit. Waits while the consent
 //   guard hides the launcher; never with the panel open. Text via textContent only.
-// - Pulse (v1.15, per page view): on every page load an arrival burst at 1 s (the launcher "breathes" 1 → 1.06 → 1
-//   in 600 ms, plus 2 rings in 2.4 s), then a ring burst every 12 s while the panel is closed. Independent of the
-//   teaser. Opening the panel or Escape on the teaser stops it for this page view only; the next page pulses again.
-//   Paused while the tab is hidden or the launcher has hover or focus; none with reduced motion. CSS
-//   transform/opacity only; between bursts only one timer is pending.
+// - Pulse (per page view; 1.0, R5: no repeat): the tab slides in from the screen edge as it appears (CSS), then
+//   nudges sideways twice in 1.2 s, once, 1 s after the page loads. Nothing repeats on its own (WCAG 2.2.2).
+//   Independent of the teaser. Opening the panel or Escape on the teaser before then cancels it for this page view.
+//   A hidden tab waits and nudges once when it is shown; hover or focus on the launcher skips it; none with
+//   reduced motion (here and in CSS). CSS translate only; at most one timer is pending.
 import { VISIT_KEY } from './keys';
-import { paintBotIcon } from './bot-icon';
 import type { BootData } from './types';
 import { t } from './i18n';
 
@@ -44,7 +43,7 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 	const v0 = visit();
 	let eligible = tz.enabled !== false && !v0.opened && !v0.quiet && v0.teaser !== 'done';
 	// Auto-hide (v1.11.1): untouched for 15 s, the teaser fades out. That counts as shown for the visit (no
-	// re-greet) but not as a dismissal, so the pulse starts about 12 s later. Hover or focus pauses the countdown.
+	// re-greet) but not as a dismissal. Hover or focus pauses the countdown.
 	let left = 15000;
 	let since = 0;
 	let hideT = 0;
@@ -75,19 +74,12 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 		teaser = document.createElement('div');
 		teaser.className = 'flareo-teaser';
 		teaser.hidden = true;
-		// §8.6: a chat line, the bot avatar then the message bubble; no ×. One button, "Open chat: {text}".
+		// §8.6: one message bubble beside the tab, no × (1.0, W2: no avatar). One button, "Open chat: {text}".
 		const go = document.createElement('button');
 		go.type = 'button';
 		go.className = 'flareo-teaser__open';
 		go.setAttribute('aria-label', /* translators: %s: the teaser text. */ t('Open chat: %s', text));
-		// §8.8: the bot's icon, the same as the launcher's (bundled marks, or the uploaded image; a failed image → assistant).
-		const av = document.createElement('span');
-		av.className = 'flareo-teaser__av';
-		paintBotIcon(av, boot.brand?.launcher_icon, boot.bot_avatar_url);
-		const msg = document.createElement('span');
-		msg.className = 'flareo-teaser__msg';
-		msg.textContent = text;
-		go.append(av, msg);
+		go.textContent = text;
 		teaser.append(go);
 		const hold = (on: boolean) => () => {
 			held = on || teaser!.matches(':hover') || teaser!.contains(shadow.activeElement);
@@ -118,57 +110,29 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 		// teaser rides along above it.
 		const want = ready && !finished() && !host.hasAttribute('data-open') && !host.hasAttribute('data-covered');
 		if (want !== showing) setShowing(want);
-		if (showing) place();
 	};
-	new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ['data-open', 'data-covered', 'style'] });
-	addEventListener('resize', () => showing && place());
-
-	// Above the launcher, unless that would leave the viewport (short screens, a launcher lifted over a card):
-	// then beside it. Measured from the launcher's target position (probe minus lift), not mid-transition.
-	const probe = shadow.querySelector<HTMLElement>('.flareo-probe');
-	function place() {
-		if (!teaser || teaser.hidden || !probe) return;
-		const lift = parseFloat(host.style.getPropertyValue('--flareo-lift')) || 0;
-		const top = probe.getBoundingClientRect().top - lift;
-		host.removeAttribute('data-teaser-at');
-		teaser.style.maxWidth = '';
-		if (top - teaser.offsetHeight - 12 < 8) {
-			host.setAttribute('data-teaser-at', 'side');
-			const r = probe.getBoundingClientRect();
-			const room = host.getAttribute('data-side') === 'left' ? innerWidth - r.right - 12 - 8 : r.left - 12 - 8;
-			teaser.style.maxWidth = Math.max(160, Math.min(innerWidth < 640 ? 220 : 260, room)) + 'px';
-		}
-	}
+	// 1.0: the teaser always sits beside the tab, vertically centred on it (CSS), so there is nothing to measure.
+	new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ['data-open', 'data-covered'] });
 
 	// ----- pulse -----
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-	const ring = document.createElement('span');
-	ring.className = 'flareo-ring';
-	ring.setAttribute('aria-hidden', 'true');
-	launcher.appendChild(ring);
 	let next = 0;
 	let off = 0;
-	let arrived = false; // this page view's arrival burst has run
+	let arrived = false; // this page view's one burst has run (or was skipped under hover or focus)
 	let stopped = false; // v1.15: opened or Escape on this page view (not stored: the next page pulses again)
-	const stop = () => {
-		launcher.removeAttribute('data-pulse');
-		launcher.removeAttribute('data-arrive');
-	};
+	const stop = () => launcher.removeAttribute('data-pulse');
 	const canPulse = () => boot.pulse !== false && !reduce.matches && !stopped && !host.hasAttribute('data-open') && document.visibilityState === 'visible';
 	const burst = () => {
 		next = 0;
-		if (!canPulse()) return; // schedule() restarts it when the conditions return
-		if (!launcher.matches(':hover') && shadow.activeElement !== launcher) {
-			launcher.setAttribute('data-pulse', ''); // removed 2.4 s later, so each burst starts the animation afresh
-			if (!arrived) launcher.setAttribute('data-arrive', ''); // the breathe, once per page view
-			clearTimeout(off);
-			off = window.setTimeout(stop, 2400);
-		}
+		if (arrived || !canPulse()) return; // a hidden tab: visibilitychange schedules it again
 		arrived = true;
-		next = window.setTimeout(burst, 12000);
+		if (launcher.matches(':hover') || shadow.activeElement === launcher) return; // the visitor is on it already
+		launcher.setAttribute('data-pulse', ''); // removed once the nudge has finished
+		clearTimeout(off);
+		off = window.setTimeout(stop, 2400);
 	};
-	function schedule(delay = arrived ? 4000 : 1000) {
-		if (next || !canPulse()) return;
+	function schedule(delay = 1000) {
+		if (next || arrived || !canPulse()) return;
 		next = window.setTimeout(burst, delay);
 	}
 	const halt = () => {
@@ -196,7 +160,7 @@ export function teaserAndPulse(boot: BootData, host: HTMLElement, shadow: Shadow
 	const begin = () => {
 		if (ready) sync();
 		else window.setTimeout(() => ((ready = true), sync()), 3000);
-		schedule(1000); // v1.15: the arrival burst, on every page load
+		schedule(); // the one burst, on every page load
 	};
 	if (document.readyState === 'complete') begin();
 	else addEventListener('load', begin, { once: true });

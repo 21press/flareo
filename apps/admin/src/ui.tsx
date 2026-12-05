@@ -1,5 +1,5 @@
 /**
- * Small React wrappers around Alpha markup (apps/admin/alpha, scoped in src/alpha.css).
+ * Small React wrappers around the admin kit's markup (Alpha class names, styled by src/base.css since 1.0).
  * Screens compose these; they add no styles of their own.
  */
 import { Children, Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -271,7 +271,7 @@ export function Spinner() {
 	return <span className="spinner spinner--sm" role="status" aria-label={ __( 'Loading', 'flareo' ) } />;
 }
 
-/** The maker's card in every aside (§19.3 item 6): neutral, links to 21press. A plain card, no tint. */
+/** The maker's card in every aside (§19.3 item 6): neutral, links to AnalogWP. A plain card, no tint. */
 export function MakerCard() {
 	return (
 		<section className="card">
@@ -280,13 +280,13 @@ export function MakerCard() {
 					<Icon name="sparkles" size="lg" />
 				</div>
 				<div className="card__heading">
-					<h3 className="card__title">{ __( 'Made by 21press', 'flareo' ) }</h3>
+					<h3 className="card__title">{ __( 'Made by AnalogWP', 'flareo' ) }</h3>
 					<p className="card__description">{ __( 'Flareo AI is free and open source.', 'flareo' ) }</p>
 				</div>
 			</div>
 			<div className="card__footer cluster">
-				<a className="button button--primary" href="https://21press.com" target="_blank" rel="noopener noreferrer">
-					21press.com<span className="screen-reader-text">{ ' ' }{ __( '(opens in a new tab)', 'flareo' ) }</span>
+				<a className="button button--primary" href="https://analogwp.com/" target="_blank" rel="noopener noreferrer">
+					analogwp.com<span className="screen-reader-text">{ ' ' }{ __( '(opens in a new tab)', 'flareo' ) }</span>
 				</a>
 			</div>
 		</section>

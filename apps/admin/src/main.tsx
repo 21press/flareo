@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { ConversationsScreen } from './ConversationsScreen';
 import { KnowledgeScreen } from './KnowledgeScreen';
 import { SettingsScreen } from './SettingsScreen';
-import './alpha.css';
+import './base.css';
 import './styles.css';
 
 const el = document.getElementById( 'flareo-admin' );

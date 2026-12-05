@@ -44,8 +44,9 @@ const readBody = (req) =>
 	});
 
 const config = (scenario, host = '') => ({
-	// A1: theme* / bold* → the theme's own colours (no owner brand colour); bold* → theme "bold".
-	theme: scenario.startsWith('bold') ? 'bold' : 'clean',
+	// theme* / bold* → the theme's own colours (no owner brand colour). 1.0 has one theme: the server sends "soft"
+	// (R3 decision 2); bold* still sends a stored "bold", which the widget ignores.
+	theme: scenario.startsWith('bold') ? 'bold' : 'soft',
 	streaming: scenario.startsWith('bufferedcfg') ? 'buffered' : 'ok',
 	// §10b (0.1.7): links on this host are clickable; Turnstile on for ts* scenarios (Cloudflare's always-pass test key).
 	site_host: scenario.startsWith('otherhost') ? 'acme.example' : host, // otherhost*: home_url() differs from the page's host
@@ -73,7 +74,7 @@ const config = (scenario, host = '') => ({
 		...(scenario === 'brandsyntax' ? { accent: 'color-mix(in srgb, red 50%, blue)', bg_light: 'rgb(10 20 30)', text_light: '#fff' } : {}),
 		scheme: scenario === 'forcelight' ? 'light' : 'auto',
 		position: scenario === 'left' ? 'left' : 'right',
-		offset_x: 24,
+		offset_x: scenario.startsWith('float') ? 24 : 0, // 1.0 default 0 = the docked tab; float*: an owner's own offset
 		offset_y: 24,
 		font: scenario === 'sysfont' ? 'system' : 'inherit',
 		// §8.8: ic<kind>* sets the bot's icon (icimage: an upload; icimagebad: an upload that 404s).

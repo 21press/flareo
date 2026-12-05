@@ -77,6 +77,11 @@ final class Optin_Sdk_Test extends Integration_Test_Case {
 		$fs = p21_flareo_fs();
 		self::forget_account();
 		\FS_Api::clear_cache();
+		// The SDK's notices from this test (pending, opt-in complete): stored and in memory, where they would
+		// keep the notice manager from hooking admin_notices again once WordPress restores the hooks.
+		$notices = \FS_Admin_Notices::instance( 'flareo', 'Flareo AI', $fs->get_unique_affix() );
+		$notices->clear_all_sticky( null, false );
+		$notices->clear_all_sticky( null, true );
 		$_REQUEST = array(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		Optin::guard(); // Ends this request's install.
 		$on = new \ReflectionProperty( \Freemius::class, '_is_on' );
@@ -101,6 +106,11 @@ final class Optin_Sdk_Test extends Integration_Test_Case {
 			$property = new \ReflectionProperty( \Freemius::class, $name );
 			$property->setAccessible( true ); // phpcs:ignore Generic.PHP.DeprecatedFunctions
 			$property->setValue( $fs, false );
+		}
+		if ( $fs->is_pending_activation() ) {
+			$clear = new \ReflectionMethod( \Freemius::class, 'clear_pending_activation_mode' );
+			$clear->setAccessible( true ); // phpcs:ignore Generic.PHP.DeprecatedFunctions
+			$clear->invoke( $fs );
 		}
 	}
 
@@ -217,14 +227,28 @@ final class Optin_Sdk_Test extends Integration_Test_Case {
 	 * screen added, plus the keys Freemius appends.
 	 */
 	private function return_link(): string {
-		$fs = p21_flareo_fs();
+		return $this->keyed( $this->form_return() );
+	}
+
+	/**
+	 * The form's return link with the state the opt-in screen added (what Freemius sends back to).
+	 */
+	private function form_return(): string {
 		ob_start();
 		Optin::print_state();
 		preg_match( '/"([0-9a-f]{32})"/', (string) ob_get_clean(), $m );
 		$this->assertNotEmpty( $m[1] ?? '' );
+		return add_query_arg( Optin::STATE_PARAM, $m[1], (string) p21_flareo_fs()->get_opt_in_params()['return_url'] );
+	}
+
+	/**
+	 * Freemius's return with the new user's and install's keys.
+	 *
+	 * @param string $link The form's return link.
+	 */
+	private function keyed( string $link ): string {
 		return add_query_arg(
 			array(
-				Optin::STATE_PARAM   => $m[1],
 				'user_id'            => '1',
 				'user_public_key'    => 'pk_user',
 				'user_secret_key'    => 'sk_user',
@@ -232,8 +256,46 @@ final class Optin_Sdk_Test extends Integration_Test_Case {
 				'install_public_key' => 'pk_install',
 				'install_secret_key' => 'sk_install',
 			),
-			(string) $fs->get_opt_in_params()['return_url']
+			$link
 		);
+	}
+
+	/**
+	 * Freemius's return when the admin must first confirm their email: no keys.
+	 *
+	 * @param string $link The form's return link.
+	 */
+	private static function pending_return( string $link ): string {
+		return add_query_arg(
+			array(
+				'pending_activation' => 'true',
+				'user_email'         => 'hello@example.org',
+			),
+			$link
+		);
+	}
+
+	/**
+	 * Move this user's stored states' expiry.
+	 *
+	 * @param int $by Seconds (negative: earlier).
+	 */
+	private static function age_states( int $by ): void {
+		$user = get_current_user_id();
+		$rows = (array) get_user_meta( $user, Optin::STATE_META, true );
+		foreach ( $rows as $i => $row ) {
+			$rows[ $i ]['exp'] = (int) $row['exp'] + $by;
+		}
+		update_user_meta( $user, Optin::STATE_META, $rows );
+	}
+
+	/**
+	 * This user's stored states.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function states(): array {
+		return array_values( array_filter( (array) get_user_meta( get_current_user_id(), Optin::STATE_META, true ), 'is_array' ) );
 	}
 
 	/**
@@ -312,6 +374,7 @@ final class Optin_Sdk_Test extends Integration_Test_Case {
 		$this->assertStringContainsString( 'page=flareo&flareo-optin=1&flareo-optin-failed=1', $to, 'stopped before the SDK stores the account' );
 		$this->assertContains( 'GET /v1/users/1/plugins/22563/plans.json', $this->asked() );
 		$this->assertFalse( self::stored(), 'nothing stored' );
+		$this->assertEmpty( get_option( 'fs_api_cache' ), 'the API answers (with the new keys) are not kept' );
 		self::forget_account(); // The request ended at the redirect; the user object lived only in memory.
 
 		$_GET = array( 'flareo-optin-failed' => '1' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -319,6 +382,105 @@ final class Optin_Sdk_Test extends Integration_Test_Case {
 		p21_flareo_fs()->do_action( 'connect/before_message', 'activation' );
 		$this->assertStringContainsString( 'could not be reached', (string) ob_get_clean(), 'inside the opt-in screen' );
 		$this->assertContains( 'optin-failed', array_column( \P21\Flareo\Admin\Notices::for_screen( 'settings' ), 'id' ) );
+	}
+
+	public function test_after_an_email_confirmation_the_link_from_the_email_installs_once_within_7_days(): void {
+		$fs   = p21_flareo_fs();
+		$link = $this->form_return();
+
+		// Freemius asks the admin to confirm their email: the pending return, with no keys.
+		$this->assertSame( '', $this->open( self::pending_return( $link ) ), 'the pending return is let through' );
+		$this->assertTrue( $fs->is_pending_activation(), 'the SDK waits for the confirmation' );
+		$this->assertSame( array(), $this->asked() );
+		$held = self::states();
+		$this->assertCount( 1, $held, 'the state is kept for the email\'s link' );
+		$this->assertTrue( $held[0]['pending'] );
+		$this->assertEqualsWithDelta( time() + 7 * DAY_IN_SECONDS, $held[0]['exp'], 5, 'now good for 7 days' );
+		$this->assertSame( '', $this->open( self::pending_return( $link ) ), 'the same pending return again' );
+		$this->assertEqualsWithDelta( $held[0]['exp'], self::states()[0]['exp'], 0, 'does not extend it again' );
+
+		// Six days later the admin clicks the email's button: the same link, now with the keys. The SDK's
+		// nonce has expired by then; the held state decides.
+		self::age_states( -6 * DAY_IN_SECONDS );
+		$keyed = add_query_arg( '_wpnonce', 'expired', $this->keyed( $link ) );
+		$this->assertSame( '', $this->open( $keyed ), 'the confirmation return installs' );
+		$this->assertContains( 'GET /v1/installs/2.json', $this->asked() );
+		$this->assertTrue( self::stored(), 'the account is stored' );
+		$this->assertSame( array(), self::states(), 'no state is left once the site is registered' );
+
+		self::forget_account();
+		$this->http = array();
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( $keyed ), 'the email\'s link used again' );
+		$this->assertSame( array(), $this->asked() );
+	}
+
+	public function test_the_email_link_is_refused_after_7_days_for_another_user_or_without_a_pending_state(): void {
+		$fs   = p21_flareo_fs();
+		$link = $this->form_return();
+		$this->open( self::pending_return( $link ) );
+		$this->assertTrue( $fs->is_pending_activation() );
+		$keyed = $this->keyed( $link );
+
+		// Another administrator's session.
+		$admin = get_current_user_id();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( $keyed ), 'another user\'s session' );
+		wp_set_current_user( $admin );
+
+		// After 7 days.
+		self::age_states( -7 * DAY_IN_SECONDS - 1 );
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( $keyed ), 'after 7 days' );
+
+		// A forged keyed link while the site waits for a confirmation: no state, or a made-up one.
+		$forged = $this->keyed( remove_query_arg( Optin::STATE_PARAM, $link ) );
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( $forged ), 'no state' );
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( add_query_arg( Optin::STATE_PARAM, str_repeat( 'b', 32 ), $forged ) ), 'a made-up state' );
+		// A fresh 15-minute state is not a pending one, and its nonce is required as before.
+		$fresh = add_query_arg( '_wpnonce', 'expired', $this->keyed( $this->form_return() ) );
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( $fresh ), 'a fresh state without a valid nonce' );
+		$this->assertSame( array(), $this->asked(), 'no SDK call' );
+		$this->assertFalse( self::stored() );
+	}
+
+	public function test_a_pending_state_only_counts_while_the_site_waits_for_the_confirmation(): void {
+		$link = $this->form_return();
+		$this->open( self::pending_return( $link ) );
+		self::forget_account(); // The wait ended another way (for example the admin opted in again elsewhere).
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( $this->keyed( $link ) ) );
+		$this->assertSame( array(), $this->asked() );
+	}
+
+	public function test_states_are_cleared_on_a_skip_an_opt_in_and_deactivation_and_by_uninstall(): void {
+		$fs = p21_flareo_fs();
+		foreach ( array(
+			'skip'         => static fn() => $fs->apply_filters( 'after_skip_url', 'x' ),
+			'opt-in'       => static fn() => $fs->do_action( 'after_account_connection', null, null ),
+			'deactivation' => static fn() => \P21\Flareo\Plugin::deactivate(),
+		) as $when => $event ) {
+			Optin::mint_state();
+			$this->assertNotSame( array(), self::states() );
+			$event();
+			$this->assertSame( array(), self::states(), $when );
+		}
+		$this->assertStringContainsString( "'p21_flareo_optin_state'", (string) file_get_contents( P21_FLAREO_DIR . '/uninstall.php' ), 'uninstall' );
+	}
+
+	public function test_a_forged_link_is_refused_even_where_admin_menu_fires_outside_wp_admin(): void {
+		// WAD re-audit 3, L3: the SDK installs on admin_menu without checking is_admin().
+		set_current_screen( 'front' );
+		$this->assertFalse( is_admin() );
+		$forged = $this->keyed( remove_query_arg( array( Optin::STATE_PARAM, '_wpnonce' ), $this->form_return() ) );
+		$this->assertStringContainsString( 'flareo-optin-refused=1', $this->open( $forged ) );
+		$this->assertSame( array(), $this->asked(), 'no SDK call' );
+		$this->assertFalse( self::stored() );
+	}
+
+	public function test_the_opt_in_has_its_own_address(): void {
+		// WAD re-audit 3, L1: the guard leaves alone what the SDK ignores, which relies on override_exact.
+		$menu = new \ReflectionProperty( \Freemius::class, '_menu' );
+		$menu->setAccessible( true ); // phpcs:ignore Generic.PHP.DeprecatedFunctions
+		$this->assertTrue( $menu->getValue( p21_flareo_fs() )->is_override_exact() );
+		$this->assertStringContainsString( 'flareo-optin=1', p21_flareo_fs()->get_activation_url() );
 	}
 
 	public function test_a_plans_sync_outside_an_opt_in_is_left_alone(): void {

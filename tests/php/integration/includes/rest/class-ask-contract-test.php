@@ -100,14 +100,46 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 			fn() => function ( $url, $headers, $body, $on_chunk, $on_tick ) use ( $pieces ) {
 				++$this->calls;
 				$e = static fn( string $type, array $data ): string => "event: {$type}\ndata: " . wp_json_encode( array( 'type' => $type ) + $data ) . "\n\n";
-				$on_chunk( $e( 'message_start', array( 'message' => array( 'model' => 'claude-haiku-5-5', 'usage' => array( 'input_tokens' => 50, 'cache_read_input_tokens' => 900, 'output_tokens' => 1 ) ) ) ) );
+				$on_chunk(
+					$e(
+						'message_start',
+						array(
+							'message' => array(
+								'model' => 'claude-haiku-5-5',
+								'usage' => array(
+									'input_tokens'  => 50,
+									'cache_read_input_tokens' => 900,
+									'output_tokens' => 1,
+								),
+							),
+						)
+					)
+				);
 				foreach ( $pieces as $piece ) {
-					$on_chunk( $e( 'content_block_delta', array( 'delta' => array( 'type' => 'text_delta', 'text' => $piece ) ) ) );
+					$on_chunk(
+						$e(
+							'content_block_delta',
+							array(
+								'delta' => array(
+									'type' => 'text_delta',
+									'text' => $piece,
+								),
+							)
+						)
+					);
 					if ( true === $on_tick() ) {
 						return new \WP_Error( 'stream_aborted', 'Callback aborted', array( 'errno' => 42 ) );
 					}
 				}
-				$on_chunk( $e( 'message_delta', array( 'delta' => array( 'stop_reason' => 'end_turn' ), 'usage' => array( 'output_tokens' => 30 ) ) ) );
+				$on_chunk(
+					$e(
+						'message_delta',
+						array(
+							'delta' => array( 'stop_reason' => 'end_turn' ),
+							'usage' => array( 'output_tokens' => 30 ),
+						)
+					)
+				);
 				return array(
 					'status'     => 200,
 					'error_body' => '',
@@ -569,7 +601,7 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 		);
 		update_option( \P21\Flareo\Plugin::VERSION_OPTION, '0.2.5' );
 		\P21\Flareo\Plugin::maybe_version_change();
-		$this->assertSame( array( '', '' ), array( Settings::get( 'color_light' ), Settings::get( 'color_dark' ) ), 'WAD #21: Sigma defaults become the theme colour' );
+		$this->assertSame( array( '', '' ), array( Settings::get( 'color_light' ), Settings::get( 'color_dark' ) ), 'WAD #21: the old defaults become the theme colour' );
 
 		$this->settings(
 			array(
@@ -583,8 +615,8 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 
 	public function test_config_has_the_stage_1_fields(): void {
 		$config = $this->rest( 'GET', '/config' )->get_data();
-		$this->assertSame( 'clean', $config['theme'] );
-		$this->assertSame( 'clean', $config['brand']['theme'] );
+		$this->assertSame( 'soft', $config['theme'], 'R4: the one theme' );
+		$this->assertSame( 'soft', $config['brand']['theme'] );
 		$this->assertSame( 'popup', $config['mode'] );
 		$this->assertSame( 'unknown', $config['streaming'], 'never tested' );
 		$this->assertFalse( $config['poweredBy'] );
@@ -598,11 +630,23 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 			)
 		);
 		$config = $this->rest( 'GET', '/config' )->get_data();
-		$this->assertSame( array( 'bold', 'fullscreen', true ), array( $config['theme'], $config['mode'], $config['poweredBy'] ) );
+		$this->assertSame( array( 'soft', 'fullscreen', true ), array( $config['theme'], $config['mode'], $config['poweredBy'] ), 'R4: a stored bold still sends the one theme' );
+		$this->assertSame( 'soft', $config['brand']['theme'] );
+		$this->assertSame( 'bold', Settings::get( 'theme' ), 'the stored value stays, for rollback' );
 	}
 
 	public function test_the_stream_test_result_is_stored_for_config_and_needs_manage_options(): void {
-		$this->assertSame( 401, $this->rest( 'POST', '/admin/stream-test/result', array( 'first_ms' => 1, 'total_ms' => 5000 ) )->get_status() );
+		$this->assertSame(
+			401,
+			$this->rest(
+				'POST',
+				'/admin/stream-test/result',
+				array(
+					'first_ms' => 1,
+					'total_ms' => 5000,
+				)
+			)->get_status()
+		);
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$ok = $this->rest(
 			'POST',
@@ -636,7 +680,7 @@ final class Ask_Contract_Test extends Integration_Test_Case {
 		$boot = json_decode( $m[1], true );
 		$this->assertSame( '', $boot['brand']['color_light'], 'ARCH: "" = the theme colour' );
 		$this->assertSame( '', $boot['brand']['color_dark'] );
-		$this->assertSame( 'clean', $boot['brand']['theme'] );
+		$this->assertSame( 'soft', $boot['brand']['theme'], 'R4: the one theme' );
 		$this->assertTrue( $boot['popup'] );
 	}
 

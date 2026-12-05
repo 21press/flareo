@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { adminPage, errorText, get, post } from './api';
-import { onBrandContrast, pairContrast, THEME_DEFAULTS } from './contrast';
+import { brandStandContrast, COLOUR_DEFAULTS, onBrandContrast, pairContrast } from './contrast';
 import { LivePreview, pickedThumbs } from './Preview';
 import { SetupScreen } from './SetupScreen';
 import type { IconName } from './icons';
@@ -217,14 +217,13 @@ function ChatBoxTab( { data, s, set }: TabProps ) {
 					<input id="flareo-brand-name" className="field__input" type="text" maxLength={ 32 } value={ s.brand_name } onChange={ ( e ) => set( 'brand_name', e.target.value ) } />
 				</Row>
 				<LogoRow s={ s } set={ set } />
-				<ThemeRow s={ s } set={ set } />
 				<ColoursRow s={ s } set={ set } />
 				<Row
 					label={ __( 'Colour scheme', 'flareo' ) }
 					htmlFor="flareo-scheme"
-					hint={ s.theme === 'bold' ? __( 'Bold has one look that reads on light and dark sites, so it has no dark scheme.', 'flareo' ) : __( 'Whether the chat box is light or dark. “Follow” matches your page\'s background, else the visitor\'s system setting.', 'flareo' ) }
+					hint={ __( 'Whether the chat box is light or dark. “Follow” matches your page\'s background, else the visitor\'s system setting.', 'flareo' ) }
 				>
-					<select id="flareo-scheme" className="field__select" value={ s.scheme } disabled={ s.theme === 'bold' } onChange={ ( e ) => set( 'scheme', e.target.value as Settings[ 'scheme' ] ) }>
+					<select id="flareo-scheme" className="field__select" value={ s.scheme } onChange={ ( e ) => set( 'scheme', e.target.value as Settings[ 'scheme' ] ) }>
 						<option value="auto">{ __( 'Follow the page', 'flareo' ) }</option>
 						<option value="light">{ __( 'Light', 'flareo' ) }</option>
 						<option value="dark">{ __( 'Dark', 'flareo' ) }</option>
@@ -239,7 +238,7 @@ function ChatBoxTab( { data, s, set }: TabProps ) {
 			</Group>
 
 			<Group title={ __( 'Launcher', 'flareo' ) }>
-				<Row label={ __( 'Position', 'flareo' ) } htmlFor="flareo-position">
+				<Row label={ __( 'Position', 'flareo' ) } htmlFor="flareo-position" hint={ __( 'At 0 (the default), the chat tab sits right against the edge of the screen.', 'flareo' ) }>
 					<div className="setting__inline">
 						<select id="flareo-position" className="field__select" value={ s.position } onChange={ ( e ) => set( 'position', e.target.value as Settings[ 'position' ] ) }>
 							<option value="right">{ __( 'Bottom right', 'flareo' ) }</option>
@@ -251,10 +250,10 @@ function ChatBoxTab( { data, s, set }: TabProps ) {
 					</div>
 				</Row>
 				<Row label={ __( 'Pulse', 'flareo' ) }>
-					<Toggle label={ __( 'Pulse the launcher', 'flareo' ) } hint={ __( 'A ring every 12 s until the chat is opened. Off for visitors who prefer less motion.', 'flareo' ) } checked={ s.launcher_pulse } onChange={ ( v ) => set( 'launcher_pulse', v ) } />
+					<Toggle label={ __( 'Nudge the chat tab', 'flareo' ) } hint={ __( 'The tab nudges sideways twice as each page loads. Off for visitors who prefer less motion.', 'flareo' ) } checked={ s.launcher_pulse } onChange={ ( v ) => set( 'launcher_pulse', v ) } />
 				</Row>
 				<Row label={ __( 'Teaser', 'flareo' ) }>
-					<Toggle label={ __( 'Show a teaser', 'flareo' ) } hint={ __( 'A short message above the launcher, once per visit, 3 s after the first page.', 'flareo' ) } checked={ s.teaser_enabled } onChange={ ( v ) => set( 'teaser_enabled', v ) } />
+					<Toggle label={ __( 'Show a teaser', 'flareo' ) } hint={ __( 'A short message beside the chat tab, once per visit, 3 s after the first page.', 'flareo' ) } checked={ s.teaser_enabled } onChange={ ( v ) => set( 'teaser_enabled', v ) } />
 				</Row>
 				{ s.teaser_enabled && <TextRow name="teaser_text" label={ __( 'Teaser text', 'flareo' ) } max={ 120 } s={ s } set={ set } defaults={ data.settings.text_defaults } help={ __( 'Emoji are fine.', 'flareo' ) } /> }
 			</Group>
@@ -314,37 +313,8 @@ function ChatBoxTab( { data, s, set }: TabProps ) {
 	);
 }
 
-/**
- * A1: the chat box theme, DSGN21000x's Clean (light and dark) or Bold (one look, outlined, ember header). The live
- * preview follows it at once. Radio cards with a small swatch of each theme's colours.
- */
-function ThemeRow( { s, set }: { s: Settings; set: SetFn } ) {
-	const theme = s.theme === 'bold' ? 'bold' : 'clean';
-	const options = [
-		{ id: 'clean' as const, label: __( 'Clean', 'flareo' ), desc: __( 'Light and dark. Follows the page or the visitor\'s system.', 'flareo' ), swatch: [ THEME_DEFAULTS.clean.light.bg, THEME_DEFAULTS.clean.light.brand, THEME_DEFAULTS.clean.dark.bg ] },
-		{ id: 'bold' as const, label: __( 'Bold', 'flareo' ), desc: __( 'Outlined, with a coloured header. One look on light and dark sites.', 'flareo' ), swatch: [ '#fff3ea', THEME_DEFAULTS.bold.light.brand, '#1a120d' ] },
-	];
-	return (
-		<Row label={ __( 'Theme', 'flareo' ) }>
-			<div className="theme-picker" role="radiogroup" aria-label={ __( 'Theme', 'flareo' ) }>
-				{ options.map( ( o ) => (
-					<label key={ o.id } className={ `theme-picker__option${ theme === o.id ? ' is-selected' : '' }` }>
-						<input className="theme-picker__input" type="radio" name="flareo-theme" value={ o.id } checked={ theme === o.id } onChange={ () => set( 'theme', o.id ) } />
-						<span className={ `theme-picker__swatch theme-picker__swatch--${ o.id }` } aria-hidden="true">
-							{ o.swatch.map( ( c ) => (
-								<span key={ c } style={ { background: c } } />
-							) ) }
-						</span>
-						<span className="theme-picker__text">
-							<span className="theme-picker__label">{ o.label }</span>
-							<span className="theme-picker__desc">{ o.desc }</span>
-						</span>
-					</label>
-				) ) }
-			</div>
-		</Row>
-	);
-}
+// 1.0 has one theme, "Soft" (ARCH, R3 decision 2): the Clean/Bold picker is gone. A stored `theme` stays as it is
+// (for a rollback) and the chat box ignores it.
 
 type ColourKey = 'color_bg_light' | 'color_bg_dark' | 'color_text_light' | 'color_text_dark' | 'color_light' | 'color_dark';
 
@@ -354,9 +324,8 @@ type ColourKey = 'color_bg_light' | 'color_bg_dark' | 'color_text_light' | 'colo
  * (tints, hovers, borders, muted text) is generated from these by the widget.
  */
 function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
-	const theme = s.theme === 'bold' ? 'bold' : 'clean';
-	const defaults = THEME_DEFAULTS[ theme ];
-	const schemes = theme === 'bold' || s.scheme === 'light' ? ( [ 'light' ] as const ) : s.scheme === 'dark' ? ( [ 'dark' ] as const ) : ( [ 'light', 'dark' ] as const );
+	const defaults = COLOUR_DEFAULTS;
+	const schemes = s.scheme === 'light' ? ( [ 'light' ] as const ) : s.scheme === 'dark' ? ( [ 'dark' ] as const ) : ( [ 'light', 'dark' ] as const );
 	/** The stored colour, else the theme's own (empty = the theme's colour). */
 	const value = ( key: ColourKey, scheme: 'light' | 'dark', kind: 'bg' | 'text' | 'brand' ): string => {
 		const v = ( s[ key ] as string | undefined ) || '';
@@ -377,7 +346,7 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 			if ( text < 4.5 ) out.push( /* translators: %s: contrast ratio. */ sprintf( __( 'text %s:1', 'flareo' ), text.toFixed( 1 ) ) );
 			const onBrand = onBrandContrast( brandColour );
 			if ( onBrand < 4.5 ) out.push( /* translators: %s: contrast ratio. */ sprintf( __( 'text on brand %s:1', 'flareo' ), onBrand.toFixed( 1 ) ) );
-			const stand = pairContrast( brandColour, bg );
+			const stand = brandStandContrast( brandColour, bg ); // the fill or its midnight edge (1.0)
 			if ( stand < 3 ) out.push( /* translators: %s: contrast ratio. */ sprintf( __( 'brand %s:1', 'flareo' ), stand.toFixed( 1 ) ) );
 			return out.length ? /* translators: 1: Light or Dark, 2: list of low contrasts. */ sprintf( __( '%1$s: %2$s', 'flareo' ), sc === 'light' ? __( 'Light', 'flareo' ) : __( 'Dark', 'flareo' ), out.join( ', ' ) ) : '';
 		} )

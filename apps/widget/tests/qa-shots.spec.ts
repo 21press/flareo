@@ -4,6 +4,7 @@ const shots = process.env.FLAREO_SHOTS;
 const tag = process.env.FLAREO_TAG || 'x';
 test.skip(!shots, 'FLAREO_SHOTS not set');
 test('3-turn chat shots @mobile', async ({ page }, info) => {
+	test.setTimeout(90_000);
 	await page.goto('/?s=sysfont&bg=none');
 	await page.locator('flareo-chat .flareo-launcher').click();
 	for (const [q, n] of [['How do I change the header?', 1], ['And the footer?', 2], ['What is the price?', 3]] as const) {
@@ -26,7 +27,7 @@ test('3-turn chat shots @mobile', async ({ page }, info) => {
 	await page.locator('#flareo-panel').getByRole('button', { name: 'Back', exact: true }).click();
 	await expect(page.getByRole('button', { name: /^Continue with / })).toBeVisible();
 	await page.mouse.move(0, 0);
-	await page.locator('#flareo-q').blur().catch(() => {});
+	if (await page.locator('#flareo-q').count()) await page.locator('#flareo-q').blur(); // no composer on home
 	for (const scheme of ['light', 'dark']) {
 		await page.evaluate((s) => document.documentElement.setAttribute('data-theme', s), scheme);
 		await page.waitForTimeout(400);

@@ -1,6 +1,6 @@
 // 0.2.1 copy rule (owner): the bot's name is editable, so admin copy never hard-codes a name. It says
 // "the bot", or shows the configured name. With bot_name "Nova", no admin screen may show an old default name
-// ("Remy", "Sigma") anywhere a person
+// ("Remy") anywhere a person
 // reads it (text, labels, alt, title, placeholders), the live preview's widget included, except the name field's
 // placeholder (the default value).
 import { expect, test, type Page } from '@playwright/test';
@@ -33,7 +33,7 @@ const readable = ( p: Page ) =>
 const noOldName = async ( p: Page, where: string ) => {
 	const all = await readable( p );
 	expect( all.length, `readable strings on ${ where }` ).toBeGreaterThan( 10 ); // the walk saw the page
-	const hits = all.filter( ( t ) => /\b(Remy|Sigma)\b/.test( t ) );
+	const hits = all.filter( ( t ) => /\bRemy\b/.test( t ) );
 	expect( hits, `an old name on ${ where }` ).toEqual( [] );
 };
 

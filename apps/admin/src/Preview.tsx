@@ -42,7 +42,6 @@ export function previewConfig( s: Settings, data: SettingsResponse ): PreviewCon
 	const avatarSaved = s.bot_avatar === data.settings.bot_avatar;
 	const team = s.team_avatars ? data.team.slice( 0, 4 ).map( ( m ) => ( { name: m.chat_name || m.name, avatar_url: m.avatar_copy || '' } ) ) : data.team.slice( 0, 4 ).map( ( m ) => ( { name: m.chat_name || m.name, avatar_url: '' } ) );
 	return {
-		theme: s.theme === 'bold' ? 'bold' : 'clean',
 		enabled: s.enabled,
 		ai_enabled: s.ai_enabled,
 		human_enabled: s.human_enabled,
@@ -62,7 +61,6 @@ export function previewConfig( s: Settings, data: SettingsResponse ): PreviewCon
 			text_dark: s.color_text_dark || '',
 			launcher_icon: s.launcher_icon || 'assistant',
 			scheme: s.scheme,
-			theme: s.theme === 'bold' ? 'bold' : 'clean',
 			position: s.position,
 			offset_x: s.offset_x,
 			offset_y: s.offset_y,
