@@ -56,6 +56,7 @@ final class Privacy_Test extends Integration_Test_Case {
 		$text = self::policy();
 		$this->assertStringContainsString( 'we send Google what you type, the earlier messages in that chat and the address of the page you are on', $text, 'audit M3: not "Anthropic" for every provider' );
 		$this->assertStringNotContainsString( 'Anthropic', $text );
+		$this->assertStringContainsString( 'for 90 days after the last message, then delete them.', $text, 'plural via _n()' );
 		$this->assertStringNotContainsString( 'Turnstile', $text );
 		$this->assertStringNotContainsString( 'numbers used for search', $text, 'Google embeds too: one processor' );
 
@@ -123,7 +124,7 @@ final class Privacy_Test extends Integration_Test_Case {
 		$text = self::policy();
 		$this->assertStringContainsString( 'runs on the same server as this site', $text, 'string 1b' );
 		$this->assertStringNotContainsString( 'localhost', $text, 'never "sent to localhost"' );
-		$this->assertStringContainsString( 'for 1 days after the last message', $text, 'max(1, retention_days), as the purge counts it' );
+		$this->assertStringContainsString( 'for 1 day after the last message', $text, 'max(1, retention_days), as the purge counts it' );
 	}
 
 	public function test_the_tables_exist_with_the_release_2_columns(): void {

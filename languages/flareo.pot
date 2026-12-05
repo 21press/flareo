@@ -1179,16 +1179,22 @@ msgid "Transcript"
 msgstr ""
 
 #. translators: %d: number of days.
-#: includes/privacy/class-privacy.php:241
-msgid "Our chat answers your questions with AI, using information from this site. The AI model runs on the same server as this site, so what you type is not sent to an outside AI company. We keep the chat and the page you started it on for %d days after the last message, then delete them."
+#: includes/privacy/class-privacy.php:239
+msgid "We keep the chat and the page you started it on for %d day after the last message, then delete them."
+msgid_plural "We keep the chat and the page you started it on for %d days after the last message, then delete them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/privacy/class-privacy.php:244
+msgid "Our chat answers your questions with AI, using information from this site. The AI model runs on the same server as this site, so what you type is not sent to an outside AI company."
 msgstr ""
 
-#. translators: 1: AI provider name, 2: number of days.
-#: includes/privacy/class-privacy.php:246
-msgid "Our chat answers your questions with AI, using information from this site. When you ask a question, we send %1$s what you type, the earlier messages in that chat and the address of the page you are on, and %1$s processes them on our behalf to write the answer. We don't send them the name or email address you give us, unless you type them into a question. We keep the chat and the page you started it on for %2$d days after the last message, then delete them."
-msgstr ""
-
+#. translators: %s: AI provider name.
 #: includes/privacy/class-privacy.php:247
+msgid "Our chat answers your questions with AI, using information from this site. When you ask a question, we send %1$s what you type, the earlier messages in that chat and the address of the page you are on, and %1$s processes them on our behalf to write the answer. We don't send them the name or email address you give us, unless you type them into a question."
+msgstr ""
+
+#: includes/privacy/class-privacy.php:248
 msgid "our AI provider"
 msgstr ""
 
