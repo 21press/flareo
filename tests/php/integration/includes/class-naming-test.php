@@ -235,8 +235,11 @@ final class Naming_Test extends Integration_Test_Case {
 
 			$_GET = array( 'flareo-optin-refused' => '1' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			ob_start();
-			\P21\Flareo\Admin\Optin::refused_notice();
-			$this->assertStringContainsString( 'nothing was shared', (string) ob_get_clean() );
+			p21_flareo_fs()->do_action( 'connect/before_message', 'activation' );
+			$this->assertStringContainsString( 'nothing was shared', (string) ob_get_clean(), 'inside the opt-in screen, where the SDK hides admin notices' );
+			$this->assertContains( 'optin-refused', array_column( \P21\Flareo\Admin\Notices::for_screen( 'settings' ), 'id' ), 'in a Flareo screen\'s notices' );
+			$_GET = array(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$this->assertNotContains( 'optin-refused', array_column( \P21\Flareo\Admin\Notices::for_screen( 'settings' ), 'id' ) );
 		} finally {
 			[ $_REQUEST, $_GET ] = $saved; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			remove_filter( 'pre_http_request', $count, 0 );

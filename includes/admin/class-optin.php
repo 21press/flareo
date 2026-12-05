@@ -40,7 +40,10 @@ final class Optin {
 		// Its return link (and the page after a successful opt-in) must carry it too, or a real opt-in
 		// comes back to Settings and the SDK does nothing (WAD, re-audit 2).
 		$fs->add_filter( 'after_connect_url', static fn( $url ): string => add_query_arg( 'flareo-optin', '1', (string) $url ) );
-		add_action( 'admin_notices', array( self::class, 'refused_notice' ) );
+		// The notice after a refused link: inside the opt-in screen (the SDK hides admin notices there), and
+		// in a Flareo screen's own notices when the site is already opted in.
+		$fs->add_action( 'connect/before_message', array( self::class, 'refused_notice' ) );
+		add_filter( 'p21_flareo_admin_notices', array( self::class, 'refused_screen_notice' ) );
 	}
 
 	/** User meta: the live opt-in states (hash and expiry), at most a few. */
@@ -174,14 +177,44 @@ final class Optin {
 		return self::consume_state( $state ) && $nonce_ok; // The state is used up either way.
 	}
 
+	/** The notice's text. */
+	public static function refused_text(): string {
+		return __( 'That opt-in link was not valid or had expired, so nothing was shared. You can choose again.', 'flareo' );
+	}
+
 	/**
-	 * After a refused link, on the opt-in screen.
+	 * Whether this request came back from a refused link.
+	 */
+	private static function was_refused(): bool {
+		return ! empty( $_GET['flareo-optin-refused'] ) && current_user_can( 'manage_options' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shows a message only.
+	}
+
+	/**
+	 * After a refused link, inside the opt-in screen.
 	 */
 	public static function refused_notice(): void {
-		if ( empty( $_GET['flareo-optin-refused'] ) || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shows a message only.
-			return;
+		if ( self::was_refused() ) {
+			printf( '<div class="fs-error">%s</div>', esc_html( self::refused_text() ) );
 		}
-		printf( '<div class="notice notice-warning is-dismissible"><p>%s</p></div>', esc_html__( 'That opt-in link was not valid or had expired, so nothing was shared. You can choose again below.', 'flareo' ) );
+	}
+
+	/**
+	 * After a refused link, in a Flareo screen's notices (the site is already opted in or skipped).
+	 *
+	 * @param mixed $notices The screen's notices.
+	 * @return array<int, mixed>
+	 */
+	public static function refused_screen_notice( $notices ): array {
+		$notices = (array) $notices;
+		if ( self::was_refused() ) {
+			$notices[] = array(
+				'id'          => 'optin-refused',
+				'tone'        => 'warning',
+				'text'        => self::refused_text(),
+				'dismissible' => true,
+			);
+		}
+		return $notices;
 	}
 
 	/**
