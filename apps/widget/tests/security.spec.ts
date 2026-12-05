@@ -144,7 +144,7 @@ test('the first ask and the handoff carry page_url and locale (lazy conversation
 	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.');
 	const log = await apiLog(request, sc('origin'));
 	const askBody = log.find((r: any) => r.route === 'ask-body');
-	expect(askBody.keys).toBe('locale,page_url,text');
+	expect(askBody.keys).toBe('locale,page_url,request_id,text');
 	expect(askBody.page_url).toBe(new URL(page.url()).origin + '/'); // no query or hash
 	expect(askBody.locale).toBeTruthy();
 	const ho = log.find((r: any) => r.route === 'handoff-fields');
