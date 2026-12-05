@@ -209,7 +209,8 @@ function Chart( { days, metric }: { days: UsageDay[]; metric: Metric } ) {
 	const H = 160;
 	const PAD = 18;
 	const values = days.map( ( d ) => d[ metric ] );
-	const max = Math.max( ...values, metric === 'calls' ? 1 : 0.01 );
+	// The tallest day fills the chart; the floor only stops a division by zero (a small site's day can cost under a cent).
+	const max = Math.max( ...values ) || ( metric === 'calls' ? 1 : 0.01 );
 	const slot = W / Math.max( days.length, 1 );
 	const bar = Math.max( 2, slot * 0.7 );
 	const label = ( v: number ) => ( metric === 'calls' ? String( v ) : usd( v ) );
