@@ -113,6 +113,24 @@ test('Bold: brand fills carry the ink outline, the header is ember, the launcher
 	expect(look.shadow).toContain('4px 4px 0px');
 });
 
+// DSGN screenshot review fix 14: Bold's 3px ember underline runs unbroken under descenders; Clean keeps the default.
+for (const [theme, scenario, skip] of [['bold', 'boldlook', 'none'], ['', 'themeclean', 'auto']] as const) {
+	test(`link underline skip-ink: ${theme || 'clean'} → ${skip}`, async ({ page }) => {
+		await open(page, sc(scenario), 'light', theme);
+		const got = await page.evaluate(() => {
+			const root = document.querySelector('flareo-chat')!.shadowRoot!;
+			const md = document.createElement('div');
+			md.className = 'md';
+			md.innerHTML = '<a href="#x">Tracking your order</a>';
+			root.querySelector('.flareo-panel')!.appendChild(md);
+			const v = getComputedStyle(md.querySelector('a')!).textDecorationSkipInk;
+			md.remove();
+			return v;
+		});
+		expect(got).toBe(skip);
+	});
+}
+
 test('theme comes inline before /config: no REST call, launcher already Bold', async ({ page, request }) => {
 	const s = sc('boldinline');
 	await page.goto(`/?s=${s}&theme=bold`);

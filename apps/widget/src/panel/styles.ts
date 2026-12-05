@@ -91,7 +91,7 @@ p,h2{margin:0}
 .md code{font-family:var(--flareo-font-mono);font-size:13px;padding:1px 5px;border-radius:var(--flareo-radius-sm);background:var(--flareo-surface-hover)}
 .md pre{padding:8px 12px;border-radius:var(--flareo-radius-md);background:var(--flareo-surface-hover);overflow-x:auto;white-space:pre}
 .md pre code{padding:0;background:none}
-.md a,.flareo-privacy a{color:var(--flareo-link);text-decoration:underline;text-decoration-thickness:var(--flareo-link-thickness);text-underline-offset:3px;text-decoration-color:var(--flareo-link-underline,currentColor)}
+.md a,.flareo-privacy a{color:var(--flareo-link);text-decoration:underline;text-decoration-thickness:var(--flareo-link-thickness);text-underline-offset:3px;text-decoration-color:var(--flareo-link-underline,currentColor);text-decoration-skip-ink:var(--flareo-link-skip-ink,auto)}
 .md a:hover{text-decoration-color:currentColor}
 .flareo-msg__meta{font-size:var(--flareo-text-xs);color:var(--flareo-ink-muted)}
 .flareo-msg__meta--error{color:var(--flareo-danger);display:flex;align-items:center;gap:4px;align-self:flex-end}
