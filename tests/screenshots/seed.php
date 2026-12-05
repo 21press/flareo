@@ -140,7 +140,6 @@ $p21_flareo_saved = \P21\Flareo\Settings::update(
 		'sources'      => array( 'page' ),
 		'brand_name'   => 'Acme',
 		'support_email' => 'help@acme.example',
-		'theme'        => 'clean',
 		'powered_by'   => false,
 	)
 );

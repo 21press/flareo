@@ -26,7 +26,7 @@ const SCALE = 1.5;
 /** The one scale for the composites (4 and 5): three chat panels fit 1280 px with 48 px sides. */
 const K = 0.91;
 const BACKDROP = '#f0f0f1';
-/** Room around a chat panel for its shadow (Clean: 0 16px 40px). */
+/** Room around a chat panel for its shadow. */
 const SHADOW = 60;
 const only = process.env.ONLY ? process.env.ONLY.split( ',' ) : null;
 const want = ( n ) => ! only || only.includes( String( n ) );
@@ -146,21 +146,22 @@ const png64 = ( b ) => `data:image/png;base64,${ b.toString( 'base64' ) }`;
 
 let lastFixture = 0;
 try {
-	setting( '{"provider":"mock","theme":"clean"}' );
+	setting( '{"provider":"mock","scheme":"auto","color_light":"","color_dark":""}' );
 	// The seeded month of chats; chats asked only for screenshot 4 are removed after it.
 	lastFixture = Number( wp( 'eval', 'global $wpdb; echo (int) $wpdb->get_var( "SELECT MAX(id) FROM " . P21\\Flareo\\Schema::conversations() );' ).trim() );
 
-	// 4. The Clean and Bold themes: Clean in light and dark; Bold has one look on light and dark sites
-	// (apps/widget/src/panel/theme.ts: "Bold is always data-scheme=light"). The same question in each. Each cell is the
-	// panel on its own backdrop (the page's content hidden), so the rounded corners and Bold's offset shadow show.
+	// 4. The chat box in light and dark, in your brand colour (readme caption 4): the default flare yellow in light and
+	// dark, then the same light chat box in a site's own brand colour (Settings → Chat box → Colours). The same
+	// question in each. Each cell is the panel on its own backdrop (the page's content hidden), so its corners and
+	// shadow show.
 	if ( want( 4 ) ) {
 		const cells = [];
-		for ( const [ theme, scheme, label, bg ] of [
-			[ 'clean', 'light', 'Clean · light', BACKDROP ],
-			[ 'clean', 'dark', 'Clean · dark', '#0b0a09' ],
-			[ 'bold', 'light', 'Bold', BACKDROP ],
+		for ( const [ brand, scheme, label, bg ] of [
+			[ '', 'light', 'Light', BACKDROP ],
+			[ '', 'dark', 'Dark', '#0b0a09' ],
+			[ '#0f766e', 'light', 'Your brand colour', BACKDROP ],
 		] ) {
-			setting( `{"theme":"${ theme }","scheme":"${ scheme }"}` );
+			setting( `{"scheme":"${ scheme }","color_light":"${ brand }"}` );
 			const ctx = await context( scheme );
 			const page = await ctx.newPage();
 			await ask( page, '/order-tracking/', [ 'Where can I find the tracking link for my order?' ] );
@@ -175,15 +176,15 @@ try {
 			cells.push( { png: await page.screenshot( { clip, omitBackground: true } ), w: pb.width, h: pb.height, dx: pb.x - x, dy: pb.y - y, cw: clip.width, label, dark: bg !== BACKDROP } );
 			await ctx.close();
 		}
-		setting( '{"theme":"clean","scheme":"auto"}' );
-		// Each cell is the panel plus 16 px; the shadow may spread past it. Clean · dark sits on a dark site colour.
+		setting( '{"scheme":"auto","color_light":""}' );
+		// Each cell is the panel plus 16 px; the shadow may spread past it. Dark sits on a dark site colour.
 		const cell = ( c ) => `<figure><div class="cell${ c.dark ? ' dark' : '' }" style="width:${ ( c.w + 32 ) * K }px;height:${ ( c.h + 32 ) * K }px"><img style="left:${ ( 16 - c.dx ) * K }px;top:${ ( 16 - c.dy ) * K }px;width:${ c.cw * K }px" src="${ png64( c.png ) }" alt=""></div><figcaption>${ c.label }</figcaption></figure>`;
 		await compose(
 			'screenshot-4.png',
 			cells.map( cell ).join( '' ),
 			'figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}.cell{position:relative}.cell img{position:absolute;max-width:none}.cell.dark{background:#0b0a09;border-radius:12px;overflow:hidden}figcaption{position:relative;z-index:1}'
 		);
-		// These chats were only for the themes: not in the Conversations screenshot.
+		// These chats were only for the looks: not in the Conversations screenshot.
 		wp( 'eval', `$r = new P21\\Flareo\\Conversations\\Repository(); global $wpdb; $r->delete( array_map( "intval", $wpdb->get_col( "SELECT id FROM " . P21\\Flareo\\Schema::conversations() . " WHERE id > ${ lastFixture }" ) ) );` );
 	}
 
@@ -261,6 +262,6 @@ try {
 		await ctx.close();
 	}
 } finally {
-	setting( '{"provider":"mock","theme":"clean","scheme":"auto"}' );
+	setting( '{"provider":"mock","scheme":"auto","color_light":"","color_dark":""}' );
 	await browser.close();
 }
