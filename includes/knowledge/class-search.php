@@ -110,14 +110,19 @@ final class Search {
 				}
 			}
 			self::$last['fallback'] = $short ? 'short_terms' : 'no_rows';
-			// N1: BM25 reads every chunk in PHP, and the visitor chooses when (a 1–2 letter word, a
-			// made-up word). Above the scan ceiling it ranks only a bounded candidate set: FULLTEXT on
-			// the 3+ letter words, plus chunks whose title has a word starting with any term.
+			// N1 (ARCH round 6): BM25 reads every chunk in PHP, and the visitor chooses when (a 1–2 letter
+			// word, a made-up word). It runs over the whole table only up to the scan ceiling. Above it,
+			// the short terms match titles (a title word starting with the term, ≤ 300 rows), merged
+			// with FULLTEXT on the other terms, and BM25 ranks just those. When FULLTEXT finds nothing
+			// for 3+ letter words, the answer stays nothing.
 			if ( Chunks::counts()['chunks'] > Index::SCAN_CEILING ) {
 				self::$last['fallback_bounded'] = true;
-				$terms                          = array_values( array_unique( Retriever::terms( $query ) ) );
-				$long                           = implode( ' ', array_filter( explode( ' ', $words ), static fn( string $w ): bool => mb_strlen( $w ) >= self::FULLTEXT_MIN ) );
-				$ids                            = array_merge( $short && '' !== $long ? array_keys( Chunks::fulltext( $long, self::PREFILTER ) ) : array(), Chunks::title_prefix( $terms, self::PREFILTER ) );
+				if ( ! $short ) {
+					return array();
+				}
+				$shorts = array_values( array_filter( array_unique( Retriever::terms( $query ) ), static fn( string $t ): bool => mb_strlen( $t ) < self::FULLTEXT_MIN ) );
+				$long   = implode( ' ', array_filter( explode( ' ', $words ), static fn( string $w ): bool => mb_strlen( $w ) >= self::FULLTEXT_MIN ) );
+				$ids    = array_merge( '' !== $long ? array_keys( Chunks::fulltext( $long, self::PREFILTER ) ) : array(), Chunks::title_prefix( $shorts, self::PREFILTER ) );
 				return $ids ? self::bm25( $query, $limit, $ids ) : array();
 			}
 		}
