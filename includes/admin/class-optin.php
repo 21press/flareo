@@ -31,10 +31,16 @@ final class Optin {
 		$fs->add_filter( 'connect_message_on_update', array( self::class, 'message_on_update' ) );
 		$fs->add_filter( 'permission_user_tooltip', array( self::class, 'profile_tooltip' ) );
 		$fs->add_filter( 'show_admin_notice', array( self::class, 'only_on_flareo_screens' ) );
+		self::$fs           = $fs;
 		self::$activate_new = $fs->get_unique_affix() . '_activate_new';
-		// Before admin_menu, where the SDK installs from the request (class-freemius.php _prepare_admin_menu).
-		// Core fires admin_menu before admin_init (wp-admin/admin.php), so admin_init would be too late.
-		add_action( 'init', array( self::class, 'guard' ), 0 );
+		// Right before the SDK, which installs from the request on admin_menu at its lowest priority
+		// (class-freemius.php _prepare_admin_menu). Core fires admin_menu before admin_init, so admin_init
+		// would be too late; here the guard sees the same SDK state the SDK acts on.
+		$before_sdk = ( defined( 'WP_FS__LOWEST_PRIORITY' ) ? (int) WP_FS__LOWEST_PRIORITY : 999999999 ) - 1;
+		add_action( 'admin_menu', array( self::class, 'guard' ), $before_sdk );
+		add_action( 'network_admin_menu', array( self::class, 'guard' ), $before_sdk );
+		// WAD re-audit 2, note 1: a Freemius API failure during the install ends in an SDK fatal error.
+		$fs->add_action( 'after_plans_sync', array( self::class, 'plans_synced' ) );
 		$fs->add_action( 'connect/after_actions', array( self::class, 'print_state' ) );
 		// D14 moved the opt-in to its own address (override_exact), and the SDK installs only on that address.
 		// Its return link (and the page after a successful opt-in) must carry it too, or a real opt-in
@@ -61,6 +67,20 @@ final class Optin {
 	 * @var string
 	 */
 	private static string $activate_new = '';
+
+	/**
+	 * The plugin's Freemius instance.
+	 *
+	 * @var \Freemius|null
+	 */
+	private static $fs = null;
+
+	/**
+	 * Whether this request is an opt-in return that the guard let through to the SDK's install step.
+	 *
+	 * @var bool
+	 */
+	private static bool $installing = false;
 
 	/**
 	 * A new single-use state for the current user, good for STATE_TTL seconds. Only its hash is stored.
@@ -144,15 +164,92 @@ final class Optin {
 	}
 
 	/**
-	 * On init: the F1 guard. A refused request goes back to the opt-in screen with a notice, so the SDK
-	 * never sees it and the keys leave the address bar.
+	 * On admin_menu, just before the SDK: the F1 guard. A refused request goes back to the opt-in screen
+	 * with a notice, so the SDK never sees it and the keys leave the address bar.
 	 */
 	public static function guard(): void {
+		self::$installing = false;
 		if ( '' === self::$activate_new || self::allows( self::$activate_new ) ) {
 			return;
 		}
-		wp_safe_redirect( admin_url( 'admin.php?page=flareo&flareo-optin=1&flareo-optin-refused=1' ) );
+		self::back_to_optin( 'flareo-optin-refused' );
+	}
+
+	/**
+	 * Back to the opt-in screen with a notice flag, and stop.
+	 *
+	 * @param string $flag The notice's query flag.
+	 */
+	private static function back_to_optin( string $flag ): void {
+		wp_safe_redirect( admin_url( 'admin.php?page=flareo&flareo-optin=1&' . $flag . '=1' ) );
 		exit;
+	}
+
+	/**
+	 * Whether the SDK's install step will act on this request (class-freemius.php, SDK 2.13.5): never once
+	 * the site is registered; in activation mode, with the opt-in on its own address (override_exact,
+	 * D14), only on that address; otherwise on any admin screen. When unsure, it says yes, so the guard
+	 * checks the request.
+	 */
+	private static function sdk_acts(): bool {
+		$fs = self::$fs;
+		if ( ! is_object( $fs ) ) {
+			return true;
+		}
+		if ( $fs->is_registered() ) {
+			return false; // _install_with_new_user() returns at once.
+		}
+		if ( ! $fs->is_activation_mode() || ! $fs->has_settings_menu() ) {
+			return true; // add_menu_action(), or the opt-in page without a menu: any screen.
+		}
+		return self::on_address( (string) $fs->get_activation_url() );
+	}
+
+	/**
+	 * The SDK's own address match (Freemius::is_matching_url(), private): same path, and every query
+	 * argument of the opt-in address present with the same value, compared as loosely as the SDK does.
+	 *
+	 * @param string $address The opt-in address.
+	 */
+	private static function on_address( string $address ): bool {
+		$url     = strtolower( isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared only, as the SDK compares it.
+		$address = strtolower( $address );
+		if ( wp_parse_url( $address, PHP_URL_PATH ) !== wp_parse_url( $url, PHP_URL_PATH ) ) {
+			return false;
+		}
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $have );
+		parse_str( (string) wp_parse_url( $address, PHP_URL_QUERY ), $need );
+		foreach ( $need as $key => $value ) {
+			// Loose on purpose: the SDK uses !=, so "01" matches "1" for it, and must for the guard too.
+			if ( ! isset( $have[ $key ] ) || $value != $have[ $key ] ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * WAD re-audit 2, note 1. During an install the guard let through, if the Freemius API failed (an
+	 * outage, a timeout), the SDK goes on to store the account with no plans and stops with a fatal error
+	 * (`_store_plans()` counts `false`, SDK 2.13.5). The SDK fires this hook just before; with no plans,
+	 * stop there and go back to the opt-in screen with a notice. Nothing is stored. No vendor change.
+	 *
+	 * @param mixed $plans What the SDK fetched.
+	 */
+	public static function plans_synced( $plans ): void {
+		if ( ! self::$installing ) {
+			return;
+		}
+		// WordPress's do_action() hands a one-object array over as the object itself.
+		$plans = $plans instanceof \FS_Plugin_Plan ? array( $plans ) : $plans;
+		$ok    = is_array( $plans ) && array() !== $plans;
+		foreach ( $ok ? $plans : array() as $plan ) {
+			$ok = $ok && $plan instanceof \FS_Plugin_Plan;
+		}
+		if ( ! $ok ) {
+			self::$installing = false;
+			self::back_to_optin( 'flareo-optin-failed' );
+		}
 	}
 
 	/**
@@ -170,47 +267,71 @@ final class Optin {
 		if ( ! is_admin() || ( $action !== $asked( 'action' ) && $action !== $asked( 'fs_action' ) ) ) {
 			return true;
 		}
+		if ( ! self::sdk_acts() ) {
+			return true; // The SDK ignores this request, so its state is not used up (ARCH, re-audit 2).
+		}
 		$nonce = isset( $_REQUEST['_wpnonce'] ) && is_string( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
 		$state = $asked( self::STATE_PARAM );
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
-		$nonce_ok = '' !== $nonce && false !== wp_verify_nonce( $nonce, $action );
-		return self::consume_state( $state ) && $nonce_ok; // The state is used up either way.
+		$nonce_ok         = '' !== $nonce && false !== wp_verify_nonce( $nonce, $action );
+		self::$installing = self::consume_state( $state ) && $nonce_ok; // The state is used up either way.
+		return self::$installing;
 	}
 
-	/** The notice's text. */
+	/** The notice's text after a refused link. */
 	public static function refused_text(): string {
 		return __( 'That opt-in link was not valid or had expired, so nothing was shared. You can choose again.', 'flareo' );
 	}
 
-	/**
-	 * Whether this request came back from a refused link.
-	 */
-	private static function was_refused(): bool {
-		return ! empty( $_GET['flareo-optin-refused'] ) && current_user_can( 'manage_options' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shows a message only.
+	/** The notice's text after the Freemius API failed during the opt-in. */
+	public static function failed_text(): string {
+		return __( 'The opt-in did not finish because Freemius could not be reached. Try again in a few minutes.', 'flareo' );
 	}
 
 	/**
-	 * After a refused link, inside the opt-in screen.
+	 * The notice this request came back with, if any: its id and text.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 */
+	private static function returned_with(): ?array {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return null;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Shows a message only.
+		if ( ! empty( $_GET['flareo-optin-refused'] ) ) {
+			return array( 'optin-refused', self::refused_text() );
+		}
+		if ( ! empty( $_GET['flareo-optin-failed'] ) ) {
+			return array( 'optin-failed', self::failed_text() );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		return null;
+	}
+
+	/**
+	 * After a refused link or a failed opt-in, inside the opt-in screen.
 	 */
 	public static function refused_notice(): void {
-		if ( self::was_refused() ) {
-			printf( '<div class="fs-error">%s</div>', esc_html( self::refused_text() ) );
+		$notice = self::returned_with();
+		if ( null !== $notice ) {
+			printf( '<div class="fs-error">%s</div>', esc_html( $notice[1] ) );
 		}
 	}
 
 	/**
-	 * After a refused link, in a Flareo screen's notices (the site is already opted in or skipped).
+	 * The same, in a Flareo screen's notices (the site is already opted in or skipped).
 	 *
 	 * @param mixed $notices The screen's notices.
 	 * @return array<int, mixed>
 	 */
 	public static function refused_screen_notice( $notices ): array {
 		$notices = (array) $notices;
-		if ( self::was_refused() ) {
+		$notice  = self::returned_with();
+		if ( null !== $notice ) {
 			$notices[] = array(
-				'id'          => 'optin-refused',
+				'id'          => $notice[0],
 				'tone'        => 'warning',
-				'text'        => self::refused_text(),
+				'text'        => $notice[1],
 				'dismissible' => true,
 			);
 		}
