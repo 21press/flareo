@@ -87,6 +87,7 @@ msgstr ""
 #: includes/admin/class-admin-page.php:143
 #: build/admin/admin.js:2706
 #: build/admin/admin.js:2922
+#: build/block/index.js:1
 msgid "Chat box"
 msgstr ""
 
@@ -567,6 +568,7 @@ msgid "Ask a follow-up…"
 msgstr ""
 
 #: includes/class-widget-strings.php:54
+#: build/block/index.js:1
 msgid "Ask a question…"
 msgstr ""
 
@@ -3553,4 +3555,71 @@ msgstr ""
 
 #: build/admin/admin.js:4956
 msgid "Questions in the preview get answers from your AI provider with these instructions, saved or not. It costs like a normal question; up to 20 an hour"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Flareo AI chat"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Visitors ask their questions here. Answers come from this site, with links to the pages they use."
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Display"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "In the page"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Full screen"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "Height (px)"
+msgstr ""
+
+#: build/block/index.js:1
+msgid "On phones the chat is never taller than the screen."
+msgstr ""
+
+#: build/block/index.js:1
+msgid "One chat box per page: the floating chat button is hidden on pages with this block."
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block title"
+msgid "Flareo AI chat"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block description"
+msgid "The chat box in the page or full screen. Answers come from this site."
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "chat"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "ai"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "help"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "support"
+msgstr ""
+
+#: build/block/block.json
+msgctxt "block keyword"
+msgid "assistant"
 msgstr ""
