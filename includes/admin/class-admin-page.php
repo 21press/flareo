@@ -133,17 +133,17 @@ final class Admin_Page {
 
 		if ( 'settings' === $screen ) {
 			$tabs = '';
-			foreach ( array( __( 'Chat box', 'flareo' ), __( 'AI agent', 'flareo' ), __( 'Human support', 'flareo' ) ) as $tab ) {
+			foreach ( array( __( 'Chat box', 'flareo' ), __( 'Chatbot', 'flareo' ), __( 'Human support', 'flareo' ) ) as $tab ) {
 				$tabs .= '<span class="tabs__tab">' . esc_html( $tab ) . '</span>';
 			}
 			$body = '<div class="plugin__body"><div class="columns"><div class="columns__main"><section class="card card--flush">'
-				. $title( __( 'Settings', 'flareo' ), __( 'The chat box on your site: an AI agent that answers from your content, and your team for the rest.', 'flareo' ) )
+				. $title( __( 'Settings', 'flareo' ), __( 'The chat box on your site: a chatbot that answers from your content, and your team for the rest.', 'flareo' ) )
 				. '<nav class="tabs tabs--card tabs--nav" aria-hidden="true">' . $tabs . '</nav>'
 				. '<div class="card__body">' . $rows( 8, __( 'Loading settings', 'flareo' ) ) . '</div></section></div>'
 				. '<aside class="columns__aside" aria-hidden="true"><section class="card"><div class="card__body">' . $rows( 4, '' ) . '</div></section></aside></div></div>';
 		} elseif ( 'knowledge' === $screen ) {
 			$body = '<div class="plugin__body plugin__body--full"><section class="card card--flush">'
-				. $title( __( 'Knowledge', 'flareo' ), __( 'Notes the agent reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files.', 'flareo' ) )
+				. $title( __( 'Knowledge', 'flareo' ), __( 'Notes the chatbot reads before it answers: prices, policies, how-tos. Write them in Markdown, or import .md files.', 'flareo' ) )
 				. '<div class="knowledge__notice">' . $rows( 6, __( 'Loading entries', 'flareo' ) ) . '</div></section></div>';
 		} else {
 			$body = '<div class="plugin__body plugin__body--full"><section class="card card--flush">'

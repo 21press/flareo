@@ -115,7 +115,7 @@ final class Admin_Loading_Test extends Integration_Test_Case {
 		$this->assertStringNotContainsString( 'Loading…', $html );
 		$this->assertStringContainsString( 'class="flareo-admin"', $html );
 		$this->assertStringContainsString( 'class="plugin__topbar"', $html, 'the header with the icon and name' );
-		$this->assertStringContainsString( '<span class="tabs__tab">AI agent</span>', $html, 'the tab bar' );
+		$this->assertStringContainsString( '<span class="tabs__tab">Chatbot</span>', $html, 'the tab bar' );
 		$this->assertMatchesRegularExpression( '/<div class="skeleton" role="status" aria-label="Loading settings">(<span class="skeleton__line[^"]*"><\/span>){8}<\/div>/', $html );
 		$this->assertStringContainsString( 'id="flareo-admin-frame"', $html, 'the fallback script' );
 		$this->assertStringContainsString( ',' . Admin_Page::APP_START_TIMEOUT . ');', $html );
