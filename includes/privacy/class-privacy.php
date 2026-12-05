@@ -233,20 +233,20 @@ final class Privacy {
 		$local    = self::runs_here( $chat );
 		$p        = static fn( string $html ): string => '<p>' . $html . '</p>';
 
-		$parts   = array();
+		$parts = array();
+		$keep  = sprintf(
+			/* translators: %d: number of days. */
+			esc_html( _n( 'We keep the chat and the page you started it on for %d day after the last message, then delete them.', 'We keep the chat and the page you started it on for %d days after the last message, then delete them.', $days, 'flareo' ) ),
+			$days
+		);
 		$parts[] = $p(
-			$local
-				? sprintf(
-					/* translators: %d: number of days. */
-					esc_html__( 'Our chat answers your questions with AI, using information from this site. The AI model runs on the same server as this site, so what you type is not sent to an outside AI company. We keep the chat and the page you started it on for %d days after the last message, then delete them.', 'flareo' ),
-					$days
-				)
+			( $local
+				? esc_html__( 'Our chat answers your questions with AI, using information from this site. The AI model runs on the same server as this site, so what you type is not sent to an outside AI company.', 'flareo' )
 				: sprintf(
-					/* translators: 1: AI provider name, 2: number of days. */
-					esc_html__( 'Our chat answers your questions with AI, using information from this site. When you ask a question, we send %1$s what you type, the earlier messages in that chat and the address of the page you are on, and %1$s processes them on our behalf to write the answer. We don\'t send them the name or email address you give us, unless you type them into a question. We keep the chat and the page you started it on for %2$d days after the last message, then delete them.', 'flareo' ),
-					esc_html( '' !== $provider ? $provider : __( 'our AI provider', 'flareo' ) ),
-					$days
-				)
+					/* translators: %s: AI provider name. */
+					esc_html__( 'Our chat answers your questions with AI, using information from this site. When you ask a question, we send %1$s what you type, the earlier messages in that chat and the address of the page you are on, and %1$s processes them on our behalf to write the answer. We don\'t send them the name or email address you give us, unless you type them into a question.', 'flareo' ),
+					esc_html( '' !== $provider ? $provider : __( 'our AI provider', 'flareo' ) )
+				) ) . ' ' . $keep
 		);
 		$parts[] = $p( esc_html__( 'To limit how many questions can be asked, we use a scrambled form of your IP address that changes every day. We don\'t store your IP address itself.', 'flareo' ) );
 		if ( '' !== $embedder && $embedder !== $provider && ! self::runs_here( $embed ) ) {
