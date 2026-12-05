@@ -13,8 +13,8 @@ use P21\Flareo\Tests\Support\Integration_Test_Case;
 use P21\Flareo\Widget;
 
 /**
- * R4 (redesign, ARCH R3 decisions 1 and 2): the side offsets' old default 24 becomes 0 on sites that
- * stored it, once; the chat box gets the one theme whatever is stored, and the stored theme stays for
+ * R4 (redesign, ARCH R3 decisions 1 and 2): the offsets' old default 24 becomes the new one on sites
+ * that stored it, once (offset_x 0, offset_y 28); the chat box gets the one theme whatever is stored, and the stored theme stays for
  * a rollback. Also the PHP-printed marks on the new default brand colour.
  *
  * @covers \P21\Flareo\Settings
@@ -62,11 +62,11 @@ final class Settings_Migrate_Test extends Integration_Test_Case {
 			)
 		);
 		Settings::maybe_migrate();
-		$this->assertSame( array( 0, 0 ), array( $this->stored()['offset_x'], $this->stored()['offset_y'] ) );
-		$this->assertSame( array( 0, 0 ), array( Settings::get( 'offset_x' ), Settings::get( 'offset_y' ) ), 'the memo was flushed' );
+		$this->assertSame( array( 0, 28 ), array( $this->stored()['offset_x'], $this->stored()['offset_y'] ), 'x docks to the edge, y moves to the design height' );
+		$this->assertSame( array( 0, 28 ), array( Settings::get( 'offset_x' ), Settings::get( 'offset_y' ) ), 'the memo was flushed' );
 		$this->assertSame( Settings::REV, (int) get_option( Settings::REV_OPTION ) );
 		$config = $this->rest( 'GET', '/config' )->get_data();
-		$this->assertSame( array( 0, 0 ), array( $config['brand']['offset_x'], $config['brand']['offset_y'] ) );
+		$this->assertSame( array( 0, 28 ), array( $config['brand']['offset_x'], $config['brand']['offset_y'] ) );
 	}
 
 	public function test_custom_offsets_stay_and_only_the_24_moves(): void {
@@ -77,7 +77,7 @@ final class Settings_Migrate_Test extends Integration_Test_Case {
 			)
 		);
 		Settings::maybe_migrate();
-		$this->assertSame( array( 0, 40 ), array( $this->stored()['offset_x'], $this->stored()['offset_y'] ) );
+		$this->assertSame( array( 0, 40 ), array( $this->stored()['offset_x'], $this->stored()['offset_y'] ), 'a custom y stays' );
 
 		$this->older_site(
 			array(
@@ -90,13 +90,38 @@ final class Settings_Migrate_Test extends Integration_Test_Case {
 		$this->assertSame( Settings::REV, (int) get_option( Settings::REV_OPTION ) );
 	}
 
+	public function test_only_a_stored_y_of_exactly_24_moves_to_28(): void {
+		foreach ( array(
+			array( 40, 24, 40, 28 ),
+			array( 24, 0, 0, 0 ),
+			array( 10, 23, 10, 23 ),
+			array( 10, 25, 10, 25 ),
+			array( 10, 28, 10, 28 ),
+			array( 10, 200, 10, 200 ),
+		) as [ $x, $y, $want_x, $want_y ] ) {
+			$this->older_site(
+				array(
+					'offset_x' => $x,
+					'offset_y' => $y,
+				)
+			);
+			Settings::maybe_migrate();
+			$this->assertSame( array( $want_x, $want_y ), array( $this->stored()['offset_x'], $this->stored()['offset_y'] ), "stored {$x}/{$y}" );
+		}
+	}
+
 	public function test_it_runs_once_so_a_24_chosen_later_stays(): void {
 		$this->older_site( array( 'offset_x' => 24 ) );
 		Settings::maybe_migrate();
-		$this->settings( array( 'offset_x' => 24 ) );
+		$this->settings(
+			array(
+				'offset_x' => 24,
+				'offset_y' => 24,
+			)
+		);
 		Settings::maybe_migrate();
 		Settings::flush();
-		$this->assertSame( 24, Settings::get( 'offset_x' ), 'the owner chose 24 after the migration' );
+		$this->assertSame( array( 24, 24 ), array( Settings::get( 'offset_x' ), Settings::get( 'offset_y' ) ), 'the owner chose 24 after the migration' );
 	}
 
 	public function test_the_migration_changes_nothing_else(): void {
@@ -126,7 +151,7 @@ final class Settings_Migrate_Test extends Integration_Test_Case {
 		Settings::maybe_migrate();
 		$this->assertFalse( get_option( Settings::OPTION ), 'no settings written for the site' );
 		$this->assertSame( Settings::REV, (int) get_option( Settings::REV_OPTION ) );
-		$this->assertSame( array( 0, 0 ), array( Settings::get( 'offset_x' ), Settings::get( 'offset_y' ) ) );
+		$this->assertSame( array( 0, 28 ), array( Settings::get( 'offset_x' ), Settings::get( 'offset_y' ) ) );
 	}
 
 	public function test_every_stored_theme_sends_the_one_theme(): void {
