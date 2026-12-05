@@ -316,16 +316,18 @@ final class Index_Test extends Integration_Test_Case {
 		global $wpdb;
 		remove_all_filters( 'p21_flareo_keyword_engine' );
 		$this->assertSame( 'fulltext', Search::engine() );
-		// InnoDB FULLTEXT sees committed rows only: these rows are committed, then removed.
-		Chunks::replace( 'post', 990001, array( self::row( 'Snippets', '', 'Run small pieces of code.' ) ) );
-		Chunks::replace( 'post', 990002, array( self::row( 'Other page', 'Snippet limits', 'Unrelated body text.' ) ) );
-		Chunks::replace( 'post', 990003, array( self::row( 'Third page', '', 'A long body that mentions snippets once among filler words.' ) ) );
+		// InnoDB FULLTEXT sees committed rows only: these rows are committed, then removed. Deleted rows
+		// stay in the FULLTEXT statistics until OPTIMIZE, so this test uses words no other test writes
+		// (another test's "Snippets" rows changed the weights and made this flaky).
+		Chunks::replace( 'post', 990001, array( self::row( 'Quokkas', '', 'Run small pieces of code.' ) ) );
+		Chunks::replace( 'post', 990002, array( self::row( 'Other page', 'Quokka limits', 'Unrelated body text.' ) ) );
+		Chunks::replace( 'post', 990003, array( self::row( 'Third page', '', 'A long body that mentions quokkas once among filler words.' ) ) );
 		$this->commit_transaction();
 		try {
-			$ranked = Search::keyword( 'snippet', 10 );
+			$ranked = Search::keyword( 'quokka', 10 );
 			$rows   = Chunks::get( array_keys( $ranked ) );
 			$titles = array_map( static fn( int $id ): string => $rows[ $id ]['title'], array_keys( $ranked ) );
-			$this->assertSame( array( 'Snippets', 'Other page', 'Third page' ), $titles, 'title ×3, heading ×2, body; "snippet" finds "Snippets"' );
+			$this->assertSame( array( 'Quokkas', 'Other page', 'Third page' ), $titles, 'title ×3, heading ×2, body; "quokka" finds "Quokkas"' );
 		} finally {
 			foreach ( array( 990001, 990002, 990003 ) as $source ) {
 				Chunks::delete_source( 'post', $source );
