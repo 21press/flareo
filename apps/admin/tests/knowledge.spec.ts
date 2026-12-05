@@ -351,6 +351,18 @@ test( 'Conversations: "Used:" lists the entries an answer used, each linking to 
 	await shot( page, 'conversation-used' );
 } );
 
+test( 'Conversations: citations show as 1, 2, 3… by first use, not the server IDs (D5) @mobile', async ( { page } ) => {
+	await page.goto( '/?screen=conversations#/11111111-2222-4333-8444-555555555555' );
+	const answer = page.locator( '.chat__message:not(.chat__message--user) .chat__bubble' );
+	// Stored: [14][3] … [901] … [14]: shown 1 2 … 3 … 1. [2024] isn't a citation; [14] in code stays as written.
+	await expect( answer.locator( '.chat__cite' ) ).toHaveText( [ 'Source 1', 'Source 2', 'Source 3', 'Source 1' ] );
+	await expect( answer.locator( '.chat__cite' ).nth( 2 ) ).toHaveAttribute( 'title', 'Source ID 901' );
+	await expect( answer ).toContainText( 'since [2024]' );
+	await expect( answer ).toContainText( '`sites[14]`' );
+	await expect( answer ).not.toContainText( '[901]' );
+	expect( await answer.locator( '.chat__cite' ).first().evaluate( ( el ) => getComputedStyle( el ).display ) ).toBe( 'inline-grid' );
+} );
+
 test( 'drawers and the delete modal start below the wp-admin toolbar (32 px; 46 px on phones) @mobile', async ( { page } ) => {
 	await open( page );
 	const bar = await page.locator( '#wpadminbar' ).boundingBox();

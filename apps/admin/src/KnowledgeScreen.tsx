@@ -20,6 +20,7 @@ import {
 } from './knowledge-files';
 import type { KnowledgeEntry, KnowledgeImportResult, KnowledgeList } from './types';
 import { AppNotices, Drawer, Icon, LoadError, Modal, Notice, Shell, SkeletonRows, Spinner, Toast, Toggle, focusOpener } from './ui';
+import { IndexPanel } from './IndexStatus';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 type Status = 'all' | 'active' | 'draft';
@@ -148,6 +149,17 @@ export function KnowledgeScreen() {
 		<Shell>
 			<div className="plugin__body plugin__body--full">
 				<AppNotices />
+				{ /* A7: the search index (rest-v1 §3.1): mode, why, progress, Rebuild. */ }
+				<section className="card index-card" aria-labelledby="flareo-index-title">
+					<div className="card__header">
+						<h2 className="card__title" id="flareo-index-title">
+							{ __( 'Search index', 'flareo' ) }
+						</h2>
+					</div>
+					<div className="card__body">
+						<IndexPanel provider="" />
+					</div>
+				</section>
 				<section className="card card--flush">
 					<div className="card__header">
 						<header className="page-header">
@@ -612,7 +624,7 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 									maxLength={ 200 }
 									placeholder={ editing ? undefined : __( 'For example: Opening hours', 'flareo' ) }
 									aria-invalid={ errors.title ? 'true' : undefined }
-									aria-describedby={ errors.title ? `${ prefix }-title-error` : undefined }
+									aria-describedby={ errors.title ? `${ prefix }-title-error ${ prefix }-title-hint` : `${ prefix }-title-hint` }
 									data-autofocus
 									onChange={ ( e ) => setTitle( e.target.value ) }
 								/>
@@ -621,6 +633,10 @@ function EntryDrawer( { id, onClose, onSaved, onDelete }: { id?: number; onClose
 										{ errors.title }
 									</span>
 								) }
+								{ /* ARCH Q3: a cited entry shows to visitors as a source card with this title. */ }
+								<span className="field__hint" id={ `${ prefix }-title-hint` }>
+									{ __( 'Shown to visitors when cited.', 'flareo' ) }
+								</span>
 							</div>
 							<div className={ errors.content ? 'field field--error' : 'field' }>
 								<label className="field__label" htmlFor={ `${ prefix }-content` }>

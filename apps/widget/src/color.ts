@@ -110,10 +110,6 @@ const okColor = (v: unknown): v is string => typeof v === 'string' && v.length <
 
 const PALETTE_KEYS = ['surface', 'surface-body', 'surface-sunken', 'surface-hover', 'border', 'border-control', 'ink', 'ink-muted', 'focus', 'link', 'danger-bg', 'warning-bg'];
 
-/** Sigma's neutral defaults, sent by servers before WPD's empty-default change: they mean "the theme's colour".
- *  TODO(stage 1): remove once Settings defaults color_light/color_dark to '' (ARCH decision on needs §6a). */
-const LEGACY = /^#(1d1d1f|f5f5f7)$/i;
-
 /** The theme (A1): "bold" or "clean" (default). Read from /config `theme`, else brand.theme. */
 export const themeOf = (v: unknown) => (v === 'bold' ? 'bold' : 'clean');
 
@@ -125,7 +121,7 @@ export function applyBrand(host: HTMLElement, shadow: ShadowRoot, brand: Brand |
 	const light = okColor(brand.color_light) ? brand.color_light : okColor(brand.accent) ? brand.accent : null;
 	const dark = okColor(brand.color_dark) ? brand.color_dark : null;
 	for (const [scheme, c] of [['light', light], ['dark', dark]] as const) {
-		const on = c && !LEGACY.test(c) ? onBrand(shadow, c) : null;
+		const on = c ? onBrand(shadow, c) : null;
 		if (!on) {
 			for (const k of ['brand', 'on-brand', 'brand-hover']) host.style.removeProperty(`--flareo-${k}-${scheme}`);
 			continue;

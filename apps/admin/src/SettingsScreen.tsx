@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { adminPage, errorText, get, post } from './api';
-import { isLegacyBrand, onBrandContrast, pairContrast, THEME_DEFAULTS } from './contrast';
+import { onBrandContrast, pairContrast, THEME_DEFAULTS } from './contrast';
 import { LivePreview, pickedThumbs } from './Preview';
 import { SetupScreen } from './SetupScreen';
 import type { IconName } from './icons';
-import type { CheckStep, Corpus, Settings, SettingsResponse, TeamMember } from './types';
+import type { CheckStep, Settings, SettingsResponse, TeamMember } from './types';
 import { AppNotices, Check, LoadError, MakerCard, Group, Icon, Notice, Row, Sections, Shell, SkeletonRows, Spinner, Toast, Toggle } from './ui';
+import { ConnectionRows } from './Providers';
+import { IndexPanel, SearchRows } from './IndexStatus';
+import { UsageRows } from './Usage';
+import { PlacementGroup } from './Placement';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
-export type Draft = Omit< Partial< Settings >, 'anthropic_key' | 'openai_key' | 'smtp_password' | 'turnstile_secret' > & { anthropic_key?: string; openai_key?: string; smtp_password?: string; turnstile_secret?: string };
+export type Draft = Omit< Partial< Settings >, 'anthropic_key' | 'openai_key' | 'google_key' | 'compatible_key' | 'smtp_password' | 'turnstile_secret' > & { anthropic_key?: string; openai_key?: string; google_key?: string; compatible_key?: string; smtp_password?: string; turnstile_secret?: string };
 export type SetFn = < K extends keyof Draft >( key: K, value: Draft[ K ] ) => void;
 
 const AI_STATUS: Record< string, string > = {
@@ -79,7 +83,7 @@ export function SettingsScreen() {
 		return <SettingsLoading error={ error } onRetry={ retry } />;
 	}
 
-	const { anthropic_key: _a, openai_key: _o, smtp_password: _p, turnstile_secret: _t, ...plain } = draft;
+	const { anthropic_key: _a, openai_key: _o, google_key: _g, compatible_key: _c, smtp_password: _p, turnstile_secret: _t, ...plain } = draft;
 	const s: Settings = { ...data.settings, ...plain };
 	const set: SetFn = ( key, value ) => setDraft( ( d ) => ( { ...d, [ key ]: value } ) );
 	const dirty = Object.keys( draft ).length > 0;
@@ -255,6 +259,8 @@ function ChatBoxTab( { data, s, set }: TabProps ) {
 				{ s.teaser_enabled && <TextRow name="teaser_text" label={ __( 'Teaser text', 'flareo' ) } max={ 120 } s={ s } set={ set } defaults={ data.settings.text_defaults } help={ __( 'Emoji are fine.', 'flareo' ) } /> }
 			</Group>
 
+			<PlacementGroup data={ data } s={ s } set={ set } />
+
 			<Group title={ __( 'Home screen', 'flareo' ) }>
 				<TextRow name="greeting" label={ __( 'Greeting', 'flareo' ) } max={ 80 } s={ s } set={ set } defaults={ data.settings.text_defaults } />
 				<TextRow name="intro" label={ __( 'Intro', 'flareo' ) } max={ 160 } s={ s } set={ set } defaults={ data.settings.text_defaults } />
@@ -343,10 +349,10 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 	const theme = s.theme === 'bold' ? 'bold' : 'clean';
 	const defaults = THEME_DEFAULTS[ theme ];
 	const schemes = theme === 'bold' || s.scheme === 'light' ? ( [ 'light' ] as const ) : s.scheme === 'dark' ? ( [ 'dark' ] as const ) : ( [ 'light', 'dark' ] as const );
-	/** The stored colour, else the theme's own (empty = the theme's colour; Sigma's old neutral brand defaults too). */
+	/** The stored colour, else the theme's own (empty = the theme's colour). */
 	const value = ( key: ColourKey, scheme: 'light' | 'dark', kind: 'bg' | 'text' | 'brand' ): string => {
 		const v = ( s[ key ] as string | undefined ) || '';
-		return v && ! ( kind === 'brand' && isLegacyBrand( v ) ) ? v : defaults[ scheme ][ kind ];
+		return v || defaults[ scheme ][ kind ];
 	};
 	const rows: { label: string; tip: string; kind: 'bg' | 'text' | 'brand'; key: ( sc: 'light' | 'dark' ) => ColourKey }[] = [
 		{ label: __( 'Background', 'flareo' ), tip: __( 'The chat panel. Its tints, hovers and borders are worked out from this colour.', 'flareo' ), kind: 'bg', key: ( sc ) => `color_bg_${ sc }` as ColourKey },
@@ -370,53 +376,55 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 		.filter( Boolean );
 	// Any colour off its default, in either scheme (hidden columns count too: reset covers both).
 	const custom = ( [ 'light', 'dark' ] as const ).some(
-		( sc ) => s[ `color_bg_${ sc }` as ColourKey ] || s[ `color_text_${ sc }` as ColourKey ] || ( ( s[ `color_${ sc }` as ColourKey ] || '' ) && ! isLegacyBrand( s[ `color_${ sc }` as ColourKey ] as string ) )
+		( sc ) => s[ `color_bg_${ sc }` as ColourKey ] || s[ `color_text_${ sc }` as ColourKey ] || s[ `color_${ sc }` as ColourKey ]
 	);
 	return (
 		<Row
 			label={ __( 'Colours', 'flareo' ) }
 
 		>
-			<table className="table colour-table">
-				<thead>
-					<tr>
-						<th className="table__head-cell">
-							<span hidden>{ __( 'Colour', 'flareo' ) }</span>
-						</th>
-						{ schemes.map( ( sc ) => (
-							<th key={ sc } className="table__head-cell">
-								{ sc === 'light' ? __( 'Light', 'flareo' ) : __( 'Dark', 'flareo' ) }
+			<div className="table-scroll">
+				<table className="table colour-table">
+					<thead>
+						<tr>
+							<th className="table__head-cell">
+								<span hidden>{ __( 'Colour', 'flareo' ) }</span>
 							</th>
-						) ) }
-					</tr>
-				</thead>
-				<tbody>
-					{ rows.map( ( r ) => (
-						<tr key={ r.label } className="table__row">
-							<th className="table__cell" scope="row">
-								<span className="cluster">
-									{ r.label }
-									<span className="tooltip" data-tip={ r.tip } tabIndex={ 0 } aria-label={ r.tip } role="img">
-										<Icon name="info-circle" />
-									</span>
-								</span>
-							</th>
-							{ schemes.map( ( sc ) => {
-								const key = r.key( sc );
-								const v = value( key, sc, r.kind );
-								return (
-									<td key={ sc } className="table__cell">
-										<span className="cluster">
-											<input type="color" aria-label={ /* translators: 1: colour name, 2: light or dark. */ sprintf( __( '%1$s, %2$s mode', 'flareo' ), r.label, sc === 'light' ? __( 'light', 'flareo' ) : __( 'dark', 'flareo' ) ) } value={ v } onChange={ ( e ) => set( key, e.target.value ) } />
-											<span className="setting__note">{ v }</span>
-										</span>
-									</td>
-								);
-							} ) }
+							{ schemes.map( ( sc ) => (
+								<th key={ sc } className="table__head-cell">
+									{ sc === 'light' ? __( 'Light', 'flareo' ) : __( 'Dark', 'flareo' ) }
+								</th>
+							) ) }
 						</tr>
-					) ) }
-				</tbody>
-			</table>
+					</thead>
+					<tbody>
+						{ rows.map( ( r ) => (
+							<tr key={ r.label } className="table__row">
+								<th className="table__cell" scope="row">
+									<span className="cluster">
+										{ r.label }
+										<span className="tooltip" data-tip={ r.tip } tabIndex={ 0 } aria-label={ r.tip } role="img">
+											<Icon name="info-circle" />
+										</span>
+									</span>
+								</th>
+								{ schemes.map( ( sc ) => {
+									const key = r.key( sc );
+									const v = value( key, sc, r.kind );
+									return (
+										<td key={ sc } className="table__cell">
+											<span className="cluster">
+												<input type="color" aria-label={ /* translators: 1: colour name, 2: light or dark. */ sprintf( __( '%1$s, %2$s mode', 'flareo' ), r.label, sc === 'light' ? __( 'light', 'flareo' ) : __( 'dark', 'flareo' ) ) } value={ v } onChange={ ( e ) => set( key, e.target.value ) } />
+												<span className="setting__note">{ v }</span>
+											</span>
+										</td>
+									);
+								} ) }
+							</tr>
+						) ) }
+					</tbody>
+				</table>
+			</div>
 			{ issues.length > 0 && (
 				<Notice kind="warning">
 					<strong>{ __( 'Low contrast', 'flareo' ) }</strong> · { issues.join( ' · ' ) }
@@ -445,24 +453,7 @@ function ColoursRow( { s, set }: { s: Settings; set: SetFn } ) {
 
 /* ---------------------------------------------------------------- AI agent */
 
-function AgentTab( { data, s, set, setData, draft, busy, setBusy, setError, setSaved, realAi, setRealAi }: TabProps ) {
-	const provider = s.provider;
-	const keyField = provider === 'openai' ? 'openai_key' : 'anthropic_key';
-	const keyStatus = provider === 'openai' ? data.settings.openai_key : data.settings.anthropic_key;
-	const keyConstant = provider === 'openai' ? 'P21_FLAREO_OPENAI_KEY' : 'P21_FLAREO_ANTHROPIC_KEY';
-
-	const rebuild = async () => {
-		setBusy( true );
-		try {
-			const corpus = await post< Corpus >( '/admin/corpus/rebuild' );
-			setData( { ...data, corpus: { ...corpus, rebuild_pending: true } } );
-			setSaved( 'Rebuild started. It runs in the background as a logged-out visitor; reload in a minute to see the new index.' );
-		} catch ( e ) {
-			setError( errorText( e ) );
-		} finally {
-			setBusy( false );
-		}
-	};
+function AgentTab( { data, s, set, draft, dirty, realAi, setRealAi }: TabProps ) {
 
 	return (
 		<Sections>
@@ -498,36 +489,7 @@ function AgentTab( { data, s, set, setData, draft, busy, setBusy, setError, setS
 			<InstructionsGroup data={ data } draft={ draft } s={ s } set={ set } realAi={ realAi } setRealAi={ setRealAi } />
 
 			<Group title={ __( 'Connection', 'flareo' ) }>
-				<Row label={ __( 'Provider', 'flareo' ) } htmlFor="flareo-provider">
-					<select id="flareo-provider" className="field__select field__input--wide" value={ provider } onChange={ ( e ) => set( 'provider', e.target.value as Settings[ 'provider' ] ) }>
-						<option value="anthropic">{ __( 'Anthropic (Claude)', 'flareo' ) }</option>
-						<option value="openai">{ __( 'OpenAI', 'flareo' ) }</option>
-						{ data.settings.mock_allowed && <option value="mock">{ __( 'Test provider (no AI, local sites only)', 'flareo' ) }</option> }
-					</select>
-				</Row>
-				{ provider !== 'mock' && (
-					<>
-						<ModelRow provider={ provider } s={ s } set={ set } />
-						<Row label={ __( 'API key', 'flareo' ) } htmlFor="flareo-key" hint={ keyStatus.source === 'constant' ? undefined : __( 'Stored encrypted. It is never shown again or sent to the browser.', 'flareo' ) }>
-							{ keyStatus.source === 'unreadable' && <Notice kind="warning">{ __( 'The saved key can\'t be read (the site\'s security keys changed). Paste it again.', 'flareo' ) }</Notice> }
-							{ keyStatus.source === 'constant' ? (
-								<p className="setting__note">{ /* translators: %s: the key's last 4 characters. */ sprintf( __( 'Set in wp-config.php (…%s).', 'flareo' ), keyStatus.last4 ) }</p>
-							) : (
-								<div className="setting__inline">
-									<input id="flareo-key" className="field__input field__input--wide" type="password" autoComplete="off" placeholder={ keyStatus.set ? /* translators: %s: the key's last 4 characters. */ sprintf( __( 'Saved (…%s). Type to replace.', 'flareo' ), keyStatus.last4 ) : __( 'Paste the key', 'flareo' ) } value={ ( draft[ keyField ] as string ) ?? '' } onChange={ ( e ) => set( keyField, e.target.value ) } />
-									{ keyStatus.set && (
-										<button type="button" className="button button--link" onClick={ () => set( keyField, '' ) }>
-											{ __( 'Remove saved key', 'flareo' ) }
-										</button>
-									) }
-								</div>
-							) }
-						</Row>
-					</>
-				) }
-				<Row label={ __( 'Streaming', 'flareo' ) } hint={ __( 'Shows whether answers can appear word by word on this server.', 'flareo' ) }>
-					<StreamTest />
-				</Row>
+				<ConnectionRows data={ data } s={ s } set={ set } draft={ draft } dirty={ dirty } streamTest={ <StreamTest /> } />
 			</Group>
 
 			<Group title={ __( 'Knowledge', 'flareo' ) }>
@@ -546,13 +508,9 @@ function AgentTab( { data, s, set, setData, draft, busy, setBusy, setError, setS
 						) ) }
 					</div>
 				</Row>
-				<Row label={ __( 'Index', 'flareo' ) } hint={ __( 'It also rebuilds by itself after you publish or edit content.', 'flareo' ) }>
-					<CorpusStatus corpus={ data.corpus } />
-					<div className="setting__inline">
-						<button type="button" className="button" disabled={ busy } onClick={ rebuild }>
-							{ __( 'Rebuild now', 'flareo' ) }
-						</button>
-					</div>
+				<SearchRows s={ s } set={ set } />
+				<Row label={ __( 'Index', 'flareo' ) } hint={ createInterpolateElement( __( 'Details on the <a>Knowledge</a> screen.', 'flareo' ), { a: <a href={ adminPage( 'flareo-knowledge' ) } /> } ) }>
+					<IndexPanel initial={ data.index } provider={ s.provider } compact />
 				</Row>
 			</Group>
 
@@ -572,61 +530,10 @@ function AgentTab( { data, s, set, setData, draft, busy, setBusy, setError, setS
 				<Row label={ __( 'Pricing page', 'flareo' ) } htmlFor="flareo-pricing" hint={ __( 'The agent links it for pricing and billing questions and offers a human. Empty: it always offers a person.', 'flareo' ) }>
 					<input id="flareo-pricing" className="field__input" type="url" placeholder="https://" value={ s.pricing_url } onChange={ ( e ) => set( 'pricing_url', e.target.value ) } />
 				</Row>
-				<Row label={ __( 'Usage (estimate)', 'flareo' ) } hint={ __( 'No spending cap in the plugin. Rate limits stop abuse; you can also set a monthly limit in the provider\'s console.', 'flareo' ) }>
-					<table className="table">
-						<thead>
-							<tr>
-								<th className="table__head-cell">{ __( 'Month', 'flareo' ) }</th>
-								<th className="table__head-cell">{ __( 'Answers', 'flareo' ) }</th>
-								<th className="table__head-cell">{ __( 'Cost', 'flareo' ) }</th>
-							</tr>
-						</thead>
-						<tbody>
-							{ [ data.usage.this, data.usage.last ].map( ( u ) => (
-								<tr key={ u.month } className="table__row">
-									<td className="table__cell">{ u.month }</td>
-									<td className="table__cell">{ u.calls }</td>
-									<td className="table__cell">${ u.cost.toFixed( 2 ) }</td>
-								</tr>
-							) ) }
-						</tbody>
-					</table>
-				</Row>
+				<UsageRows s={ s } set={ set } saved={ data } />
 			</Group>
 
-			{ provider !== 'mock' && keyStatus.source !== 'constant' && (
-				<DevPanel>
-					<Row label={ __( 'Key in wp-config.php', 'flareo' ) } hint={ __( 'Optional. A key defined there replaces the one above.', 'flareo' ) }>
-						<CopyField value={ keyConstant } />
-					</Row>
-				</DevPanel>
-			) }
 		</Sections>
-	);
-}
-
-/**
- * Model (plan v1.17): a select of the provider's curated models (server list, newest first), each as
- * "label (id)". A stored model that isn't in the list (older or custom) stays selectable as an extra
- * option, so saving never changes it silently.
- */
-function ModelRow( { provider, s, set }: { provider: 'anthropic' | 'openai'; s: Settings; set: SetFn } ) {
-	const field = provider === 'openai' ? 'openai_model' : 'anthropic_model';
-	const list = s.models?.[ provider ] ?? [];
-	const fallback = list.find( ( m ) => m.default )?.id ?? list[ 0 ]?.id ?? '';
-	const value = s[ field ] || fallback;
-	const listed = list.some( ( m ) => m.id === value );
-	return (
-		<Row label={ __( 'Model', 'flareo' ) } htmlFor="flareo-model" hint={ __( 'Faster models answer sooner and cost less; the most capable ones are slower and cost more.', 'flareo' ) }>
-			<select id="flareo-model" className="field__select field__input--wide" value={ value } onChange={ ( e ) => set( field, e.target.value ) }>
-				{ list.map( ( m ) => (
-					<option key={ m.id } value={ m.id }>
-						{ m.default ? /* translators: 1: model name, 2: model id. */ sprintf( __( '%1$s (%2$s, default)', 'flareo' ), m.label, m.id ) : /* translators: 1: model name, 2: model id. */ sprintf( __( '%1$s (%2$s)', 'flareo' ), m.label, m.id ) }
-					</option>
-				) ) }
-				{ ! listed && value ? <option value={ value }>{ /* translators: %s: model id. */ sprintf( __( '%s (current, not in the list)', 'flareo' ), value ) }</option> : null }
-			</select>
-		</Row>
 	);
 }
 
@@ -802,32 +709,6 @@ function StreamTest() {
 	);
 }
 
-function CorpusStatus( { corpus }: { corpus: Corpus } ) {
-	if ( ! corpus.built ) {
-		return (
-			<div className="setting__inline">
-				<span className="badge">{ __( 'Not built yet', 'flareo' ) }</span>
-			</div>
-		);
-	}
-	return (
-		<>
-			<div className="setting__inline">
-				<span className="badge badge--success">{ /* translators: %s: number of pages. */ sprintf( _n( '%s page', '%s pages', corpus.docs.length, 'flareo' ), corpus.docs.length.toLocaleString() ) }</span>
-				<span className="badge">{ corpus.mode === 'retrieval' ? __( 'Retrieval', 'flareo' ) : __( 'Whole docs', 'flareo' ) }</span>
-				{ corpus.rebuild_pending && <span className="badge badge--accent">{ __( 'Rebuild scheduled', 'flareo' ) }</span> }
-			</div>
-			<p className="setting__note">
-				{ typeof corpus.tokens_exact === 'number'
-					? /* translators: 1: tokens, 2: model, 3: tokens with room for the chat, 4: tokens allowed, 5: date. */ sprintf( __( '%1$s tokens with the rules (exact, %2$s), %3$s with room for the chat, of %4$s allowed. Built %5$s UTC.', 'flareo' ), corpus.tokens_exact.toLocaleString(), corpus.tokens_model ?? '', ( corpus.budget_tokens ?? 0 ).toLocaleString(), corpus.context_budget.toLocaleString(), corpus.built_at ?? '' )
-					: /* translators: 1: tokens, 2: tokens with room for the chat, 3: tokens allowed, 4: date. */ sprintf( __( 'About %1$s tokens (estimate), %2$s with room for the chat, of %3$s allowed. Built %4$s UTC.', 'flareo' ), corpus.tokens.toLocaleString(), ( corpus.budget_tokens ?? 0 ).toLocaleString(), corpus.context_budget.toLocaleString(), corpus.built_at ?? '' ) }{ ' ' }
-				{ corpus.mode === 'retrieval' ? __( 'The content is larger than the budget, so each question gets the best-matching sections and a map of every page.', 'flareo' ) : __( 'Every question gets all the content, cached between questions.', 'flareo' ) }
-			</p>
-			{ corpus.tokens_error && <Notice kind="warning">{ /* translators: %s: error message. */ sprintf( __( 'The exact token count failed: %s The estimate is used.', 'flareo' ), corpus.tokens_error ) }</Notice> }
-		</>
-	);
-}
-
 /* ----------------------------------------------------------- Human support */
 
 function HumanTab( { data, s, set, setData, draft, dirty }: TabProps ) {
@@ -989,60 +870,62 @@ function TeamGroup( { initial, s, set, onTeam }: { initial: TeamMember[]; s: Set
 			{ members.length === 0 ? (
 				<p className="setting__note">{ __( 'No one yet. Add Authors, Editors or Administrators below.', 'flareo' ) }</p>
 			) : (
-				<table className="table">
-					<thead>
-						<tr>
-							<th className="table__head-cell">
-								<span hidden>{ __( 'Order', 'flareo' ) }</span>
-							</th>
-							<th className="table__head-cell">{ __( 'Person', 'flareo' ) }</th>
-							<th className="table__head-cell">{ __( 'Role', 'flareo' ) }</th>
-							<th className="table__head-cell">{ __( 'Avatar', 'flareo' ) }</th>
-							<th className="table__head-cell">
-								<span hidden>{ __( 'Remove', 'flareo' ) }</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{ members.map( ( m, i ) => (
-							<tr
-								key={ m.id }
-								className="table__row"
-								draggable
-								onDragStart={ () => setDragging( i ) }
-								onDragEnd={ () => setDragging( null ) }
-								onDragOver={ ( e ) => e.preventDefault() }
-								onDrop={ () => {
-									if ( dragging !== null ) {
-										move( dragging, i );
-									}
-									setDragging( null );
-								} }
-							>
-								<td className="table__cell" aria-label={ /* translators: %s: person's name. */ sprintf( __( 'Drag to reorder %s', 'flareo' ), m.name ) }>
-									<Icon name="grip-vertical" />
-								</td>
-								<td className="table__cell">
-									<span className="cluster">
-										<img className="avatar avatar--sm" src={ m.avatar } alt="" width={ 24 } height={ 24 } />
-										<span>
-											<strong>{ m.name }</strong> <span className="setting__note">{ /* translators: %s: chat name. */ sprintf( __( 'as “%s”', 'flareo' ), m.chat_name ) }</span>
-										</span>
-									</span>
-								</td>
-								<td className="table__cell table__cell--muted">{ m.role }</td>
-								<td className="table__cell">
-									<AvatarBadge m={ m } />
-								</td>
-								<td className="table__cell">
-									<button type="button" className="button button--link" aria-label={ /* translators: %s: person's name. */ sprintf( __( 'Remove %s', 'flareo' ), m.name ) } onClick={ () => update( members.filter( ( x ) => x.id !== m.id ) ) }>
-										{ __( 'Remove', 'flareo' ) }
-									</button>
-								</td>
+				<div className="table-scroll">
+					<table className="table">
+						<thead>
+							<tr>
+								<th className="table__head-cell">
+									<span hidden>{ __( 'Order', 'flareo' ) }</span>
+								</th>
+								<th className="table__head-cell">{ __( 'Person', 'flareo' ) }</th>
+								<th className="table__head-cell">{ __( 'Role', 'flareo' ) }</th>
+								<th className="table__head-cell">{ __( 'Avatar', 'flareo' ) }</th>
+								<th className="table__head-cell">
+									<span hidden>{ __( 'Remove', 'flareo' ) }</span>
+								</th>
 							</tr>
-						) ) }
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{ members.map( ( m, i ) => (
+								<tr
+									key={ m.id }
+									className="table__row"
+									draggable
+									onDragStart={ () => setDragging( i ) }
+									onDragEnd={ () => setDragging( null ) }
+									onDragOver={ ( e ) => e.preventDefault() }
+									onDrop={ () => {
+										if ( dragging !== null ) {
+											move( dragging, i );
+										}
+										setDragging( null );
+									} }
+								>
+									<td className="table__cell" aria-label={ /* translators: %s: person's name. */ sprintf( __( 'Drag to reorder %s', 'flareo' ), m.name ) }>
+										<Icon name="grip-vertical" />
+									</td>
+									<td className="table__cell">
+										<span className="cluster">
+											<img className="avatar avatar--sm" src={ m.avatar } alt="" width={ 24 } height={ 24 } />
+											<span>
+												<strong>{ m.name }</strong> <span className="setting__note">{ /* translators: %s: chat name. */ sprintf( __( 'as “%s”', 'flareo' ), m.chat_name ) }</span>
+											</span>
+										</span>
+									</td>
+									<td className="table__cell table__cell--muted">{ m.role }</td>
+									<td className="table__cell">
+										<AvatarBadge m={ m } />
+									</td>
+									<td className="table__cell">
+										<button type="button" className="button button--link" aria-label={ /* translators: %s: person's name. */ sprintf( __( 'Remove %s', 'flareo' ), m.name ) } onClick={ () => update( members.filter( ( x ) => x.id !== m.id ) ) }>
+											{ __( 'Remove', 'flareo' ) }
+										</button>
+									</td>
+								</tr>
+							) ) }
+						</tbody>
+					</table>
+				</div>
 			) }
 			{ members.length > 0 && (
 				<div className="setting__inline">
@@ -1059,26 +942,28 @@ function TeamGroup( { initial, s, set, onTeam }: { initial: TeamMember[]; s: Set
 						<input id="flareo-team-search" className="field__input field__input--search" type="search" placeholder={ __( 'Search Authors and above', 'flareo' ) } value={ search } onChange={ ( e ) => setSearch( e.target.value ) } />
 					</div>
 					{ candidates.length > 0 && (
-						<table className="table">
-							<tbody>
-								{ candidates.map( ( r ) => (
-									<tr key={ r.id } className="table__row">
-										<td className="table__cell">
-											<span className="cluster">
-												<img className="avatar avatar--sm" src={ r.avatar } alt="" width={ 24 } height={ 24 } />
-												{ r.name }
-											</span>
-										</td>
-										<td className="table__cell table__cell--muted">{ r.role }</td>
-										<td className="table__cell">
-											<button type="button" className="button button--small" onClick={ () => update( [ ...members, r ] ) }>
-												{ __( 'Add', 'flareo' ) }
-											</button>
-										</td>
-									</tr>
-								) ) }
-							</tbody>
-						</table>
+						<div className="table-scroll">
+							<table className="table">
+								<tbody>
+									{ candidates.map( ( r ) => (
+										<tr key={ r.id } className="table__row">
+											<td className="table__cell">
+												<span className="cluster">
+													<img className="avatar avatar--sm" src={ r.avatar } alt="" width={ 24 } height={ 24 } />
+													{ r.name }
+												</span>
+											</td>
+											<td className="table__cell table__cell--muted">{ r.role }</td>
+											<td className="table__cell">
+												<button type="button" className="button button--small" onClick={ () => update( [ ...members, r ] ) }>
+													{ __( 'Add', 'flareo' ) }
+												</button>
+											</td>
+										</tr>
+									) ) }
+								</tbody>
+							</table>
+						</div>
 					) }
 				</Row>
 				<Row label={ __( 'Team avatars', 'flareo' ) }>
@@ -1229,24 +1114,26 @@ function MailGroup( { data, s, draft, set, dirty }: { data: SettingsResponse; s:
 				</div>
 				{ message && <Notice kind={ message.kind }>{ message.text }</Notice> }
 				{ report && (
-					<table className="table">
-						<tbody>
-							{ report.map( ( st ) => (
-								<tr key={ st.step } className="table__row">
-									<th className="table__head-cell" scope="row">
-										{ STEP_LABELS[ st.step ] }
-									</th>
-									<td className="table__cell">
-										<span className={ st.ok === false ? 'badge badge--danger' : st.ok ? 'badge badge--success' : 'badge' }>{ st.ok === null ? __( 'Skipped', 'flareo' ) : st.ok ? __( 'Pass', 'flareo' ) : __( 'Fail', 'flareo' ) }</span>
-									</td>
-									<td className="table__cell">
-										<code>{ st.detail }</code>
-										{ st.hint && <p className="field__hint">{ st.hint }</p> }
-									</td>
-								</tr>
-							) ) }
-						</tbody>
-					</table>
+					<div className="table-scroll">
+						<table className="table">
+							<tbody>
+								{ report.map( ( st ) => (
+									<tr key={ st.step } className="table__row">
+										<th className="table__head-cell" scope="row">
+											{ STEP_LABELS[ st.step ] }
+										</th>
+										<td className="table__cell">
+											<span className={ st.ok === false ? 'badge badge--danger' : st.ok ? 'badge badge--success' : 'badge' }>{ st.ok === null ? __( 'Skipped', 'flareo' ) : st.ok ? __( 'Pass', 'flareo' ) : __( 'Fail', 'flareo' ) }</span>
+										</td>
+										<td className="table__cell">
+											<code>{ st.detail }</code>
+											{ st.hint && <p className="field__hint">{ st.hint }</p> }
+										</td>
+									</tr>
+								) ) }
+							</tbody>
+						</table>
+					</div>
 				) }
 			</Row>
 			<Row label={ __( 'Last send', 'flareo' ) }>
@@ -1319,7 +1206,7 @@ function CopyField( { value }: { value: string } ) {
 /** Setup progress, on every tab. Each step links to the tab that finishes it. */
 export function setupSteps( data: SettingsResponse ): { done: boolean; label: string; href: string }[] {
 	const st = data.settings;
-	const key = st.provider === 'openai' ? st.openai_key : st.anthropic_key;
+	const key = st.provider === 'mock' ? { set: true } : ( st[ `${ st.provider }_key` as 'anthropic_key' ] ?? { set: false } );
 	const steps: { done: boolean; label: string; href: string }[] = [ { done: st.enabled && ! data.killed, label: __( 'Chat box switched on', 'flareo' ), href: '#chat-box' } ];
 	if ( st.ai_enabled ) {
 		steps.push( { done: st.provider === 'mock' || key.set, label: __( 'Add the AI provider key', 'flareo' ), href: '#agent' } );

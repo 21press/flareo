@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * languages/flareo.pot (§19.3 item 3): every string in the PHP, the admin app and the chat box.
+ * languages/flareo.pot (§19.3 item 3): every string in the PHP, the admin app, the block and the chat box.
  *
  * WP-CLI's `wp i18n make-pot` reads PHP and JavaScript, not TypeScript, and the minified admin.js has no comments.
  * So: build an unminified admin.js at the same relative path (build/admin/admin.js, which is what the JSON
@@ -9,7 +9,7 @@
  *
  *   npm run i18n:pot   (needs WP-CLI as `wp`; npm run build runs it when WP-CLI is there)
  */
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +27,8 @@ try {
 	if ( vite.status !== 0 ) process.exit( 1 );
 	cpSync( join( ROOT, 'includes' ), join( tmp, 'includes' ), { recursive: true } );
 	cpSync( join( ROOT, 'flareo.php' ), join( tmp, 'flareo.php' ) );
+	// The block (A6): block.json (title, description, keywords) and the editor script's __() calls.
+	if ( existsSync( join( ROOT, 'build/block/index.js' ) ) ) cpSync( join( ROOT, 'build/block' ), join( tmp, 'build/block' ), { recursive: true } );
 	const out = join( tmp, 'flareo.pot' );
 	const pot = spawnSync( 'wp', [ 'i18n', 'make-pot', '.', out, '--slug=flareo', '--domain=flareo', '--skip-audit', '--exclude=build/admin/admin.css', '--headers={"Report-Msgid-Bugs-To":"https://github.com/21press/flareo/issues"}' ], { cwd: tmp, encoding: 'utf8' } );
 	if ( pot.status !== 0 ) {
@@ -38,7 +40,7 @@ try {
 	const notes = new Map();
 	const files = ( d ) => readdirSync( d ).flatMap( ( f ) => ( statSync( join( d, f ) ).isDirectory() ? files( join( d, f ) ) : /\.tsx?$/.test( f ) ? [ join( d, f ) ] : [] ) );
 	const RE = /\/\*\s*translators:\s*([^*]*?)\s*\*\/\s*(?:[\w.]+\s*\(\s*)?(?:createInterpolateElement\(\s*)?(?:sprintf\(\s*)?(?:__|_n|_x)\(\s*'((?:[^'\\\n]|\\.)*)'/g;
-	for ( const f of files( join( ROOT, 'apps/admin/src' ) ) ) {
+	for ( const f of [ ...files( join( ROOT, 'apps/admin/src' ) ), ...( existsSync( join( ROOT, 'apps/block/src' ) ) ? files( join( ROOT, 'apps/block/src' ) ) : [] ) ] ) {
 		for ( const m of readFileSync( f, 'utf8' ).matchAll( RE ) ) {
 			notes.set( JSON.parse( '"' + m[ 2 ].replace( /\\'/g, "'" ).replace( /"/g, '\\"' ) + '"' ), m[ 1 ].replace( /\s+/g, ' ' ) );
 		}

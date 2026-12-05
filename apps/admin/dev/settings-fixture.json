@@ -139,13 +139,56 @@
      "label": "GPT-6.2 Astra: most capable",
      "default": false
     }
-   ]
+   ],
+   "google": [
+    {
+     "id": "gemini-3.5-flash-lite",
+     "label": "Gemini 3.5 Flash-Lite",
+     "default": true
+    },
+    {
+     "id": "gemini-3.5-pro",
+     "label": "Gemini 3.5 Pro",
+     "default": false
+    }
+   ],
+   "compatible": []
   },
   "smtp_password": {
    "set": false,
    "source": "none"
   },
-  "mail_warnings": []
+  "mail_warnings": [],
+  "google_model": "gemini-3.5-flash-lite",
+  "compatible": {
+   "preset": "",
+   "base_url": "",
+   "model": "",
+   "embed_model": "",
+   "api_version": "",
+   "deployment": ""
+  },
+  "google_key": {
+   "set": false,
+   "source": "none",
+   "last4": ""
+  },
+  "compatible_key": {
+   "set": false,
+   "source": "none",
+   "last4": ""
+  },
+  "embed_provider": "",
+  "retrieval": "auto",
+  "budget_month_usd": 0,
+  "prices": {},
+  "mode_default": "popup",
+  "placement": {
+   "where": "all",
+   "exclude_ids": [],
+   "post_types": []
+  },
+  "powered_by": false
  },
  "post_types": [
   {
@@ -952,5 +995,32 @@
   "failed_handoffs": 0
  },
  "ai_status": "",
- "killed": false
+ "killed": false,
+ "index": {
+  "mode": "hybrid",
+  "reason": "embeddings_ready",
+  "chunks": 1840,
+  "embedded": 1840,
+  "docs": 80,
+  "sources": {
+   "post_types": [
+    "doc",
+    "integration"
+   ],
+   "knowledge_entries": 5
+  },
+  "queue": {
+   "pending": 0,
+   "running": false,
+   "rebuilt": null
+  },
+  "last_built": "2026-12-05T10:00:00Z",
+  "embed_model": "text-embedding-3-small",
+  "dims": 512,
+  "whole_corpus_tokens": 105229,
+  "context_budget": 90000,
+  "embed_error": "",
+  "fulltext": true,
+  "tokens_exact": false
+ }
 }

@@ -62,14 +62,14 @@ test('real site: not in the docs → card → handoff → sent → emails in Mai
 	await open(page, calls);
 	await ask(page, 'What is the capital of Peru?');
 	const card = answer(page).locator('.flareo-notice');
-	await expect(card).toContainText('Talk to a human?', { timeout: 30_000 });
+	await expect(card).toContainText('Want to ask the team?', { timeout: 30_000 });
 	await card.getByRole('button', { name: 'Talk to a human' }).click();
 	await expect(page.locator('#flareo-text')).toHaveValue('What is the capital of Peru?');
 	const email = `e2e+${browserName}-${Date.now()}@example.com`;
 	await page.locator('#flareo-name').fill('E2E Tester');
 	await page.locator('#flareo-email').fill(email);
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent', { timeout: 30_000 });
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.', { timeout: 30_000 });
 	await expect(page.locator('.flareo-end__text')).toContainText(email);
 
 	if (!MAIL) return;
@@ -109,10 +109,10 @@ test('real site: response lost, visitor retries with the same key → one suppor
 	await page.locator('#flareo-name').fill('E2E Retry');
 	await page.locator('#flareo-email').fill(email);
 	await page.locator('#flareo-text').fill('Retry test');
-	await page.getByRole('button', { name: 'Send message' }).click();
+	await page.getByRole('button', { name: 'Send to the team' }).click();
 	await expect(page.locator('.flareo-notice--danger')).toBeVisible({ timeout: 30_000 });
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(page.locator('.flareo-end__title')).toHaveText('Message sent', { timeout: 30_000 });
+	await page.getByRole('button', { name: 'Send to the team' }).click();
+	await expect(page.locator('.flareo-end__title')).toHaveText('Sent.', { timeout: 30_000 });
 	expect(keys).toHaveLength(2);
 	expect(keys[1]).toBe(keys[0]);
 	if (!MAIL) return;

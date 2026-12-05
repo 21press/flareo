@@ -111,7 +111,7 @@ test('opening the chat ends the teaser for the visit and the pulse for this page
 	await page.locator('.flareo-teaser__open').click();
 	await expect(page.locator('#flareo-panel')).toBeVisible();
 	await expect(page.locator('.flareo-greeting__title')).toBeVisible(); // home
-	await page.locator('#flareo-panel').getByRole('button', { name: 'Close help' }).click();
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Close chat' }).click();
 	await page.locator('#lorem').click();
 	await countBursts(page);
 	await page.clock.runFor(40000);
@@ -272,7 +272,7 @@ test('pulse (v1.15): arrival burst on every load, including page 2 and after the
 	// Open the chat on this page, close it, go to the next page: it pulses again.
 	await launcher(page).click();
 	await expect(page.locator('#flareo-panel')).toBeVisible();
-	await page.locator('#flareo-panel').getByRole('button', { name: 'Close help' }).click();
+	await page.locator('#flareo-panel').getByRole('button', { name: 'Close chat' }).click();
 	// The closed state is saved in an effect on the next frame: let it land before navigating (review on #37),
 	// or the next page restores the open panel and the pulse is (correctly) stopped there.
 	await page.clock.runFor(100);

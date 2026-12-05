@@ -1,7 +1,8 @@
 export interface KeyStatus {
 	set: boolean;
-	/** unreadable: stored but can't be decrypted (the site's keys changed); never counts as set (§10b). */
-	source: 'constant' | 'settings' | 'none' | 'unreadable';
+	/** unreadable: stored but can't be decrypted (the site's keys changed); never counts as set (§10b).
+	 *  connectors (W5): read at request time from WordPress Connectors (env → constant → option), not stored by Flareo. */
+	source: 'constant' | 'settings' | 'none' | 'unreadable' | 'connectors';
 	last4: string;
 }
 
@@ -10,9 +11,25 @@ export interface Settings {
 	admins_only: boolean;
 	ai_enabled: boolean;
 	human_enabled: boolean;
-	provider: 'anthropic' | 'openai' | 'mock';
+	provider: ProviderId | 'mock';
 	anthropic_model: string;
 	openai_model: string;
+	/** W4. Optional until the server sends them. */
+	google_model?: string;
+	compatible?: CompatibleProfile;
+	google_key?: KeyStatus;
+	compatible_key?: KeyStatus;
+	/** W3: '' = the chat provider when it can embed, else none; 'none' = keyword/whole only. */
+	embed_provider?: '' | 'none' | 'openai' | 'google' | 'compatible';
+	retrieval?: 'auto' | 'keyword' | 'whole';
+	/** W12: site-wide monthly cap on the estimated cost, USD; 0 = no cap. */
+	budget_month_usd?: number;
+	prices?: Record< string, { in: number; out: number } >;
+	/** W8: the site default mode (/config.mode) and where the popup shows. Embeds always render. */
+	mode_default?: 'popup' | 'inline' | 'fullscreen';
+	placement?: Placement;
+	/** §9a row 10: "Powered by Flareo AI" link, off by default. */
+	powered_by?: boolean;
 	sources: string[];
 	context_budget: number;
 	support_email: string;
@@ -82,7 +99,87 @@ export interface Settings {
 	mock_allowed: boolean;
 	text_defaults: Record< string, string >;
 	/** Models offered per provider, newest first, one marked default (plan v1.17). */
-	models: Record< 'anthropic' | 'openai', ModelOption[] >;
+	models: Partial< Record< ProviderId, ModelOption[] > > & Record< 'anthropic' | 'openai', ModelOption[] >;
+}
+
+export type ProviderId = 'anthropic' | 'openai' | 'google' | 'compatible';
+
+/** W4: one OpenAI-compatible profile. azure also uses api_version and deployment. */
+export interface CompatibleProfile {
+	preset: string;
+	base_url: string;
+	model: string;
+	embed_model?: string;
+	api_version?: string;
+	deployment?: string;
+}
+
+export interface Placement {
+	where: 'all' | 'post_types';
+	exclude_ids: number[];
+	post_types: string[];
+}
+
+/** GET /admin/providers (rest-v1 §3.4). */
+export interface ProviderInfo {
+	id: ProviderId;
+	label: string;
+	can: { stream: boolean; embed: boolean };
+	key?: KeyStatus;
+	models?: ProviderModel[];
+	presets?: { id: string; label: string; base_url: string; needs_key: boolean }[];
+	/** compatible only: base URL, model (or Azure deployment + api_version) and a key unless the preset runs here. */
+	ready?: boolean;
+}
+export interface ProviderModel {
+	id: string;
+	label: string;
+	context?: number;
+	price: { in: number; out: number } | null;
+	price_source: 'registry' | 'settings' | 'unknown';
+}
+export interface ProviderTest {
+	ok: boolean;
+	code: string;
+	message: string;
+	latency_ms: number;
+}
+
+/** GET /admin/index/status (rest-v1 §3.1 and §12). */
+export interface IndexStatus {
+	mode: 'whole' | 'hybrid' | 'keyword' | 'empty';
+	reason: 'fits_context' | 'embeddings_ready' | 'no_embed_provider' | 'embedding_in_progress' | 'forced_keyword' | 'forced_whole' | 'no_sources' | string;
+	chunks: number;
+	embedded: number;
+	docs?: number;
+	sources: { post_types: string[]; knowledge_entries: number };
+	queue: { pending: number; running: boolean; rebuilt?: number | null };
+	last_built: string | null;
+	embed_model: string;
+	dims: number;
+	whole_corpus_tokens: number;
+	context_budget: number;
+	embed_error?: string;
+	fulltext?: boolean;
+	tokens_exact?: boolean;
+}
+
+/** GET /admin/usage (rest-v1 §3.3). */
+export interface UsageDay {
+	day: string;
+	calls: number;
+	tokens_in: number;
+	tokens_out: number;
+	cost_est: number;
+}
+export interface UsageReport {
+	from: string;
+	to: string;
+	days: UsageDay[];
+	by_model: ( Omit< UsageDay, 'day' > & { model: string } )[];
+	total: Omit< UsageDay, 'day' >;
+	budget_month_usd: number;
+	month_cost_est: number;
 }
 
 export interface Corpus {
@@ -119,6 +216,8 @@ export interface SettingsResponse {
 	system_rules?: string;
 	instructions_max?: number;
 	corpus: Corpus;
+	/** rest-v1 §12: the index status next to the old corpus key (WPD's W1–W3). */
+	index?: IndexStatus;
 	cloudflare: { count: number; fetched_at: string; behind: boolean };
 	ai_status: string;
 	killed: boolean;
@@ -202,7 +301,8 @@ export interface Message {
 	id: number;
 	sender: 'visitor' | 'ai' | 'agent' | 'system';
 	body: string;
-	meta: { model?: string; cost?: number; links?: string[]; answered?: boolean; usage?: Record< string, number >; kb?: { id: number; title: string }[] };
+	/** cited: the server's n for each source the answer cited (D5: internal IDs; shown as 1, 2, 3… by first use). */
+	meta: { model?: string; cost?: number; links?: string[]; answered?: boolean; usage?: Record< string, number >; kb?: { id: number; title: string }[]; cited?: number[] };
 	created_at: string;
 }
 

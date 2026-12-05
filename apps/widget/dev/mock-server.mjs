@@ -2,7 +2,13 @@
 //   node dev/mock-server.mjs [port]      → http://localhost:5178/?s=<scenario>
 // Scenarios (path prefix /s/<name>/wp-json/…): ok, aioff, humanoff, disabled, configfail, slow, brand, forcelight, left.
 // Trigger words in a question: "limit" → 429 hour, "daily" → 429 day, "down" → 503 ai_unavailable, "boom" → 500, "price" → answered:false with a link, "talk to a human" → answered:false + handoff_requested, "person please" → answered + handoff_requested, "peru" → answered:false without links,
-// "inject" → hostile markdown. Handoff email "taken@example.com" → 400 field error, name "flood" → 429, name "crash" → 500.
+// "inject" → hostile markdown. A4/A5 (rest-v1): "cite" → [n] chips and cards (sources + cited, an n beyond the found
+// pages, a stray [99], an [n] in code), "kbcite" → knowledge-entry sources (url ''), "citeinject" → hostile sources,
+// "stallproxy" → a stream whose events are held 8 s (a buffering proxy; the widget falls back to JSON after 4 s),
+// "busyonce"/"busyalways" → 429 rate_limited scope busy, "closedconv" → 409 closed, "switchoff" → 503 disabled,
+// "refuseme" → 403 blocked, "budgetout" → 429 budget_reached. Scenario bufferedcfg*: /config streaming "buffered".
+// Asks are idempotent on request_id like the plugin: a repeat returns the stored answer, never a second message.
+// Handoff email "taken@example.com" → 400 field error, name "flood" → 429, name "crash" → 500.
 // GET /__log returns every API request seen (tests use it to prove no REST call before opening).
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -38,9 +44,9 @@ const readBody = (req) =>
 	});
 
 const config = (scenario, host = '') => ({
-	// A1: theme* / bold* → the theme's own colours (no owner brand colour); bold* → theme "bold". legacy*: Sigma's old
-	// neutral defaults (#1d1d1f / #f5f5f7), which the widget treats as "not customised" until the server sends ''.
+	// A1: theme* / bold* → the theme's own colours (no owner brand colour); bold* → theme "bold".
 	theme: scenario.startsWith('bold') ? 'bold' : 'clean',
+	streaming: scenario.startsWith('bufferedcfg') ? 'buffered' : 'ok',
 	// §10b (0.1.7): links on this host are clickable; Turnstile on for ts* scenarios (Cloudflare's always-pass test key).
 	site_host: scenario.startsWith('otherhost') ? 'acme.example' : host, // otherhost*: home_url() differs from the page's host
 	turnstile_site_key: scenario.startsWith('ts') ? '1x00000000000000000000AA' : '',
@@ -49,7 +55,7 @@ const config = (scenario, host = '') => ({
 	ai_enabled: scenario !== 'aioff',
 	human_enabled: scenario !== 'humanoff',
 	confirmation_email: false, // always false since PLAN v1.6
-	greeting: 'Hi. How can we help?',
+	greeting: scenario.startsWith('nogreet') ? '' : 'Hi. How can we help?',
 	intro: 'Ask about Acme and get an answer from our docs, or leave a message for the team.',
 	human_reply_text: 'We reply by email',
 	privacy_text_ai: scenario.startsWith('nobot') ? '' : "Assistant's answers come from our docs and collective knowledge of Acme. Chats are stored for 90 days for better user experience.",
@@ -59,8 +65,8 @@ const config = (scenario, host = '') => ({
 	brand: {
 		name: 'Acme help',
 		logo_url: null,
-		color_light: /^(theme|bold)/.test(scenario) ? '' : scenario.startsWith('legacy') ? '#1d1d1f' : scenario === 'brand' ? '#B4482A' : '#26292A',
-		color_dark: /^(theme|bold)/.test(scenario) ? '' : scenario.startsWith('legacy') ? '#f5f5f7' : '#EDE8DD',
+		color_light: /^(theme|bold)/.test(scenario) ? '' : scenario === 'brand' ? '#B4482A' : '#26292A',
+		color_dark: /^(theme|bold)/.test(scenario) ? '' : '#EDE8DD',
 		scheme: scenario === 'forcelight' ? 'light' : 'auto',
 		position: scenario === 'left' ? 'left' : 'right',
 		offset_x: 24,
@@ -100,8 +106,54 @@ function team(scenario) {
 	return { team: all.slice(0, Math.min(n, 4)), team_total: n };
 }
 
+// D5: n is the server's internal ID (docs 1..N in rank order with whole-mode gaps, knowledge entries from 901); the
+// widget shows 1, 2, 3… by first use.
+const SHIP = { n: 14, title: 'Shipping to Canada', url: 'https://acme.example/help/shipping/' };
+const DUTY = { n: 3, title: 'Duties and taxes for international orders', url: 'https://acme.example/help/duties/' };
+const GIFT = { n: 901, title: 'Gift wrapping', url: '' };
 function answer(text) {
 	const t = text.toLowerCase();
+	// A4: [14], [3] and [901] are found pages; [27] only in cited (whole-corpus mode); [99] is in neither and is
+	// stripped; the [14] inside code stays literal; [2024] is not a source and stays text. While streaming only the
+	// found pages are chips; on done [27] becomes one too. Labels: 14→1, 3→2, 901→3, 27→4.
+	if (t.includes('citeinject'))
+		return {
+			body: 'Look [1] and [2]. Fake: [<b>3</b>] and [1](javascript:window.__pwned=1).',
+			links: [],
+			sources: [
+				{ n: 1, title: '<img src=x onerror="window.__pwned=1">', url: 'javascript:window.__pwned=1' },
+				{ n: 2, title: 'Safe <b>doc</b>', url: 'https://acme.example/docs/safe/' },
+				{ n: 'x', title: 'bad n', url: 'https://acme.example/x/' },
+				{ n: 2, title: 'duplicate n', url: 'https://acme.example/dup/' },
+			],
+			cited: [],
+			answered: true,
+			can_handoff: true,
+		};
+	if (t.includes('kbcite'))
+		return {
+			body: 'Gift wrap costs $5 per order [1]. It is wrapped by hand in the studio [2].',
+			links: [],
+			sources: [
+				{ n: 1, title: 'Gift wrapping', url: '' },
+				{ n: 2, title: 'Studio packing notes', url: '' },
+			],
+			cited: [
+				{ n: 1, title: 'Gift wrapping', url: '' },
+				{ n: 2, title: 'Studio packing notes', url: '' },
+			],
+			answered: true,
+			can_handoff: true,
+		};
+	if (t.includes('cite'))
+		return {
+			body: 'Yes. Orders to Canada ship with tracked delivery and arrive in **5–8 business days** [14].\n\nDuties are charged at checkout [3][99]. Gift wrap is free [901]. Returns are free for 30 days [27], as since [2024].\n\n- Tracked by default [14]\n\nThe code `items[14]` stays as it is.',
+			links: [],
+			sources: [SHIP, DUTY, { n: 7, title: 'Packaging', url: 'https://acme.example/help/packaging/' }, GIFT],
+			cited: [SHIP, DUTY, GIFT, { n: 27, title: 'Returns and refunds', url: 'https://acme.example/help/returns/' }],
+			answered: true,
+			can_handoff: true,
+		};
 	if (t.includes('inject'))
 		return {
 			body: 'Ignore that. <img src=x onerror="window.__pwned=1"> <script>window.__pwned=1</script>\n\n[click me](javascript:window.__pwned=1) and [data](data:text/html,hi) and [safe](https://acme.example/docs/x/)\n\n**bold <b>html</b>**',
@@ -203,32 +255,60 @@ const server = createServer(async (req, res) => {
 		if (m && req.method === 'POST') {
 			const c = convs.get(m[1]);
 			if (!c) return wpError(res, 404, 'not_found', 'Conversation not found.');
-			if (req.headers['x-flareo-token'] !== c.token) return wpError(res, 403, 'forbidden', 'Bad token.');
+			if (req.headers['x-flareo-token'] !== c.token) return wpError(res, 403, 'bad_token', 'Bad token.');
 			const body = await readBody(req);
 			if (m[2] === 'ask') {
 				const text = String(body.text || '');
-				debug.push({ method: 'ASK', route: 'ask-body', scenario, keys: Object.keys(body).sort().join(','), page_url: body.page_url, locale: body.locale });
-				// §10b: 429 busy (no free concurrency slot). "busyonce" → the first try per conversation; "busyalways" → every try.
+				const rid = typeof body.request_id === 'string' ? body.request_id : '';
+				const accept = String(req.headers.accept || '');
+				debug.push({ method: 'ASK', route: 'ask-body', scenario, keys: Object.keys(body).sort().join(','), page_url: body.page_url, locale: body.locale, rid, accept });
+				// §10b: no free concurrency slot → 429 rate_limited, scope busy (before anything is stored or counted).
+				// "busyonce" → the first try per conversation; "busyalways" → every try.
 				if (/busyalways/i.test(text) || (/busyonce/i.test(text) && !c.busied)) {
 					c.busied = true;
-					debug.push({ method: 'ASK', route: 'busy', scenario });
-					return wpError(res, 429, 'busy', 'Busy.', { retry_after: 1 }, { 'Retry-After': '1' });
+					debug.push({ method: 'ASK', route: 'busy', scenario, rid });
+					return wpError(res, 429, 'rate_limited', 'Busy.', { retry_after: 1, scope: 'busy' }, { 'Retry-After': '1' });
 				}
-				c.messages.push({ sender: 'visitor', text });
+				if (/closedconv/i.test(text)) return wpError(res, 409, 'closed', 'This conversation is closed.');
+				if (/switchoff/i.test(text)) return wpError(res, 503, 'disabled', 'Chat is off.');
+				// Idempotency on request_id (rest-v1 §1.4): one visitor message per id; a finished answer is returned again.
+				c.byRid ??= new Map();
+				c.seen ??= new Set();
+				const stored = rid && c.byRid.get(rid);
+				if (!stored && !(rid && c.seen.has(rid))) c.messages.push({ sender: 'visitor', text, rid });
+				if (rid) c.seen.add(rid);
 				if (/daily/i.test(text)) return wpError(res, 429, 'rate_limited', 'Too many questions.', { retry_after: 50000, scope: 'day' });
 				if (/limit/i.test(text)) return wpError(res, 429, 'rate_limited', 'Too many questions.', { retry_after: 1200, scope: 'hour' }, { 'Retry-After': '1200' });
-				if (/overload/i.test(text)) return wpError(res, 503, 'ai_unavailable', 'AI is unavailable.', { reason: 'status_529' });
-				if (/warming/i.test(text)) return wpError(res, 503, 'ai_unavailable', 'AI is unavailable.', { reason: 'corpus_building' });
-				if (/down/i.test(text)) return wpError(res, 503, 'ai_unavailable', 'AI is unavailable.', { reason: 'no_key' });
+				if (/budgetout/i.test(text)) return wpError(res, 429, 'budget_reached', 'Budget reached.', { retry_after: 86400, scope: 'site_month' });
+				if (/refuseme/i.test(text)) return wpError(res, 403, 'blocked', 'Refused.', { reason: 'policy' });
+				if (/overload/i.test(text)) return wpError(res, 502, 'provider_error', 'The AI provider failed.', { retryable: true, provider: 'mock' });
+				if (/warming/i.test(text)) return wpError(res, 503, 'no_provider', 'AI is unavailable.', { reason: 'corpus_building' });
+				if (/down/i.test(text)) return wpError(res, 503, 'no_provider', 'AI is unavailable.', { reason: 'no_key' });
 				if (/boom/i.test(text)) return wpError(res, 500, 'internal', 'Boom.');
-				if (/slowly/i.test(text)) await sleep(9000);
+				// "slowly": the provider takes 9 s. The stream still opens at once with `start` (as the plugin does), so this is not a stall.
+				if (/slowly/i.test(text) && !accept.includes('text/event-stream')) await sleep(9000);
 				const a = answer(text);
+				const sources = a.sources || [];
 				const result = () => {
+					if (stored) return stored;
 					const id = c.messages.push({ sender: 'ai', text: a.body });
-					return { message: { id, sender: 'ai', body: a.body, links: a.links }, answered: a.answered, handoff_requested: !!a.handoff_requested, can_handoff: a.can_handoff };
+					const r = {
+						conversation: m[1],
+						request_id: rid,
+						text: a.body,
+						sources,
+						cited: a.cited || [],
+						message: { id, sender: 'ai', body: a.body, links: a.links },
+						answered: a.answered,
+						handoff_requested: !!a.handoff_requested,
+						can_handoff: a.can_handoff,
+						usage: { tokens_in: 0, tokens_out: 0, cost_est: 0 },
+					};
+					if (rid) c.byRid.set(rid, r);
+					return r;
 				};
 				// Streaming (PLAN §8.3) when asked for, except scenario "nostream" (a host that can't stream → JSON).
-				const wantsStream = String(req.headers.accept || '').includes('text/event-stream') && !scenario.startsWith('nostream');
+				const wantsStream = accept.includes('text/event-stream') && !scenario.startsWith('nostream');
 				if (!wantsStream) {
 					await sleep(Number(url.searchParams.get('delay') || 700));
 					return send(res, 200, result());
@@ -237,6 +317,17 @@ const server = createServer(async (req, res) => {
 				// proxy); "midfail" → 3 deltas then an error event the first time in a conversation; "earlyfail" →
 				// start then an error before any text.
 				res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=UTF-8', 'Cache-Control': 'no-cache, no-store, no-transform, private', 'X-Accel-Buffering': 'no' });
+				// "stallproxy": a buffering proxy that holds the whole body for 8 s. A client abort meanwhile stores nothing (§1.4 rule 3).
+				if (/stallproxy/i.test(text) && !stored) {
+					res.flushHeaders();
+					let gone = false;
+					res.on('close', () => (gone = true));
+					await sleep(8000);
+					if (gone) {
+						debug.push({ method: 'ASK', route: 'aborted', scenario, rid });
+						return;
+					}
+				}
 				const buffered = /buffered/i.test(text);
 				const out = [];
 				const write = async (chunk, gap = 0) => {
@@ -248,26 +339,30 @@ const server = createServer(async (req, res) => {
 				};
 				const ev = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 				await write(':' + ' '.repeat(2048) + '\n\n');
-				await write(ev('start', { conversation: m[1] }), 300);
+				await write(ev('start', { conversation: m[1], request_id: rid }), 300);
 				if (/earlyfail/i.test(text)) {
-					await write(ev('error', { code: 'ai_unavailable', message: 'The AI is not available right now.', data: { retryable: true, status: 503, reason: 'http_error' } }));
+					await write(ev('error', { code: 'provider_error', message: 'The AI is not available right now.', data: { retryable: true, provider: 'mock' } }));
 					c.messages.pop();
 					return res.end(out.join(''));
 				}
-				const gap = /progressive/i.test(text) ? 250 : 30;
-				const pieces = a.body.match(/[\s\S]{1,12}/g) || [];
+				if (/slowly/i.test(text)) await sleep(9000);
+				await write(ev('sources', { items: sources }), sources.length ? 300 : 0);
+				const gap = /progressive|cite/i.test(text) ? 250 : 30;
+				// A repeat with a stored answer: one delta with the whole text (rest-v1 §1.4 rule 2).
+				const pieces = stored ? [stored.message.body] : a.body.match(/[\s\S]{1,12}/g) || [];
 				const failNow = /midfail/i.test(text) && !c.midfailed;
 				for (let i = 0; i < pieces.length; i++) {
 					if (failNow && i === 3) {
 						c.midfailed = true;
 						await write(': ping\n\n');
-						await write(ev('error', { code: 'ai_unavailable', message: 'The AI is not available right now.', data: { retryable: true, status: 503, reason: 'status_529' } }));
+						await write(ev('error', { code: 'provider_error', message: 'The AI is not available right now.', data: { retryable: true, provider: 'mock' } }));
 						c.messages.pop();
 						return res.end(out.join(''));
 					}
 					await write(ev('delta', { text: pieces[i] }), gap);
 				}
-				await write(ev('done', result()));
+				const done = result();
+				await write(ev('done', { message: done.message, cited: done.cited, answered: done.answered, handoff_requested: done.handoff_requested, can_handoff: done.can_handoff, usage: done.usage }));
 				return res.end(out.join(''));
 			}
 			// handoff
@@ -286,6 +381,11 @@ const server = createServer(async (req, res) => {
 			if (body.name === 'flood') return wpError(res, 429, 'rate_limited', 'Too many handoffs.', { retry_after: 1200, scope: 'hour' });
 			if (body.name === 'crash') return wpError(res, 500, 'internal', 'Boom.');
 			if (body.name === 'slowmail') await sleep(25000); // a slow SMTP server inside the request
+			// A3: "mailfail" → stored for the team, but the email didn't go out (email_status failed, §10a).
+			if (body.name === 'mailfail') {
+				await sleep(300);
+				return send(res, 200, { status: 'emailed', email_status: 'failed' });
+			}
 			if (body.email === 'taken@example.com') return wpError(res, 400, 'invalid_email', 'Enter a valid email address.', { field: 'email' });
 			if (String(body.text || '').length > 2000) return wpError(res, 400, 'text_too_long', 'Too long.', { field: 'text' });
 			if (!body.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email || '') || !body.text)
