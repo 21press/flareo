@@ -285,6 +285,20 @@ final class Team_Test extends Integration_Test_Case {
 		$this->assertSame( array(), (array) glob( Avatars::dir()['path'] . '/incoming-*' ), 'no temporary file left behind' );
 	}
 
+	public function test_an_installed_editor_that_cannot_read_the_type_is_skipped(): void {
+		require_once ABSPATH . WPINC . '/class-wp-image-editor.php';
+		require_once ABSPATH . WPINC . '/class-wp-image-editor-gd.php';
+		require_once __DIR__ . '/class-test-avatar-editor.php';
+		require_once __DIR__ . '/class-test-no-format-editor.php';
+		// First in line, as Imagick is: without the type, WordPress would pick it and the copy would fail.
+		add_filter( 'wp_image_editors', static fn(): array => array( Test_No_Format_Editor::class, Test_Avatar_Editor::class ) );
+		$this->picture = 'jpeg';
+		$maya          = $this->user( 'author', 'Maya' );
+		$this->save_team( array( $maya ) );
+		$this->assertMatchesRegularExpression( '#/flareo/avatars/[a-z0-9]{20}\.webp$#', Avatars::url( $maya ) );
+		$this->assertSame( 'ok', Avatars::status( $maya )['result'] );
+	}
+
 	public function test_without_webp_support_the_copy_is_a_png(): void {
 		$this->use_test_editor();
 		self::$no_webp = true;
