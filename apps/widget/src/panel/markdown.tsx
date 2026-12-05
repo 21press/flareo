@@ -48,14 +48,16 @@ const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[([^\]\n]+)\]\(([^)\s]+)\))|(htt
 /** A4: a citation chip. A source with a URL is a link (same tab, like every link here); a knowledge entry is a label. */
 export function Cite({ src }: { src: Source }): VNode {
 	const href = src.url ? safeHref(src.url) : null;
-	const label = /* translators: 1: source number, 2: page title. */ t('Source %1$s: %2$s', src.n, src.title || src.url);
+	// D5: the chip shows the label (1, 2, 3… by first use), never the server's internal n.
+	const num = src.label ?? src.n;
+	const label = /* translators: 1: source number, 2: page title. */ t('Source %1$s: %2$s', num, src.title || src.url);
 	return href ? (
 		<a class="flareo-cite" href={href} aria-label={label} title={src.title}>
-			{src.n}
+			{num}
 		</a>
 	) : (
 		<span class="flareo-cite" role="note" aria-label={label} title={src.title}>
-			{src.n}
+			{num}
 		</span>
 	);
 }
@@ -64,6 +66,22 @@ export function Cite({ src }: { src: Source }): VNode {
 export function withCites(text: string, key: string, cites?: Map<number, Source>, streaming = false): ComponentChildren[] {
 	if (!cites) return [text];
 	return splitCites(text, cites, streaming).map((p, i) => (typeof p === 'string' ? p : <Cite key={`${key}c${i}`} src={p.src} />));
+}
+
+/** The streaming text (plain, not yet Markdown): chips outside code only, like the final message (A4: [n] in code
+ *  stays literal). An open fence or backtick at the end counts as code until it closes. */
+export function streamCites(text: string, cites: Map<number, Source>): ComponentChildren[] {
+	const out: ComponentChildren[] = [];
+	let last = 0;
+	let i = 0;
+	for (const m of text.matchAll(/```[\s\S]*?(?:```|$)|`[^`\n]*(?:`|$)/g)) {
+		const at = m.index ?? 0;
+		if (at > last) out.push(...withCites(text.slice(last, at), `s${i++}`, cites));
+		out.push(m[0]);
+		last = at + m[0].length;
+	}
+	if (last < text.length) out.push(...withCites(text.slice(last), `s${i}`, cites, true));
+	return out;
 }
 
 export function inline(text: string, key = 'i', scope?: LinkScope, cites?: Map<number, Source>): ComponentChildren[] {
@@ -163,13 +181,13 @@ export function Markdown({ text, scope, cites }: { text: string; scope?: LinkSco
 					case 'h':
 						return (
 							<p key={k} class="md-h">
-								<strong>{inline(b.text, k, scope)}</strong>
+								<strong>{inline(b.text, k, scope, cites)}</strong>
 							</p>
 						);
 					case 'ul':
 					case 'ol': {
 						const L = b.t;
-						return <L key={k}>{b.items.map((it, j) => <li key={j}>{inline(it, `${k}-${j}-`, scope)}</li>)}</L>;
+						return <L key={k}>{b.items.map((it, j) => <li key={j}>{inline(it, `${k}-${j}-`, scope, cites)}</li>)}</L>;
 					}
 					default:
 						return (

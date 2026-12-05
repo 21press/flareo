@@ -106,12 +106,16 @@ function team(scenario) {
 	return { team: all.slice(0, Math.min(n, 4)), team_total: n };
 }
 
-const SHIP = { n: 1, title: 'Shipping to Canada', url: 'https://acme.example/help/shipping/' };
-const DUTY = { n: 2, title: 'Duties and taxes for international orders', url: 'https://acme.example/help/duties/' };
+// D5: n is the server's internal ID (docs 1..N in rank order with whole-mode gaps, knowledge entries from 901); the
+// widget shows 1, 2, 3… by first use.
+const SHIP = { n: 14, title: 'Shipping to Canada', url: 'https://acme.example/help/shipping/' };
+const DUTY = { n: 3, title: 'Duties and taxes for international orders', url: 'https://acme.example/help/duties/' };
+const GIFT = { n: 901, title: 'Gift wrapping', url: '' };
 function answer(text) {
 	const t = text.toLowerCase();
-	// A4: [1] and [2] are found pages; [12] only in cited (whole-corpus mode); [99] is in neither and is stripped; the
-	// [1] inside code stays literal. While streaming only [1] and [2] are chips; on done [12] becomes one too.
+	// A4: [14], [3] and [901] are found pages; [27] only in cited (whole-corpus mode); [99] is in neither and is
+	// stripped; the [14] inside code stays literal; [2024] is not a source and stays text. While streaming only the
+	// found pages are chips; on done [27] becomes one too. Labels: 14→1, 3→2, 901→3, 27→4.
 	if (t.includes('citeinject'))
 		return {
 			body: 'Look [1] and [2]. Fake: [<b>3</b>] and [1](javascript:window.__pwned=1).',
@@ -143,10 +147,10 @@ function answer(text) {
 		};
 	if (t.includes('cite'))
 		return {
-			body: 'Yes. Orders to Canada ship with tracked delivery and arrive in **5–8 business days** [1].\n\nDuties are charged at checkout [2][99]. Returns are free for 30 days [12]. The code `items[1]` stays as it is.',
+			body: 'Yes. Orders to Canada ship with tracked delivery and arrive in **5–8 business days** [14].\n\nDuties are charged at checkout [3][99]. Gift wrap is free [901]. Returns are free for 30 days [27], as since [2024].\n\n- Tracked by default [14]\n\nThe code `items[14]` stays as it is.',
 			links: [],
-			sources: [SHIP, DUTY, { n: 3, title: 'Packaging', url: 'https://acme.example/help/packaging/' }],
-			cited: [SHIP, DUTY, { n: 12, title: 'Returns and refunds', url: 'https://acme.example/help/returns/' }],
+			sources: [SHIP, DUTY, { n: 7, title: 'Packaging', url: 'https://acme.example/help/packaging/' }, GIFT],
+			cited: [SHIP, DUTY, GIFT, { n: 27, title: 'Returns and refunds', url: 'https://acme.example/help/returns/' }],
 			answered: true,
 			can_handoff: true,
 		};
