@@ -26,8 +26,8 @@ final class Admin_Controller_Test extends Integration_Test_Case {
 		return array(
 			'GET settings'       => array( 'GET', '/admin/settings' ),
 			'POST settings'      => array( 'POST', '/admin/settings' ),
-			'GET corpus'         => array( 'GET', '/admin/corpus' ),
-			'POST corpus build'  => array( 'POST', '/admin/corpus/rebuild' ),
+			'GET index status'   => array( 'GET', '/admin/index/status' ),
+			'POST index rebuild' => array( 'POST', '/admin/index/rebuild' ),
 			'GET conversations'  => array( 'GET', '/admin/conversations' ),
 		);
 	}
@@ -87,6 +87,16 @@ final class Admin_Controller_Test extends Integration_Test_Case {
 		$this->assertSame( array( 'count', 'fetched_at', 'behind' ), array_keys( $status ) );
 		$this->assertSame( \P21\Flareo\Security\Cloudflare::BUNDLED_AT, $status['fetched_at'] );
 		$this->assertSame( 0, $requests );
+	}
+
+	public function test_the_0_2_corpus_routes_and_key_are_gone_after_a7(): void {
+		// Contract §3.1/§3.2: /admin/index/* replaced them; §12 logs the removal.
+		$this->assertSame( 404, $this->rest( 'GET', '/admin/corpus' )->get_status() );
+		$this->assertSame( 404, $this->rest( 'POST', '/admin/corpus/rebuild' )->get_status() );
+		$data = $this->rest( 'GET', '/admin/settings' )->get_data();
+		$this->assertArrayNotHasKey( 'corpus', $data );
+		$this->assertArrayHasKey( 'index', $data );
+		$this->assertSame( 200, $this->rest( 'GET', '/admin/index/status' )->get_status() );
 	}
 
 	public function test_the_client_ip_follows_the_setting_and_the_filter_has_the_last_word(): void {
