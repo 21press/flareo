@@ -160,5 +160,6 @@ final class Plugin {
 		Knowledge\Index::unschedule_all();
 		wp_clear_scheduled_hook( Avatars::CRON );
 		wp_clear_scheduled_hook( Avatars::CRON_SOON );
+		Admin\Optin::clear_states(); // An opt-in link from before must not work after a reactivation.
 	}
 }
