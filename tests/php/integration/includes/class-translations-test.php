@@ -27,9 +27,9 @@ final class Translations_Test extends Integration_Test_Case {
 		add_filter(
 			'gettext_flareo',
 			static fn( string $translation, string $text ): string => array(
-				'Ask a question' => 'Stellen Sie eine Frage',
-				'Talk to %s'     => 'Mit %s sprechen',
-				'Open help'      => 'Hilfe öffnen',
+				'Ask a question…' => 'Stellen Sie eine Frage',
+				'Talk to %s'      => 'Mit %s sprechen',
+				'Open chat'       => 'Chat öffnen',
 			)[ $text ] ?? $translation,
 			10,
 			2
@@ -38,7 +38,7 @@ final class Translations_Test extends Integration_Test_Case {
 
 	public function test_on_an_english_site_nothing_is_sent(): void {
 		$this->assertSame( array(), Widget_Strings::translated() );
-		$this->assertArrayHasKey( 'Ask a question', Widget_Strings::all() );
+		$this->assertArrayHasKey( 'Ask a question…', Widget_Strings::all() );
 		$this->assertGreaterThan( 50, count( Widget_Strings::all() ), 'every t( … ) string of the widget' );
 	}
 
@@ -46,9 +46,9 @@ final class Translations_Test extends Integration_Test_Case {
 		self::translate_some();
 		$this->assertSame(
 			array(
-				'Ask a question' => 'Stellen Sie eine Frage',
-				'Open help'      => 'Hilfe öffnen',
-				'Talk to %s'     => 'Mit %s sprechen',
+				'Ask a question…' => 'Stellen Sie eine Frage',
+				'Open chat'       => 'Chat öffnen',
+				'Talk to %s'      => 'Mit %s sprechen',
 			),
 			Widget_Strings::translated()
 		);
@@ -69,7 +69,7 @@ final class Translations_Test extends Integration_Test_Case {
 		Widget::enqueue();
 		$inline = implode( '', (array) wp_scripts()->get_data( Widget::HANDLE, 'before' ) );
 		$this->assertStringContainsString( '"i18n":{', $inline );
-		$this->assertStringContainsString( '"Ask a question":"Stellen Sie eine Frage"', $inline );
+		$this->assertStringContainsString( '"Ask a question\\u2026":"Stellen Sie eine Frage"', $inline );
 	}
 
 	public function test_the_admin_app_loads_wp_i18n_and_its_translations(): void {
