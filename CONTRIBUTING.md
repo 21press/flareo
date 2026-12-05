@@ -16,4 +16,4 @@ Thanks for helping. Flareo AI is a WordPress plugin (GPL-2.0-or-later); by contr
 - Follow [AGENTS.md](AGENTS.md).
 
 ## Reporting a security issue
-Please don't open a public issue. Report it privately to hello@21press.com; see [SECURITY.md](SECURITY.md).
+Please don't open a public issue. Report it privately to hello@analogwp.com; see [SECURITY.md](SECURITY.md).

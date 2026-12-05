@@ -72,7 +72,7 @@ final class Index {
 	/** Full vector scan up to this many chunks; above it, FULLTEXT prefilter → vector rerank (PLAN §6). */
 	public const SCAN_CEILING = 3000;
 
-	/** Options of the 0.2 corpus (Sigma), removed by the upgrade. */
+	/** Options of the 0.2 corpus, removed by the upgrade. */
 	private const OLD_OPTIONS = array( 'p21_flareo_corpus', 'p21_flareo_corpus_meta' );
 
 	/**

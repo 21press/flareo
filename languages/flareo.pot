@@ -1,9 +1,9 @@
-# Copyright (C) 2026 21Press
+# Copyright (C) 2026 AnalogWP
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
 "Project-Id-Version: Flareo AI – Chatbot & Knowledge Base 1.0.0-rc.2\n"
-"Report-Msgid-Bugs-To: https://github.com/21press/flareo/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/analogwp/flareo/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -20,7 +20,7 @@ msgstr ""
 
 #. Plugin URI of the plugin
 #: flareo.php
-msgid "https://21press.com/plugins/flareo/"
+msgid "https://analogwp.com/flareo/"
 msgstr ""
 
 #. Description of the plugin
@@ -30,12 +30,12 @@ msgstr ""
 
 #. Author of the plugin
 #: flareo.php
-msgid "21Press"
+msgid "AnalogWP"
 msgstr ""
 
 #. Author URI of the plugin
 #: flareo.php
-msgid "https://21press.com/"
+msgid "https://analogwp.com/"
 msgstr ""
 
 #: includes/admin/class-admin-page.php:46
@@ -216,11 +216,11 @@ msgid "The opt-in did not finish because Freemius could not be reached. Try agai
 msgstr ""
 
 #: includes/admin/class-optin.php:452
-msgid "Share basic usage data with 21Press?"
+msgid "Share basic usage data with AnalogWP?"
 msgstr ""
 
 #: includes/admin/class-optin.php:459
-msgid "You can share basic usage data with 21Press through Freemius, the service we use for it. It helps us find and fix compatibility problems."
+msgid "You can share basic usage data with AnalogWP through Freemius, the service we use for it. It helps us find and fix compatibility problems."
 msgstr ""
 
 #: includes/admin/class-optin.php:460
@@ -240,7 +240,7 @@ msgid "Flareo is now Flareo AI, a chat box for your site."
 msgstr ""
 
 #: includes/admin/class-optin.php:483
-msgid "So 21Press can reply if you contact us. No offers and no marketing email."
+msgid "So AnalogWP can reply if you contact us. No offers and no marketing email."
 msgstr ""
 
 #: includes/ai/class-answerer.php:276

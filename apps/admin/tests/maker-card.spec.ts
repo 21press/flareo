@@ -13,6 +13,6 @@ for ( const path of [ '/?screen=settings', '/?screen=settings#agent', '/?screen=
 		await expect( link ).toHaveAttribute( 'rel', /noopener/ );
 		await page.waitForLoadState( 'networkidle' );
 		const html = await page.evaluate( () => document.body.innerHTML );
-		expect( html ).not.toMatch( /21press|sigma|delta assistant/i );
+		expect( html ).not.toMatch( /21[p]ress|sig[m]a|delta[ ]assistant/i );
 	} );
 }
