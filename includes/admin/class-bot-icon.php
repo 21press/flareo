@@ -27,8 +27,11 @@ final class Bot_Icon {
 	/** The built-in icons. */
 	public const BUILTINS = array( 'assistant', 'face', 'chat', 'sparkles', 'help' );
 
-	/** Text colours on the brand disc (the widget's own). */
-	private const ON_BRAND = array( '#15171b', '#ffffff' );
+	/** Mark colours on the brand disc: the widget's own (R4: midnight ink or white, whichever contrasts more). */
+	private const ON_BRAND = array( '#141b3c', '#ffffff' );
+
+	/** The widget's default brand colour (R4 "Solar flare" yellow), used while the owner has set none. */
+	public const DEFAULT_BRAND = '#ffc531';
 
 	/**
 	 * Shapes read from the asset files, by icon.
@@ -104,11 +107,11 @@ final class Bot_Icon {
 	}
 
 	/**
-	 * The brand colour of the light scheme (the admin screen is light), #rrggbb.
+	 * The brand colour of the light scheme (the admin screen is light), #rrggbb: the owner's, else the widget's default.
 	 */
 	public static function brand(): string {
 		$color = strtolower( (string) Settings::get( 'color_light' ) );
-		return 1 === preg_match( '/^#[0-9a-f]{6}$/', $color ) ? $color : '#1d1d1f';
+		return 1 === preg_match( '/^#[0-9a-f]{6}$/', $color ) ? $color : self::DEFAULT_BRAND;
 	}
 
 	/**

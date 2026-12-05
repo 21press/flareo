@@ -22,6 +22,18 @@ final class Settings {
 
 	public const OPTION = 'p21_flareo_settings';
 
+	/** The settings migrations run on this site (maybe_migrate()). */
+	public const REV_OPTION = 'p21_flareo_settings_rev';
+
+	/** Bump with each new settings migration. */
+	public const REV = 1;
+
+	/**
+	 * R4: the chat box has one theme. /config `theme` and the boot data `brand.theme` always send it; the
+	 * stored `theme` (clean | bold) is kept only for a rollback.
+	 */
+	public const THEME = 'soft';
+
 	/** Providers the plugin knows. `mock` is offered only on local and development sites. */
 	public const PROVIDERS = array( 'anthropic', 'openai', 'google', 'compatible', 'mock' );
 
@@ -75,7 +87,8 @@ final class Settings {
 			// '' = the theme's own colour (ARCH, Stage 1). A stored '' is valid.
 			'color_light'          => '',
 			'color_dark'           => '',
-			'theme'                => 'clean', // A1: clean | bold.
+			// R4: one theme ("soft", Settings::THEME). The stored value is kept, unused, so a rollback to rc.2 still reads it.
+			'theme'                => 'clean',
 			'mode_default'         => 'popup', // popup | inline | fullscreen: /config.mode.
 			// The popup's pages (W8); embeds always render. where: all | post_types.
 			'placement'            => array(
@@ -94,8 +107,8 @@ final class Settings {
 			'launcher_icon'        => 'assistant',
 			'scheme'               => 'auto',
 			'position'             => 'right',
-			'offset_x'             => 24,
-			'offset_y'             => 24,
+			'offset_x'             => 0, // R4: 0 docks the tab to the screen edge (was 24; migrate()).
+			'offset_y'             => 0,
 			'font'                 => 'inherit',
 			'greeting'             => '',
 			'intro'                => '',
@@ -176,6 +189,29 @@ final class Settings {
 	 */
 	public static function flush(): void {
 		self::$memo = null;
+	}
+
+	/**
+	 * Run the settings migrations this site has not run yet. Cheap: one autoloaded option read.
+	 */
+	public static function maybe_migrate(): void {
+		$rev = (int) get_option( self::REV_OPTION, 0 );
+		if ( $rev >= self::REV ) {
+			return;
+		}
+		$stored = get_option( self::OPTION, false );
+		if ( is_array( $stored ) && $rev < 1 ) {
+			// 1 (R4): the side offsets' old default, 24, becomes the new one, 0, so the tab docks to the edge.
+			// Only a stored 24 changes; any other value was chosen by the owner and stays.
+			foreach ( array( 'offset_x', 'offset_y' ) as $name ) {
+				if ( array_key_exists( $name, $stored ) && 24 === (int) $stored[ $name ] ) {
+					$stored[ $name ] = 0;
+				}
+			}
+			update_option( self::OPTION, $stored, true );
+			self::flush();
+		}
+		update_option( self::REV_OPTION, self::REV, true );
 	}
 
 	/**

@@ -88,7 +88,9 @@ final class Bot_Icon_Test extends Integration_Test_Case {
 		$svg = (string) base64_decode( substr( $first, strlen( 'data:image/svg+xml;base64,' ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		$this->assertSame( trim( (string) file_get_contents( P21_FLAREO_DIR . '/assets/menu-icon.svg' ) ), $svg ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		// wp-admin's svg-painter rewrites fill="…", style="…" and fill:…; only. One fill, nothing else to miss.
-		$this->assertSame( 1, preg_match_all( '/fill="/', $svg ), 'a single tintable fill' );
+		preg_match_all( '/fill="([^"]*)"/', $svg, $fills );
+		$this->assertNotEmpty( $fills[1] );
+		$this->assertSame( array( '#a7aaad' ), array_values( array_unique( $fills[1] ) ), 'one tintable fill colour (svg-painter rewrites every fill="…")' );
 		$this->assertStringNotContainsString( 'style=', $svg );
 		$this->assertStringNotContainsString( 'currentColor', $svg );
 		$this->assertStringNotContainsString( 'stroke', $svg );

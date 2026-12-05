@@ -177,17 +177,44 @@ final class Naming_Test extends Integration_Test_Case {
 			$this->assertNotSame( '', $printed );
 
 			$nonce = wp_create_nonce( $action );
-			$keys  = array( 'user_id' => '1', 'user_public_key' => 'pk_x', 'user_secret_key' => 'sk_x', 'install_id' => '2', 'install_public_key' => 'pk_y', 'install_secret_key' => 'sk_y' );
-			$ask   = static fn( string $state, string $n = '' ): array => array( 'fs_action' => $action, '_wpnonce' => '' === $n ? $nonce : $n, 'flareo_state' => $state ) + $keys;
+			$keys  = array(
+				'user_id'            => '1',
+				'user_public_key'    => 'pk_x',
+				'user_secret_key'    => 'sk_x',
+				'install_id'         => '2',
+				'install_public_key' => 'pk_y',
+				'install_secret_key' => 'sk_y',
+			);
+			$ask   = static fn( string $state, string $n = '' ): array => array(
+				'fs_action'    => $action,
+				'_wpnonce'     => '' === $n ? $nonce : $n,
+				'flareo_state' => $state,
+			) + $keys;
 
 			$this->assertTrue( $allow( array( 'fs_action' => 'flareo_skip_activation' ) ), 'other SDK actions are not touched' );
-			$this->assertFalse( $allow( array( 'fs_action' => $action, '_wpnonce' => $nonce ) + $keys ), 'the audit\'s forged link: a nonce but no state' );
+			$this->assertFalse(
+				$allow(
+					array(
+						'fs_action' => $action,
+						'_wpnonce'  => $nonce,
+					) + $keys
+				),
+				'the audit\'s forged link: a nonce but no state'
+			);
 			$this->assertFalse( $allow( $ask( str_repeat( 'a', 32 ) ) ), 'a made-up state' );
 			$this->assertTrue( $allow( $ask( $printed ) ), 'the state from this user\'s opt-in screen, with the SDK\'s nonce' );
 			$this->assertFalse( $allow( $ask( $printed ) ), 'once' );
 
 			$state = $optin::mint_state();
-			$this->assertFalse( $allow( array( 'action' => $action, 'flareo_state' => $state ) + $keys ), 'no nonce (the ?action= form)' );
+			$this->assertFalse(
+				$allow(
+					array(
+						'action'       => $action,
+						'flareo_state' => $state,
+					) + $keys
+				),
+				'no nonce (the ?action= form)'
+			);
 			$this->assertFalse( $allow( $ask( $state ) ), 'a refused try uses the state up' );
 
 			wp_set_current_user( $other );
@@ -224,7 +251,11 @@ final class Naming_Test extends Integration_Test_Case {
 		add_filter( 'pre_http_request', $count, 0 );
 		add_filter( 'wp_redirect', $redirect );
 		try {
-			$_REQUEST = array( 'fs_action' => 'flareo_activate_new', 'user_id' => '1', 'user_secret_key' => 'sk_x' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$_REQUEST = array(
+				'fs_action'       => 'flareo_activate_new',
+				'user_id'         => '1',
+				'user_secret_key' => 'sk_x',
+			); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$to       = '';
 			try {
 				\P21\Flareo\Admin\Optin::guard();
@@ -257,7 +288,13 @@ final class Naming_Test extends Integration_Test_Case {
 		$saved = $_GET;
 		set_current_screen( 'dashboard' );
 		try {
-			foreach ( array( '' => false, 'plugin-check' => false, 'flareo' => true, 'flareo-knowledge' => true, 'flareo-conversations' => true ) as $page => $shown ) {
+			foreach ( array(
+				''                     => false,
+				'plugin-check'         => false,
+				'flareo'               => true,
+				'flareo-knowledge'     => true,
+				'flareo-conversations' => true,
+			) as $page => $shown ) {
 				$_GET = '' === $page ? array() : array( 'page' => $page );
 				ob_start();
 				do_action( 'admin_notices' );
@@ -367,6 +404,7 @@ final class Naming_Test extends Integration_Test_Case {
 		global $wpdb;
 		update_option( 'p21_flareo_knowledge_rev', 7 );
 		update_option( 'p21_flareo_fulltext_optimized', time() );
+		update_option( Settings::REV_OPTION, Settings::REV );
 		$uploads = trailingslashit( (string) wp_get_upload_dir()['basedir'] ) . 'flareo';
 		wp_mkdir_p( $uploads . '/avatars' );
 		$done = as_schedule_single_action( time() - 60, 'p21_flareo_index_optimize', array(), 'flareo' );
@@ -376,6 +414,7 @@ final class Naming_Test extends Integration_Test_Case {
 		$this->uninstall();
 		$this->assertFalse( get_option( 'p21_flareo_knowledge_rev' ) );
 		$this->assertFalse( get_option( 'p21_flareo_fulltext_optimized' ) );
+		$this->assertFalse( get_option( Settings::REV_OPTION ), 'R4: the settings migration record goes too' );
 		$this->assertDirectoryDoesNotExist( $uploads, 'audit L4: uploads/flareo goes too' );
 		$as = $wpdb->prefix . 'actionscheduler_actions';
 		$this->assertSame( '0', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$as} WHERE hook LIKE %s", 'p21\\_flareo\\_%' ) ), 'every status' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared

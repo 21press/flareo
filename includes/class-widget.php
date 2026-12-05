@@ -260,7 +260,7 @@ final class Widget {
 				'position'      => (string) Settings::get( 'position' ),
 				'offset_x'      => (int) Settings::get( 'offset_x' ),
 				'offset_y'      => (int) Settings::get( 'offset_y' ),
-				'theme'         => (string) Settings::get( 'theme' ), // A1: the launcher draws with it before /config.
+				'theme'         => Settings::THEME, // R4: the one theme; the launcher draws with it before /config.
 			),
 			'popup'          => ! self::$embedded, // Contract §1.1: one chat per page; an embed switches the popup off.
 		);
